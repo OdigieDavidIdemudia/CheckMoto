@@ -1,0 +1,38 @@
+{
+  "status": "CONFIRMED by user, 2026-11-28. Use as the Week 1 seed list.",
+  "scope": "Top 25 most-purchased used cars in Nigeria, model years 2005–2022",
+  "method": "Draft from general Nigerian used-car market knowledge. Confirm or replace each row before seeding.",
+  "vehicles": [
+    { "rank": 1, "make": "Toyota", "model": "Corolla", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 2, "make": "Toyota", "model": "Camry", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 3, "make": "Honda", "model": "Accord", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 4, "make": "Honda", "model": "Civic", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 5, "make": "Toyota", "model": "Highlander", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 6, "make": "Toyota", "model": "RAV4", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 7, "make": "Lexus", "model": "RX 350", "year_start": 2007, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 8, "make": "Honda", "model": "CR-V", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 9, "make": "Honda", "model": "Pilot", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 10, "make": "Hyundai", "model": "Sonata", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 11, "make": "Hyundai", "model": "Elantra", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 12, "make": "Hyundai", "model": "Tucson", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 13, "make": "Hyundai", "model": "Santa Fe", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 14, "make": "Kia", "model": "Sportage", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 15, "make": "Kia", "model": "Sorento", "year_start": 2005, "year_end": 2022, "brand_tier": "korean" },
+    { "rank": 16, "make": "Mercedes-Benz", "model": "C-Class", "year_start": 2005, "year_end": 2022, "brand_tier": "german_luxury" },
+    { "rank": 17, "make": "Mercedes-Benz", "model": "E-Class", "year_start": 2005, "year_end": 2022, "brand_tier": "german_luxury" },
+    { "rank": 18, "make": "Mercedes-Benz", "model": "GLE-Class", "year_start": 2005, "year_end": 2022, "brand_tier": "german_luxury" },
+    { "rank": 19, "make": "Toyota", "model": "Sienna", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 20, "make": "Toyota", "model": "Land Cruiser Prado", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 21, "make": "Lexus", "model": "ES 350", "year_start": 2007, "year_end": 2018, "brand_tier": "japanese" },
+    { "rank": 22, "make": "Lexus", "model": "LX 570", "year_start": 2008, "year_end": 2021, "brand_tier": "japanese" },
+    { "rank": 23, "make": "Nissan", "model": "Altima", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 24, "make": "Nissan", "model": "Pathfinder", "year_start": 2005, "year_end": 2022, "brand_tier": "japanese" },
+    { "rank": 25, "make": "Ford", "model": "Explorer", "year_start": 2005, "year_end": 2019, "brand_tier": "american" }
+  ],
+  "questions_for_confirmation": [
+    "Keep or replace Land Cruiser Prado and LX 570, which are premium models with a narrower buyer pool?",
+    "Keep Ford Explorer as the only American model, or swap it for another?",
+    "Should year ranges be the full 2005–2022 for each model, or narrower?",
+    "Is the Top 25 ordering by popularity important, or just the set?"
+  ]
+}

@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import PublicFooter from "@/components/PublicFooter";
+import ThemeToggle from "@/components/ThemeToggle";
+
+export const metadata: Metadata = {
+  title: "Privacy and consent — CheckMoto",
+};
+
+export default function PrivacyPage() {
+  return (
+    <main className="app-main app-main--public">
+      <header className="public-nav">
+        <Link href="/" className="flex items-center gap-3">
+          <img src="/logo-mark.svg" alt="CheckMoto" width={36} height={36} className="brand-mark rounded-lg" />
+          <span className="wordmark text-[15px]">
+            Check<span>Moto</span>
+          </span>
+        </Link>
+        <nav className="public-nav-links" aria-label="Homepage sections">
+          <Link href="/#what-you-get">What you get</Link>
+          <Link href="/#how">How it works</Link>
+          <Link href="/#faq">FAQ</Link>
+        </nav>
+        <div className="public-nav-actions">
+          <ThemeToggle />
+          <a href="/" className="btn btn-ghost text-xs sm:text-sm">
+            Log in
+          </a>
+          <Link href="/" className="btn btn-primary text-xs sm:text-sm">
+            Start free check
+          </Link>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-2xl">
+        <h1 className="mt-4 text-3xl font-bold">Privacy and consent</h1>
+        <p className="muted mt-2 text-sm">Version 2026-11-29</p>
+
+        <section className="mt-8 space-y-6 text-sm leading-relaxed">
+        <div>
+          <h2 className="text-lg font-bold">What we collect</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Your VIN and inspection answers, plus the asking price you enter.</li>
+            <li>Optional engine audio, and optional photos of the engine bay, dashboard, interior and wheels.</li>
+            <li>A VIN plate or engine-number photo, only if the VIN cannot be read.</li>
+            <li>Your account identifier from Firebase Authentication.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Why we collect it</h2>
+          <p className="mt-2">
+            To grade the car, estimate Lagos repair costs, and write a negotiation script. Media is used only to
+            check the answers you choose to verify. Nothing is used for advertising, and we do not sell data.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Consent</h2>
+          <p className="mt-2">
+            Audio and photos are optional and off by default. We ask separately, before the microphone or camera
+            is used, and we record that consent with the inspection. This includes the VIN plate photo when the
+            VIN cannot be read. You can decline and still get a grade from the checklist.
+          </p>
+          <p className="mt-2">
+            Sharing an inspection with other buyers is a separate, optional contribution consent. It is off by
+            default. When it is on, other signed-in users can see the grade, score, model year and date for the
+            same VIN. We never show your name, email, photos, notes or contact details. Withdrawing that consent
+            removes your inspections from community results, including earlier ones.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Where it is stored</h2>
+          <p className="mt-2">
+            Structured data is stored in a private PostgreSQL database. Media is stored in private object
+            storage and is never served from a public URL; only you can fetch it through the authenticated API.
+            Audio and photos are sent to Google Gemini only when cloud analysis is enabled, for the purpose of
+            grading that inspection. Deleting an inspection deletes its audio, dashboard photo and VIN plate photo.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">How long we keep it</h2>
+          <p className="mt-2">
+            Media is deleted after 90 days. Reports stay until you delete them. Consent records are kept with
+            the inspection so we can show what you agreed to and when.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Your rights</h2>
+          <p className="mt-2">
+            Under the Nigeria Data Protection Act 2023 you can access, correct, or delete your data, withdraw
+            consent at any time, and complain to the Nigeria Data Protection Commission. Withdrawing processing
+            consent stops future media analysis; it does not change inspections already completed. Withdrawing
+            contribution consent also removes your inspections from community results.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Contact</h2>
+          <p className="mt-2">
+            Privacy requests: <span className="font-mono">privacy@checkmoto.ng</span>
+          </p>
+        </div>
+
+        <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
+          This page is a product draft and not legal advice. Have counsel review it, and publish the registered
+          company name and address, before launch.
+        </p>
+      </section>
+        <PublicFooter />
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,301 @@
+{
+  "$schema": "checkmoto-grading-fixtures-v1",
+  "description": "Shared test cases. Python (backend/grading_engine.py) and TypeScript (offline engine) must both produce the expected output. Scores and variance are compared after the rounding rules in car_diagnostic_app_spec.json.",
+  "cases": [
+    {
+      "id": "clean_great_deal",
+      "description": "All pass, asking 10% below adjusted value, grade caps at 100",
+      "input": {
+        "items": [
+          { "item_id": "engine_sound_01", "category": "engine_sound", "question": "Engine idles smoothly", "status": "pass", "weight": 10, "is_dealbreaker": false, "repair_cost_ngn": 50000 }
+        ],
+        "asking_price_ngn": 9000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 100.0,
+        "mechanical_score": 100.0,
+        "price_modifier": 6.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 9700000,
+        "price_variance_pct": -10.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "fair_price_minor_wear",
+      "description": "Minor wear halves penalty and repair cost; asking equals adjusted value",
+      "input": {
+        "items": [
+          { "item_id": "engine_sound_02", "category": "engine_sound", "question": "Minor belt squeal on cold start", "status": "minor_wear", "weight": 10, "is_dealbreaker": false, "repair_cost_ngn": 200000 }
+        ],
+        "asking_price_ngn": 9900000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 97.0,
+        "mechanical_score": 95.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 100000,
+        "fair_offer_price_ngn": 9600000,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "unsure_repair_counted_at_25_percent",
+      "description": "Unsure item adds 25% of its repair cost to the repair total",
+      "input": {
+        "items": [
+          { "item_id": "suspension_01", "category": "suspension", "question": "Front struts feel firm", "status": "unsure", "weight": 8, "is_dealbreaker": false, "repair_cost_ngn": 400000 }
+        ],
+        "asking_price_ngn": 10000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 100.0,
+        "mechanical_score": 98.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 100000,
+        "fair_offer_price_ngn": 9600000,
+        "price_variance_pct": 1.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "dealbreaker_transmission_fail",
+      "description": "Failed dealbreaker forces F and caps composite at 35",
+      "input": {
+        "items": [
+          { "item_id": "transmission_01", "category": "transmission", "question": "Transmission slips or refuses to engage Reverse/Drive", "status": "fail", "weight": 25, "is_dealbreaker": true, "repair_cost_ngn": 1500000 }
+        ],
+        "asking_price_ngn": 8000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "F",
+        "headline": "Critical Dealbreaker Detected",
+        "composite_score": 35.0,
+        "mechanical_score": 75.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 1500000,
+        "fair_offer_price_ngn": 8250000,
+        "price_variance_pct": -5.9,
+        "dealbreakers_triggered": ["Transmission slips or refuses to engage Reverse/Drive"]
+      }
+    },
+    {
+      "id": "ai_critical_fault_only",
+      "description": "Gemini critical fault alone forces F with no checklist failures",
+      "input": {
+        "items": [],
+        "asking_price_ngn": 10000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": "Milky oil on dipstick"
+      },
+      "expected": {
+        "grade": "F",
+        "headline": "Critical Dealbreaker Detected",
+        "composite_score": 35.0,
+        "mechanical_score": 100.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 9700000,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": ["AI Audio/Visual Alert: Milky oil on dipstick"]
+      }
+    },
+    {
+      "id": "severely_overpriced",
+      "description": "Asking 30% above adjusted value gives P = -15",
+      "input": {
+        "items": [],
+        "asking_price_ngn": 13000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "B+",
+        "headline": "Very Good Condition & Fair Value",
+        "composite_score": 85.0,
+        "mechanical_score": 100.0,
+        "price_modifier": -15.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 9700000,
+        "price_variance_pct": 30.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "bracket_boundary_uses_unrounded_variance",
+      "description": "Variance 3.04% is above 3%, so P = -4 even though it displays as 3.0",
+      "input": {
+        "items": [],
+        "asking_price_ngn": 10304000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 96.0,
+        "mechanical_score": 100.0,
+        "price_modifier": -4.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 9700000,
+        "price_variance_pct": 3.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "adjusted_value_floor",
+      "description": "Repairs exceed market value; adjusted value floors at 500,000",
+      "input": {
+        "items": [
+          { "item_id": "engine_01", "category": "engine_sound", "question": "Head gasket seepage", "status": "fail", "weight": 20, "is_dealbreaker": false, "repair_cost_ngn": 2000000 }
+        ],
+        "asking_price_ngn": 500000,
+        "market_median_ngn": 1000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "B+",
+        "headline": "Very Good Condition & Fair Value",
+        "composite_score": 82.0,
+        "mechanical_score": 80.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 2000000,
+        "fair_offer_price_ngn": 500000,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "mechanical_score_floor_low_grade",
+      "description": "Penalties exceed 100; mechanical floors at 0 and grade is F without a dealbreaker",
+      "input": {
+        "items": [
+          { "item_id": "suspension_02", "category": "suspension", "question": "Ball joints knock", "status": "fail", "weight": 60, "is_dealbreaker": false, "repair_cost_ngn": 100000 },
+          { "item_id": "suspension_03", "category": "suspension", "question": "Shock absorbers leak", "status": "fail", "weight": 50, "is_dealbreaker": false, "repair_cost_ngn": 100000 }
+        ],
+        "asking_price_ngn": 10000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "F",
+        "headline": "Bad / Walk Away",
+        "composite_score": 2.0,
+        "mechanical_score": 0.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 200000,
+        "fair_offer_price_ngn": 9500000,
+        "price_variance_pct": 2.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "unsure_on_dealbreaker_does_not_trigger",
+      "description": "Only a failed dealbreaker triggers the gate; unsure does not",
+      "input": {
+        "items": [
+          { "item_id": "transmission_02", "category": "transmission", "question": "Gearbox feels hesitant", "status": "unsure", "weight": 20, "is_dealbreaker": true, "repair_cost_ngn": 500000 }
+        ],
+        "asking_price_ngn": 9875000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 97.0,
+        "mechanical_score": 95.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 125000,
+        "fair_offer_price_ngn": 9600000,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "unverified_dealbreakers_cap_a",
+      "description": "Passed dealbreakers without media confirmation cap the score at 94, so A+ is out",
+      "input": {
+        "items": [
+          { "item_id": "engine_knock", "category": "engine_sound", "question": "No knock", "status": "pass", "weight": 20, "is_dealbreaker": true, "repair_cost_ngn": 1800000 }
+        ],
+        "asking_price_ngn": 10000000,
+        "market_median_ngn": 10000000,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null,
+        "unverified_dealbreakers": true
+      },
+      "expected": {
+        "grade": "A",
+        "headline": "Great Condition",
+        "composite_score": 94.0,
+        "mechanical_score": 100.0,
+        "price_modifier": 2.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 9700000,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": []
+      }
+    },
+    {
+      "id": "price_unavailable_adhoc_vehicle",
+      "description": "Out-of-catalogue VIN: no price benchmark, so P is neutral and no offer is produced",
+      "input": {
+        "items": [],
+        "asking_price_ngn": 5000000,
+        "market_median_ngn": 0,
+        "ai_audio_penalty": 0,
+        "ai_dashboard_penalty": 0,
+        "ai_critical_fault": null,
+        "skip_price": true
+      },
+      "expected": {
+        "grade": "A+",
+        "headline": "Superb Condition & Great Deal",
+        "composite_score": 100.0,
+        "mechanical_score": 100.0,
+        "price_modifier": 0.0,
+        "total_repair_cost_ngn": 0,
+        "fair_offer_price_ngn": 0,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": []
+      }
+    }
+  ]
+}

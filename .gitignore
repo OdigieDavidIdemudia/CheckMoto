@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+backend/.venv/
+backend/.data/
+*.local.db
+*.test.db
+*.refs.db
+*.community.db
+*.db
+*.db-journal
+tests/.tmp_*
+.tmp_*
+*.json.bak
+uploads/
+models/
+field/
+inputtest/
+.firebaserc
+.firebase/
+
+# Node
+node_modules/
+.npm/
+
+# Env and local secrets
+.env
+.env.*
+
+# Build output
+.next/
+dist/
+web/out/
+*.tsbuildinfo
+
+# Tooling and browser artifacts
+.playwright-mcp/
+.opencode/
+*.log

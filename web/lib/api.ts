@@ -1,0 +1,399 @@
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+
+export type Persona = "beginner" | "everyday_driver" | "enthusiast";
+export type ConditionType = "tokunbo" | "nigerian_used";
+export type Status = "pass" | "fail" | "minor_wear" | "unsure";
+
+export interface VehicleOut {
+  id: string;
+  make: string;
+  model: string;
+  year_start: number;
+  year_end: number;
+  brand_tier: string;
+  ngn_price_local_median: number;
+  ngn_price_tokunbo_median: number;
+  price_source: string;
+}
+
+export interface ChecklistItemOut {
+  id: string;
+  item_key?: string | null;
+  category: string;
+  prompt: string;
+  weight: number;
+  is_dealbreaker: boolean;
+  repair_cost_ngn: number;
+  repair_cost_base_ngn: number;
+  tier_multiplier: number;
+}
+
+export interface Answer {
+  item_id: string;
+  status: Status;
+}
+
+export interface Report {
+  grade: string;
+  headline: string;
+  composite_score: number;
+  mechanical_score: number;
+  price_modifier: number;
+  price_label: string;
+  total_repair_cost_ngn: number;
+  fair_offer_price_ngn: number;
+  price_variance_pct: number;
+  dealbreakers_triggered: string[];
+}
+
+export interface ConsentState {
+  scope: string;
+  granted: boolean;
+  version: string;
+  updated_at: string;
+}
+
+export interface Me {
+  uid: string;
+  email: string | null;
+  persona: Persona;
+  audit_credits: number;
+  city?: string | null;
+  onboarding_complete: boolean;
+  consents: Record<string, ConsentState>;
+}
+
+export interface VinDecoded {
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  trim?: string | null;
+  displacement_l?: string | null;
+  cylinders?: string | null;
+  fuel?: string | null;
+  transmission?: string | null;
+  drive?: string | null;
+  body_class?: string | null;
+  plant_country?: string | null;
+}
+
+export interface VinResult {
+  vin: string;
+  valid: boolean;
+  warnings: string[];
+  decoded: VinDecoded;
+  cached: boolean;
+  decoded_at?: string | null;
+}
+
+export interface VinCheck {
+  available: boolean;
+  mismatch?: boolean;
+  issues: string[];
+  decoded: VinDecoded;
+  warnings?: string[];
+}
+
+export interface VinResolve {
+  vehicle: VehicleOut;
+  adhoc: boolean;
+  warnings: string[];
+  decoded: VinDecoded;
+}
+
+export interface VehicleHistory {
+  recalls: { campaign?: string; component?: string; summary?: string; remedy?: string; report_date?: string }[];
+  recall_count: number;
+  complaints: { component?: string; summary?: string; date?: string }[];
+  complaint_count: number;
+  source: string;
+  cached?: boolean;
+  fetched_at?: string;
+  note?: string | null;
+}
+
+export interface Suggestion {
+  item_key: string;
+  status: Status;
+  source: "audio" | "image" | "self";
+  confidence: number;
+  rationale: string;
+}
+
+export interface EvidenceBundle {
+  kind: "audio" | "image";
+  seconds?: number;
+  photos?: number;
+  title: string;
+  hint: string;
+  items: string[];
+}
+
+export interface EvidenceBundles {
+  bundles: Record<string, EvidenceBundle>;
+}
+
+export interface CommunityInspection {
+  inspected_at: string;
+  grade: string;
+  composite_score: number;
+  model_year: number | null;
+  vehicle_label: string;
+  dealbreakers: boolean;
+}
+
+export interface CommunityHistory {
+  available: boolean;
+  vin: string;
+  count: number;
+  inspections: CommunityInspection[];
+  note: string;
+}
+
+export interface InspectionRow {
+  id: string;
+  vehicle_id: string;
+  make?: string | null;
+  model?: string | null;
+  model_year: number;
+  condition_type: ConditionType;
+  asking_price_ngn: number;
+  final_grade: string;
+  composite_score: number;
+  mechanical_score: number;
+  total_repair_cost_ngn: number;
+  fair_offer_price_ngn: number;
+  headline?: string | null;
+  price_label?: string | null;
+  created_at: string;
+}
+
+export interface Finding {
+  prompt: string;
+  status: Status;
+  repair_cost_ngn: number;
+}
+
+export interface IntegritySeal {
+  version: string;
+  report_sha256: string;
+  sealed_at: string;
+}
+
+export interface ItemEvidence {
+  item_id: string;
+  kind: "image" | "audio";
+  url: string | null;
+  receipt_key?: string;
+}
+
+export interface IntegrityVerification {
+  available: boolean;
+  ok: boolean;
+  note?: string;
+  version?: string;
+  sealed_at?: string | null;
+  checked_at?: string;
+  report?: { ok: boolean; expected?: string; actual: string };
+  media?: Array<{
+    kind: string;
+    ok: boolean;
+    expected?: string;
+    actual: string | null;
+    bytes?: number;
+    reason?: string;
+  }>;
+}
+
+export interface InspectionDetail {
+  inspection: InspectionRow;
+  report: Report;
+  ai_summary: string;
+  negotiation_script: string;
+  findings: Finding[];
+  market_median_ngn?: number | null;
+  vin_check?: VinCheck | null;
+  verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
+  integrity?: IntegritySeal | null;
+  item_evidence?: ItemEvidence[];
+}
+
+export interface GradeResponse {
+  report: Report;
+  ai: {
+    audio_severity: string;
+    dashboard_severity: string;
+    ai_audio_penalty: number;
+    ai_dashboard_penalty: number;
+    critical_fault: string | null;
+    notes: string | null;
+    audio_metrics?: Record<string, unknown> | null;
+  };
+  ai_summary: string;
+  negotiation_script: string;
+  inspection_id: string;
+  market_median_ngn: number;
+  asking_price_ngn: number;
+  vehicle_label: string;
+  vin_check?: VinCheck | null;
+  verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
+  integrity?: IntegritySeal | null;
+}
+
+let tokenProvider: (() => Promise<string | null>) | null = null;
+
+export function setTokenProvider(provider: () => Promise<string | null>): void {
+  tokenProvider = provider;
+}
+
+async function authHeaders(): Promise<Record<string, string>> {
+  if (!tokenProvider) return {};
+  try {
+    const token = await tokenProvider();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(await authHeaders()), ...(init?.headers || {}) },
+  });
+  if (!response.ok) {
+    let detail = `${response.status} ${response.statusText}`;
+    try {
+      const body = await response.json();
+      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body);
+    } catch {
+      /* keep status text */
+    }
+    throw new Error(detail);
+  }
+  return (await response.json()) as T;
+}
+
+export const api = {
+  health: () => request<{ ok: boolean; vehicles: number }>("/healthz"),
+  vehicles: (q?: string) => request<VehicleOut[]>(`/api/vehicles${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  checklist: (vehicleId: string, persona: Persona) =>
+    request<{ persona: Persona; voice?: string; items: ChecklistItemOut[] }>(
+      `/api/vehicles/${vehicleId}/checklist?persona=${persona}`,
+    ),
+  me: () => request<Me>("/api/me"),
+  vin: (vin: string) => request<VinResult>(`/api/vin/${encodeURIComponent(vin)}`),
+  resolveVin: (vin: string) =>
+    request<VinResolve>("/api/vin/resolve", { method: "POST", body: JSON.stringify({ vin }) }),
+  history: (vehicleId: string) => request<VehicleHistory>(`/api/history/${vehicleId}`),
+  community: (vin: string) => request<CommunityHistory>(`/api/vin/${encodeURIComponent(vin)}/community`),
+  evidenceBundles: () => request<EvidenceBundles>("/api/evidence/bundles"),
+  analyzeEvidence: async (bundle: string, files: Blob[]) => {
+    const form = new FormData();
+    form.append("bundle", bundle);
+    files.forEach((file, index) => form.append("files", file, `capture-${index}`));
+    const response = await fetch(`${API_BASE}/api/evidence/analyze`, {
+      method: "POST",
+      body: form,
+      headers: await authHeaders(),
+    });
+    if (!response.ok) throw new Error((await response.text()) || "Analysis failed");
+    return (await response.json()) as { bundle: string; suggestions: Suggestion[] };
+  },
+  onboarding: (payload: {
+    persona: Persona;
+    city: string | null;
+    processing_consent: boolean;
+    contribution_consent: boolean;
+    version: string;
+  }) =>
+    request<Me>("/api/me/onboarding", { method: "PUT", body: JSON.stringify(payload) }),
+  setConsent: (scope: "processing" | "contribution", granted: boolean, version: string) =>
+    request<Me>("/api/me/consents", {
+      method: "POST",
+      body: JSON.stringify({ scope, granted, version }),
+    }),
+  updateProfile: (payload: { persona?: Persona; city?: string }) =>
+    request<Me>("/api/me/profile", { method: "PUT", body: JSON.stringify(payload) }),
+  inspections: (q?: string) =>
+    request<InspectionRow[]>(`/api/inspections${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  inspection: (id: string) => request<InspectionDetail>(`/api/inspections/${id}`),
+  verifyInspection: (id: string) =>
+    request<IntegrityVerification>(`/api/inspections/${id}/verify`),
+  deleteInspection: (id: string) =>
+    request<{ deleted: boolean }>(`/api/inspections/${id}`, { method: "DELETE" }),
+  async grade(input: {
+    vehicleId: string;
+    condition: ConditionType;
+    modelYear: number;
+    askingPrice: number;
+    persona: Persona;
+    answers: Answer[];
+    vin?: string | null;
+    vinUnavailableReason?: string | null;
+    vinPhoto?: Blob | null;
+    skipPrice?: boolean;
+    audio?: Blob | null;
+    dashboard?: Blob | null;
+    dashboardRunning?: Blob | null;
+    consent?: Record<string, unknown>;
+    itemEvidence?: { itemId: string; kind: "image" | "audio"; blob: Blob }[];
+  }): Promise<GradeResponse> {
+    const hasFiles = Boolean(
+      input.audio || input.dashboard || input.dashboardRunning || input.vinPhoto || input.itemEvidence?.length,
+    );
+    if (!hasFiles) {
+      return request<GradeResponse>("/api/grade", {
+        method: "POST",
+        body: JSON.stringify({
+          vehicle_id: input.vehicleId,
+          condition_type: input.condition,
+          model_year: input.modelYear,
+          asking_price_ngn: input.askingPrice,
+          answers: input.answers,
+          persona: input.persona,
+          vin: input.vin || null,
+          vin_unavailable_reason: input.vinUnavailableReason || null,
+          skip_price: Boolean(input.skipPrice),
+          consent: input.consent,
+        }),
+      });
+    }
+    const form = new FormData();
+    form.append("vehicle_id", input.vehicleId);
+    form.append("condition_type", input.condition);
+    form.append("model_year", String(input.modelYear));
+    form.append("asking_price_ngn", String(input.askingPrice));
+    form.append("persona", input.persona);
+    form.append("answers", JSON.stringify(input.answers));
+    if (input.vin) form.append("vin", input.vin);
+    if (input.vinUnavailableReason) form.append("vin_reason", input.vinUnavailableReason);
+    if (input.skipPrice) form.append("skip_price", "true");
+    if (input.consent) form.append("consent", JSON.stringify(input.consent));
+    if (input.vinPhoto) form.append("vin_photo", input.vinPhoto, "vin_plate.jpg");
+    if (input.audio) form.append("audio", input.audio, "engine.webm");
+    if (input.dashboard) form.append("dashboard", input.dashboard, "dashboard.jpg");
+    if (input.dashboardRunning) form.append("dashboard_running", input.dashboardRunning, "dashboard_running.jpg");
+    if (input.itemEvidence?.length) {
+      form.append(
+        "item_media",
+        JSON.stringify(input.itemEvidence.map((entry) => ({ item_id: entry.itemId, kind: entry.kind }))),
+      );
+      input.itemEvidence.forEach((entry, index) => {
+        form.append(
+          "item_files",
+          entry.blob,
+          `item-${index}.${entry.kind === "image" ? "jpg" : "webm"}`,
+        );
+      });
+    }
+
+    const response = await fetch(`${API_BASE}/api/grade/upload`, {
+      method: "POST",
+      body: form,
+      headers: await authHeaders(),
+    });
+    if (!response.ok) throw new Error((await response.text()) || "Upload failed");
+    return (await response.json()) as GradeResponse;
+  },
+};

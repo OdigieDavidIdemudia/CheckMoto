@@ -1,0 +1,31 @@
+# Render blueprint for the CheckMoto API.
+# Free instances are ephemeral; attach a disk (paid) for media, or implement
+# Firebase Storage before public launch. See docs/deployment.md.
+services:
+  - type: web
+    name: checkmoto-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: checkmoto-uploads
+      mountPath: /data/uploads
+      sizeGB: 1
+    envVars:
+      - key: CHECKMOTO_ENV
+        value: production
+      - key: CHECKMOTO_UPLOAD_DIR
+        value: /data/uploads
+      - key: DATABASE_URL
+        sync: false
+      - key: CHECKMOTO_CORS_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENCODE_GO_API_KEY
+        sync: false
+      - key: GOOGLE_CLOUD_PROJECT
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false

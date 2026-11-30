@@ -1,0 +1,18 @@
+{
+  "name": "CheckMoto",
+  "short_name": "CheckMoto",
+  "description": "Guided used-car inspection and price check for the Nigerian market.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B192C",
+  "theme_color": "#0B192C",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

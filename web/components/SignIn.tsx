@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+
+import { firebaseEnabled, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
+
+export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function google() {
+    setBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle();
+      onSignedIn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function emailSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (mode === "signup") await signUpWithEmail(email, password, name || email.split("@")[0]);
+      else await signInWithEmail(email, password);
+      onSignedIn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Email sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center gap-4">
+      <div className="text-center">
+        <img src="/logo-mark.svg" alt="CheckMoto" width={64} height={64} className="brand-mark mx-auto rounded-xl" />
+        <h1 className="mt-4 text-2xl font-bold">Welcome to CheckMoto</h1>
+        <p className="muted mt-1 text-sm">Sign in to keep your verdicts across devices.</p>
+      </div>
+
+      {!firebaseEnabled && (
+        <div className="notice">
+          Firebase is not configured in this build, so the app runs in local mode. Add the
+          <span className="font-mono"> NEXT_PUBLIC_FIREBASE_* </span> values to enable accounts.
+        </div>
+      )}
+
+      {error && (
+        <div className="notice" style={{ borderColor: "var(--blocker)", color: "var(--blocker)" }}>
+          {error}
+        </div>
+      )}
+
+      <button className="btn" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
+        Continue with Google
+      </button>
+
+      <form className="card flex flex-col gap-3 p-4" onSubmit={emailSubmit}>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="btn flex-1 text-xs"
+            data-active={mode === "signin"}
+            style={mode === "signin" ? { borderColor: "var(--accent)" } : undefined}
+            onClick={() => setMode("signin")}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            className="btn flex-1 text-xs"
+            style={mode === "signup" ? { borderColor: "var(--accent)" } : undefined}
+            onClick={() => setMode("signup")}
+          >
+            Create account
+          </button>
+        </div>
+
+        {mode === "signup" && (
+          <label className="text-sm">
+            <span className="muted mb-1 block text-xs">Name</span>
+            <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+          </label>
+        )}
+        <label className="text-sm">
+          <span className="muted mb-1 block text-xs">Email</span>
+          <input
+            className="input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <label className="text-sm">
+          <span className="muted mb-1 block text-xs">Password</span>
+          <input
+            className="input"
+            type="password"
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            minLength={6}
+            required
+          />
+        </label>
+        <button className="btn btn-primary" type="submit" disabled={busy || !firebaseEnabled}>
+          {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
+        </button>
+        <p className="muted text-[11px]">
+          By continuing you agree to the{" "}
+          <a className="link" href="/privacy">
+            privacy notice
+          </a>
+          . You choose data-sharing options in the next step.
+        </p>
+      </form>
+    </section>
+  );
+}

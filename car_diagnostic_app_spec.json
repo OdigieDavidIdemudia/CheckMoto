@@ -1,0 +1,324 @@
+{
+  "project": {
+    "name": "CheckMoto",
+    "tagline": "Hardware-Free Pre-Purchase Used Car Diagnostic, Audit & Price Correlation PWA",
+    "target_market": "Nigeria (Lagos/Abuja primary launch, adaptable across emerging used-car markets)",
+    "vehicle_scope": {
+      "years": "2000-2026",
+      "condition_focus": [
+        "Tokunbo (Foreign-Used)",
+        "Nigerian-Used"
+      ],
+      "mvp_initial_cohort": "Top 25 most-purchased models in Nigeria (2005-2022)"
+    }
+  },
+  "architecture": {
+    "client_app": {
+      "framework": "React / Next.js (TypeScript) Progressive Web App (PWA)",
+      "styling": "Tailwind CSS",
+      "offline_storage": "IndexedDB via Dexie.js",
+      "service_worker": "Serwist / Workbox (100% offline checklist execution in zero-network car lots)",
+      "native_capabilities": [
+        "Web Audio API (15s engine bay recording)",
+        "MediaDevices Camera API (Dashboard cluster & exhaust check)",
+        "Optional Capacitor wrapper for Android/iOS stores"
+      ]
+    },
+    "backend_api": {
+      "framework": "Python 3.12 + FastAPI",
+      "orm": "SQLAlchemy (Async) + asyncpg",
+      "auth_verification": "firebase-admin SDK (JWT verification)"
+    },
+    "auth_and_storage": {
+      "provider": "Firebase",
+      "services": [
+        "Firebase Authentication (Google Sign-In & Email Magic Link/Password)",
+        "Firebase Storage (Engine bay audio clips & dashboard cluster photos)"
+      ]
+    },
+    "database": {
+      "provider": "Neon Serverless PostgreSQL",
+      "features_used": [
+        "Relational tables",
+        "JSONB for model-specific failure trees & adaptive prompts",
+        "Database branching for safe pricing/catalog updates"
+      ]
+    },
+    "ai_and_fallback": {
+      "layer_1_local_fallback": "Deterministic TypeScript scoring engine mirroring Python logic in-browser for zero-connectivity grading",
+      "layer_2_primary_ai": {
+        "model": "Google Gemini 2.5 Flash (Free Tier via Google AI Studio)",
+        "modalities": [
+          "Structured Checklist JSON",
+          "15s Engine Bay Audio",
+          "Dashboard Cluster Photo"
+        ],
+        "outputs": [
+          "Audio/visual fault penalties",
+          "Critical dealbreaker flags",
+          "Plain-English verdict",
+          "WhatsApp negotiation script"
+        ]
+      },
+      "layer_3_backup_ai": {
+        "model": "Groq API (Llama 3.3 70B & Whisper-Large-v3 Free Tier)",
+        "role": "Low-latency text reasoning and audio transcription fallback"
+      }
+    },
+    "monetization_and_hosting": {
+      "payments": "Paystack (Pay-per-audit pass: NGN 5,000 - NGN 10,000)",
+      "frontend_hosting": "Vercel (Free Hobby Tier)",
+      "backend_hosting": "Render / Railway / Fly.io"
+    }
+  },
+  "data_sources": [
+    {
+      "pillar": "Master Vehicle Catalog & VIN Decoding (2000-2026)",
+      "source": "NHTSA vPIC Public API",
+      "cost": "Free (No API key required)",
+      "data_extracted": [
+        "Make",
+        "Model",
+        "Year",
+        "Engine displacement",
+        "Cylinder count",
+        "Fuel type",
+        "17-digit VIN verification"
+      ]
+    },
+    {
+      "pillar": "Factory Optimal Specifications",
+      "source": "FuelEconomy.gov Open Data & CarQuery",
+      "cost": "Free",
+      "data_extracted": [
+        "Horsepower",
+        "Transmission type (CVT vs AT)",
+        "Baseline MPG / km/L fuel economy"
+      ]
+    },
+    {
+      "pillar": "Known Failure Points & Recalls",
+      "source": "NHTSA Recalls & Consumer Complaints API + Curated Nigerian Mechanic Rules",
+      "cost": "Free",
+      "data_extracted": [
+        "Component-level failure frequency",
+        "Model-year defects (e.g., M271 timing chain, 2.4L oil burn, CVT fluid sensitivity)"
+      ]
+    },
+    {
+      "pillar": "Nigerian Market Price & Repair Cost Benchmarks",
+      "source": "Weekly Scheduled Price Indexer (Jiji.ng, Carloaded, Cars45) + Lagos Repair Cost Lookup Table",
+      "cost": "Internal Cron Job (GitHub Actions)",
+      "data_extracted": [
+        "NGN min/median/max by Make+Model+Year+Condition",
+        "Localized Lagos parts + workmanship repair costs by brand tier (Japanese, Korean, German Luxury)"
+      ]
+    }
+  ],
+  "user_onboarding": {
+    "personas": [
+      {
+        "id": "beginner",
+        "label": "First-Time Buyer / Beginner",
+        "ui_behavior": "Binary Yes/No/Unsure prompts written in plain everyday language with visual comparison photos and reference engine audio samples."
+      },
+      {
+        "id": "everyday_driver",
+        "label": "Everyday Driver",
+        "ui_behavior": "Balanced practical prompts covering drivability, AC cooling, suspension comfort, and maintenance indicators."
+      },
+      {
+        "id": "enthusiast",
+        "label": "Car Enthusiast / Mechanic",
+        "ui_behavior": "Technical diagnostic terminology with granular ratings (Optimal / Minor Wear / Faulty) and component-level inspection metrics."
+      }
+    ]
+  },
+  "database_schema": {
+    "users": [
+      "firebase_uid (PK)",
+      "email",
+      "persona (beginner|everyday_driver|enthusiast)",
+      "audit_credits",
+      "created_at"
+    ],
+    "vehicles": [
+      "id (PK)",
+      "make",
+      "model",
+      "year_start",
+      "year_end",
+      "engine_code",
+      "brand_tier",
+      "optimal_specs (JSONB)",
+      "known_weak_points (JSONB)",
+      "ngn_price_local_median",
+      "ngn_price_tokunbo_median",
+      "updated_at"
+    ],
+    "checklist_templates": [
+      "id (PK)",
+      "vehicle_id (FK nullable)",
+      "category",
+      "beginner_prompt",
+      "everyday_prompt",
+      "enthusiast_prompt",
+      "reference_media_url",
+      "weight",
+      "is_dealbreaker",
+      "base_repair_cost_ngn"
+    ],
+    "inspections": [
+      "id (PK)",
+      "firebase_uid (FK)",
+      "vehicle_id (FK)",
+      "vin",
+      "condition_type",
+      "asking_price_ngn",
+      "answers (JSONB)",
+      "audio_url",
+      "dashboard_photo_url",
+      "mechanical_score",
+      "price_modifier",
+      "composite_score",
+      "final_grade",
+      "total_repair_cost_ngn",
+      "fair_offer_price_ngn",
+      "ai_summary",
+      "negotiation_script",
+      "created_at"
+    ]
+  },
+  "correlation_algorithm": {
+    "step_1_dealbreaker_gate": {
+      "rule": "If any checklist item with is_dealbreaker=true fails OR Gemini flags critical fraud/damage (milky oil/blown head gasket, blue exhaust smoke, transmission slip/no-engage, flood rust, VIN mismatch), force immediate Grade F ('Walk Away')."
+    },
+    "step_2_mechanical_health_score": {
+      "formula": "M = max(0, 100 - (sum(item_penalties) + ai_audio_penalty + ai_dashboard_penalty))",
+      "item_weights": {
+        "fail": 1.0,
+        "minor_wear": 0.5,
+        "unsure": 0.25,
+        "pass": 0.0
+      },
+      "repair_sum_formula": "R_total = sum(repair_cost_ngn * status_multiplier)",
+      "summation_order": "AI penalties first, then checklist items in array order"
+    },
+    "ai_penalty_mapping": {
+      "method": "Gemini returns a severity band per modality; backend maps the band to a fixed penalty",
+      "bands": {
+        "none": 0,
+        "minor": 5,
+        "moderate": 10,
+        "severe": 20
+      },
+      "modalities": {
+        "ai_audio_penalty": "engine bay audio severity",
+        "ai_dashboard_penalty": "dashboard cluster photo severity"
+      },
+      "critical_fault": "Non-null Gemini critical_fault string triggers the dealbreaker gate"
+    },
+    "rounding": {
+      "composite_score": "round half up to 1 decimal, then grade",
+      "fair_offer": "round half up to nearest 50,000 NGN",
+      "price_variance": "bracket on unrounded value; round to 1 decimal for display only",
+      "mechanical_score": "round half up to 1 decimal for display"
+    },
+    "dealbreaker_override": {
+      "composite_cap": 35.0,
+      "grade": "F",
+      "headline": "Critical Dealbreaker Detected",
+      "triggers": [
+        "checklist item with is_dealbreaker=true and status=fail",
+        "any non-empty ai_critical_fault from Gemini"
+      ]
+    },
+    "step_3_price_correlation": {
+      "true_adjusted_value": "V_adj = max(500000, V_market_median - R_total)",
+      "fair_offer_price": "Offer = round((V_adj * 0.97) / 50000) * 50000",
+      "variance_pct": "Delta_pct = ((Asking_Price - V_adj) / V_adj) * 100",
+      "modifier_brackets": [
+        {
+          "condition": "Delta_pct <= -8.0",
+          "modifier": 6.0,
+          "label": "Great Deal / Below Adjusted Value"
+        },
+        {
+          "condition": "-8.0 < Delta_pct <= 3.0",
+          "modifier": 2.0,
+          "label": "Fair Market Price"
+        },
+        {
+          "condition": "3.0 < Delta_pct <= 10.0",
+          "modifier": -4.0,
+          "label": "Slightly Overpriced"
+        },
+        {
+          "condition": "10.0 < Delta_pct <= 20.0",
+          "modifier": -9.0,
+          "label": "Overpriced"
+        },
+        {
+          "condition": "Delta_pct > 20.0",
+          "modifier": -15.0,
+          "label": "Severely Overpriced"
+        }
+      ]
+    },
+    "step_4_composite_grading_scale": {
+      "formula": "S = clamp(M + P, 0, 100)",
+      "grades": [
+        {
+          "min_score": 95,
+          "grade": "A+",
+          "verdict": "Superb Condition & Great Deal"
+        },
+        {
+          "min_score": 90,
+          "grade": "A",
+          "verdict": "Great Condition"
+        },
+        {
+          "min_score": 86,
+          "grade": "A-",
+          "verdict": "Great Condition (Slightly Overpriced)"
+        },
+        {
+          "min_score": 82,
+          "grade": "B+",
+          "verdict": "Very Good Condition & Fair Value"
+        },
+        {
+          "min_score": 76,
+          "grade": "B",
+          "verdict": "Good Condition"
+        },
+        {
+          "min_score": 70,
+          "grade": "B-",
+          "verdict": "Good Core (Negotiate Price Down)"
+        },
+        {
+          "min_score": 65,
+          "grade": "C+",
+          "verdict": "Manageable (Budget for Immediate Fixes)"
+        },
+        {
+          "min_score": 58,
+          "grade": "C",
+          "verdict": "Fair / Manageable Only at Discount"
+        },
+        {
+          "min_score": 50,
+          "grade": "D",
+          "verdict": "Risky — Heavy Deferred Maintenance"
+        },
+        {
+          "min_score": 0,
+          "grade": "F",
+          "verdict": "Bad / Walk Away"
+        }
+      ]
+    }
+  }
+}

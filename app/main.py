@@ -1,0 +1,1159 @@
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import mimetypes
+import os
+import uuid
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import AuthUser, current_user
+from app.config import get_settings
+from app.database import Session, create_schema
+from app.models import (
+    ChecklistTemplate,
+    ConditionType,
+    ConsentEvent,
+    Inspection,
+    Persona,
+    User,
+    UserSettings,
+    Vehicle,
+)
+
+from app import vin as vin_service
+from app import history as history_service
+from app import evidence as evidence_service
+from app import community as community_service
+from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
+from app.photo_prep import prepare_photo
+from app.schemas import (
+    AIOut,
+    ChecklistItemOut,
+    ChecklistOut,
+    ConsentRequest,
+    ConsentState,
+    GradeRequest,
+    GradeResponse,
+    InspectionOut,
+    ItemAnswer,
+    MeOut,
+    OnboardingRequest,
+    PersistedGrade,
+    ProfileUpdate,
+    VehicleOut,
+    VinOut,
+    VinResolveOut,
+    VinResolveRequest,
+)
+from app.service import (
+    grade,
+    load_templates,
+    load_vehicle,
+    prompt_for,
+    repair_cost_for,
+    resolve_model_year,
+    tier_multiplier,
+)
+from app import seed
+
+settings = get_settings()
+
+
+async def get_session():
+    async with Session() as session:
+        yield session
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await create_schema()
+    async with Session() as session:
+        count = await session.scalar(select(Vehicle).limit(1))
+        if count is None:
+            vehicles, items = await seed.seed_database()
+            print(f"Seeded {vehicles} vehicles and {items} checklist templates.")
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    yield
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version="0.1.0",
+    description="CheckMoto — pre-purchase used-car diagnostic and price correlation API.",
+    lifespan=lifespan,
+)
+
+# Local mode allows any origin so phone/emulator testing over adb reverse or LAN
+# is not blocked by CORS. Credentials stay off because "*" cannot be combined with them.
+_local = settings.environment == "local"
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"] if _local else settings.cors_origins,
+    allow_credentials=not _local,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# All media is private. There is no public static mount, even in local mode: audio,
+# dashboard photos and VIN plates are only served through the authenticated endpoint
+# GET /api/inspections/{id}/media/{kind}.
+
+
+@app.get("/health")
+@app.get("/healthz")
+async def health(session: AsyncSession = Depends(get_session)) -> dict:
+    catalogue = (await session.scalars(select(Vehicle).where(Vehicle.ngn_price_local_median > 0))).all()
+    vehicle_count = len(list(catalogue))
+    return {
+        "ok": True,
+        "engine": "Ofure",
+        "environment": settings.environment,
+        "gemini_mock": settings.gemini_mock,
+        "llm_fallback": bool(settings.opencode_go_api_key),
+        "auth_insecure": settings.allow_insecure_auth,
+        "vehicles": vehicle_count,
+    }
+
+
+async def _load_me(session: AsyncSession, user: AuthUser) -> MeOut:
+    """Ensure the user, settings and consent rows exist, then return the profile."""
+    record = await session.get(User, user.uid)
+    if record is None:
+        record = User(firebase_uid=user.uid, email=user.email, persona=Persona.beginner)
+        session.add(record)
+        await session.flush()
+
+    settings_row = await session.get(UserSettings, user.uid)
+    if settings_row is None:
+        settings_row = UserSettings(firebase_uid=user.uid)
+        session.add(settings_row)
+        await session.flush()
+
+    events = list(
+        (
+            await session.scalars(
+                select(ConsentEvent)
+                .where(ConsentEvent.firebase_uid == user.uid)
+                .order_by(ConsentEvent.created_at.desc(), ConsentEvent.id.desc())
+            )
+        ).all()
+    )
+    consents: dict[str, ConsentState] = {}
+    for event in events:
+        if event.scope in consents:
+            continue
+        consents[event.scope] = ConsentState(
+            scope=event.scope,
+            granted=event.granted,
+            version=event.version,
+            updated_at=event.created_at.isoformat(),
+        )
+
+    await session.commit()
+    return MeOut(
+        uid=record.firebase_uid,
+        email=record.email,
+        persona=record.persona,
+        audit_credits=record.audit_credits,
+        city=settings_row.city,
+        onboarding_complete=settings_row.onboarding_complete,
+        consents=consents,
+    )
+
+
+@app.get("/api/me", response_model=MeOut)
+async def me(
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> MeOut:
+    return await _load_me(session, user)
+
+
+@app.put("/api/me/onboarding", response_model=MeOut)
+async def complete_onboarding(
+    payload: OnboardingRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> MeOut:
+    await _load_me(session, user)
+    record = await session.get(User, user.uid)
+    settings_row = await session.get(UserSettings, user.uid)
+    if record is None or settings_row is None:
+        raise HTTPException(status_code=500, detail="Could not create the profile")
+
+    record.persona = payload.persona
+    settings_row.city = payload.city
+    settings_row.onboarding_complete = True
+
+    for scope, granted in (("processing", payload.processing_consent), ("contribution", payload.contribution_consent)):
+        session.add(
+            ConsentEvent(
+                firebase_uid=user.uid,
+                scope=scope,
+                granted=granted,
+                version=payload.version,
+            )
+        )
+    await session.commit()
+    return await _load_me(session, user)
+
+
+@app.post("/api/me/consents", response_model=MeOut)
+async def record_consent(
+    payload: ConsentRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> MeOut:
+    await _load_me(session, user)
+    session.add(
+        ConsentEvent(
+            firebase_uid=user.uid,
+            scope=payload.scope,
+            granted=payload.granted,
+            version=payload.version,
+        )
+    )
+    await session.commit()
+    return await _load_me(session, user)
+
+
+@app.put("/api/me/profile", response_model=MeOut)
+async def update_profile(
+    payload: ProfileUpdate,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> MeOut:
+    await _load_me(session, user)
+    record = await session.get(User, user.uid)
+    settings_row = await session.get(UserSettings, user.uid)
+    if record is None or settings_row is None:
+        raise HTTPException(status_code=500, detail="Could not load the profile")
+    if payload.persona is not None:
+        record.persona = payload.persona
+    if payload.city is not None:
+        settings_row.city = payload.city
+    await session.commit()
+    return await _load_me(session, user)
+
+
+def _to_vehicle_out(vehicle: Vehicle) -> VehicleOut:
+    return VehicleOut(
+        id=vehicle.id,
+        make=vehicle.make,
+        model=vehicle.model,
+        year_start=vehicle.year_start,
+        year_end=vehicle.year_end,
+        brand_tier=vehicle.brand_tier,
+        ngn_price_local_median=vehicle.ngn_price_local_median,
+        ngn_price_tokunbo_median=vehicle.ngn_price_tokunbo_median,
+        price_source=vehicle.price_source.value,
+    )
+
+
+AUDIO_SUFFIXES = {".m4a", ".mp3", ".wav", ".webm", ".ogg", ".mp4", ".aac"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _safe_suffix(upload: UploadFile, allowed: set[str], default: str) -> str:
+    """Use only a known extension; never trust the client's filename in a path."""
+    suffix = Path(upload.filename or "").suffix.lower()
+    return suffix if suffix in allowed else default
+
+
+INTEGRITY_VERSION = "app-integrity-v1"
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _canonical_sha(data: dict) -> str:
+    return hashlib.sha256(
+        json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def _write_media(path: Path, data: bytes, mime: str) -> dict:
+    """Write one media file atomically and verify the bytes before publishing."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_bytes(data)
+    expected = hashlib.sha256(data).hexdigest()
+    if _sha256_file(part) != expected:
+        part.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="Media write verification failed")
+    os.replace(part, path)
+    return {"sha256": expected, "bytes": len(data), "mime": mime}
+
+
+def _refresh_receipt(kind: str, path: Path | None, receipts: dict[str, dict]) -> Path | None:
+    """Seal the bytes that are actually stored after photo normalisation."""
+    resolved = _resolve_media_path(path)
+    if resolved and resolved.exists():
+        receipts[kind] = {
+            "sha256": _sha256_file(resolved),
+            "bytes": resolved.stat().st_size,
+            "mime": mimetypes.guess_type(resolved.name)[0] or "application/octet-stream",
+        }
+    else:
+        receipts.pop(kind, None)
+    return resolved
+
+
+def _resolve_media_path(path: Path | None) -> Path | None:
+    """Return the file that survived photo normalisation (JPEG may replace a PNG)."""
+    if path is None:
+        return None
+    if path.exists():
+        return path
+    alternate = path.with_suffix(".jpg")
+    return alternate if alternate.exists() else path
+
+
+def _media_url_for(record: Inspection, answers: dict, kind: str) -> str | None:
+    if kind == "audio":
+        return record.audio_url
+    if kind == "dashboard":
+        return record.dashboard_photo_url
+    if kind == "dashboard_running":
+        return answers.get("dashboard_running_url")
+    if kind == "vin":
+        return (answers.get("vin_unavailable") or {}).get("photo_url")
+    return None
+
+
+def _check_media(kind: str, url: str | None, receipt: dict | None) -> dict:
+    path = settings.upload_dir / url.removeprefix("/uploads/") if url and url.startswith("/uploads/") else None
+    if not path or not path.exists():
+        return {
+            "kind": kind,
+            "ok": False,
+            "expected": (receipt or {}).get("sha256"),
+            "actual": None,
+            "reason": "missing",
+        }
+    actual = _sha256_file(path)
+    return {
+        "kind": kind,
+        "ok": bool(receipt) and actual == receipt.get("sha256"),
+        "expected": (receipt or {}).get("sha256"),
+        "actual": actual,
+        "bytes": path.stat().st_size,
+    }
+
+
+def _verify_record(record: Inspection) -> dict:
+    stored = dict(record.answers or {})
+    integrity = stored.pop("integrity", None)
+    checked_at = datetime.now(timezone.utc).isoformat()
+    if not integrity:
+        return {
+            "available": False,
+            "ok": False,
+            "note": "No integrity receipt for this inspection (created before app-integrity-v1).",
+            "checked_at": checked_at,
+        }
+
+    expected_report = integrity.get("report_sha256")
+    actual_report = _canonical_sha(stored)
+    media_receipts = stored.get("media_receipts") or {}
+    media: list[dict] = []
+    for kind, receipt in media_receipts.items():
+        if kind.startswith("item:"):
+            continue  # checked from item_evidence below, with the item id attached
+        media.append(_check_media(kind, _media_url_for(record, stored, kind), receipt))
+
+    for entry in stored.get("item_evidence") or []:
+        key = entry.get("receipt_key") or ""
+        media.append(
+            _check_media(
+                f"item:{entry.get('item_id', 'unknown')}",
+                entry.get("url"),
+                media_receipts.get(key),
+            )
+        )
+
+    report_ok = actual_report == expected_report
+    return {
+        "available": True,
+        "ok": bool(report_ok and all(item["ok"] for item in media)),
+        "report": {"ok": report_ok, "expected": expected_report, "actual": actual_report},
+        "media": media,
+        "version": integrity.get("version", INTEGRITY_VERSION),
+        "sealed_at": integrity.get("sealed_at"),
+        "checked_at": checked_at,
+    }
+
+
+def _require_vin(vin: str | None, reason: str | None, photo_url: str | None) -> str | None:
+    """VIN is compulsory: either a valid VIN, or a reason plus a plate photo."""
+    if vin:
+        normalised = vin_service.normalise(vin)
+        valid, warnings = vin_service.validate_vin(normalised)
+        if not valid:
+            raise HTTPException(status_code=422, detail=warnings[0])
+        return normalised
+    if not (reason and len(reason.strip()) >= 5 and photo_url):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "A VIN is required. If it cannot be read, record the reason and attach a photo "
+                "of the VIN plate or engine number."
+            ),
+        )
+    return None
+
+
+@app.get("/api/vehicles", response_model=list[VehicleOut])
+async def list_vehicles(
+    q: str | None = Query(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> list[VehicleOut]:
+    rows = list(
+        (
+            await session.scalars(
+                select(Vehicle).where(Vehicle.ngn_price_local_median > 0).order_by(Vehicle.make, Vehicle.model)
+            )
+        ).all()
+    )
+    if q:
+        needle = q.lower()
+        rows = [row for row in rows if needle in f"{row.make} {row.model}".lower()]
+    return [_to_vehicle_out(row) for row in rows]
+
+
+@app.get("/api/vin/{vin}", response_model=VinOut)
+async def decode_vin_endpoint(
+    vin: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> VinOut:
+    try:
+        result = await vin_service.lookup(session, vin)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return VinOut(**result.as_dict())
+
+
+@app.post("/api/vin/resolve", response_model=VinResolveOut)
+async def resolve_vin_endpoint(
+    payload: VinResolveRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> VinResolveOut:
+    try:
+        vehicle, adhoc, result = await vin_service.resolve_vehicle(session, payload.vin)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return VinResolveOut(
+        vehicle=_to_vehicle_out(vehicle),
+        adhoc=adhoc,
+        warnings=result.warnings,
+        decoded=result.decoded,
+    )
+
+
+async def _consent_granted(session: AsyncSession, uid: str, scope: str) -> bool:
+    event = await session.scalar(
+        select(ConsentEvent)
+        .where(ConsentEvent.firebase_uid == uid, ConsentEvent.scope == scope)
+        .order_by(ConsentEvent.created_at.desc(), ConsentEvent.id.desc())
+        .limit(1)
+    )
+    return bool(event and event.granted)
+
+
+@app.get("/api/vin/{vin}/community")
+async def vin_community_history(
+    vin: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await community_service.prior_inspections(session, vin)
+
+
+@app.get("/api/evidence/bundles")
+async def evidence_bundles(user: AuthUser = Depends(current_user)) -> dict:
+    return {"bundles": evidence_service.BUNDLES}
+
+
+@app.post("/api/evidence/analyze")
+async def analyze_evidence(
+    bundle: str = Form(...),
+    files: list[UploadFile] = File(...),
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    definition = evidence_service.BUNDLES.get(bundle)
+    if definition is None:
+        raise HTTPException(status_code=422, detail="Unknown evidence bundle")
+    if not files:
+        raise HTTPException(status_code=422, detail="Attach at least one capture")
+    if not await _consent_granted(session, user.uid, "processing"):
+        raise HTTPException(
+            status_code=403,
+            detail="Media analysis is off for this account. Turn it on in Settings first.",
+        )
+
+    run_id = uuid.uuid4().hex
+    paths: list[Path] = []
+    try:
+        for index, upload in enumerate(files):
+            suffix = Path(upload.filename or "").suffix or (".m4a" if definition["kind"] == "audio" else ".jpg")
+            path = settings.upload_dir / f"analysis-{run_id}-{index}{suffix}"
+            path.write_bytes(await upload.read())
+            paths.append(path)
+
+        if definition["kind"] == "audio":
+            suggestions = await asyncio.to_thread(evidence_service.analyze_audio_bundle, paths[0])
+        else:
+            suggestions = await evidence_service.analyze_photo_bundle(bundle, paths)
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+
+    return {"bundle": bundle, "suggestions": [row.as_dict() for row in suggestions]}
+
+
+@app.get("/api/history/{vehicle_id}")
+async def vehicle_history(
+    vehicle_id: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    vehicle = await load_vehicle(session, vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return await history_service.lookup(session, vehicle)
+
+
+@app.get("/api/vehicles/{vehicle_id}", response_model=VehicleOut)
+async def get_vehicle(vehicle_id: str, session: AsyncSession = Depends(get_session)) -> VehicleOut:
+    vehicle = await load_vehicle(session, vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    return _to_vehicle_out(vehicle)
+
+
+@app.get("/api/vehicles/{vehicle_id}/checklist", response_model=ChecklistOut)
+async def checklist(
+    vehicle_id: str,
+    persona: Persona = Query(default=Persona.beginner),
+    session: AsyncSession = Depends(get_session),
+) -> ChecklistOut:
+    vehicle = await load_vehicle(session, vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    templates = await load_templates(session, vehicle)
+    multiplier = tier_multiplier(vehicle)
+    return ChecklistOut(
+        persona=persona,
+        vehicle_id=vehicle.id,
+        items=[
+            ChecklistItemOut(
+                id=template.id,
+                item_key=template.item_key,
+                category=template.category,
+                prompt=prompt_for(persona, template),
+                weight=template.weight,
+                is_dealbreaker=template.is_dealbreaker,
+                repair_cost_ngn=repair_cost_for(vehicle, template),
+                repair_cost_base_ngn=template.base_repair_cost_ngn,
+                tier_multiplier=multiplier,
+            )
+            for template in templates
+        ],
+    )
+
+
+def _ai_out(assessment, audio=None) -> AIOut:
+    bands = {"none": 0.0, "minor": 5.0, "moderate": 10.0, "severe": 20.0}
+    return AIOut(
+        audio_severity=assessment.audio_severity,
+        dashboard_severity=assessment.dashboard_severity,
+        ai_audio_penalty=bands[assessment.audio_severity],
+        ai_dashboard_penalty=bands[assessment.dashboard_severity],
+        critical_fault=assessment.critical_fault,
+        notes=assessment.notes,
+        audio_metrics=audio.as_metrics() if audio else None,
+    )
+
+
+async def _ensure_db_capacity(session: AsyncSession) -> None:
+    """Refuse new inspections once the database reaches the configured cap (Neon storage)."""
+    if not settings.database_url.startswith("postgresql"):
+        return
+    size = await session.scalar(text("select pg_database_size(current_database())"))
+    if size and size >= settings.db_cap_gb * 1024**3:
+        raise HTTPException(
+            status_code=507,
+            detail="CheckMoto is at its storage limit right now. Try again later.",
+        )
+
+
+@app.post("/api/grade", response_model=GradeResponse)
+async def grade_inspection(
+    payload: GradeRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> GradeResponse:
+    await _ensure_db_capacity(session)
+    vehicle = await load_vehicle(session, payload.vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    payload.vin = _require_vin(payload.vin, payload.vin_unavailable_reason, payload.vin_photo_url)
+    skip_price = payload.skip_price or (
+        vehicle.ngn_price_local_median == 0 and vehicle.ngn_price_tokunbo_median == 0
+    )
+    try:
+        persona = payload.persona or Persona.beginner
+        prepared = await grade(
+            session=session,
+            vehicle=vehicle,
+            persona=persona,
+            condition=payload.condition_type,
+            model_year=payload.model_year,
+            asking_price_ngn=payload.asking_price_ngn,
+            answers=[answer.model_dump() for answer in payload.answers],
+            skip_price=skip_price,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    vin_check = None
+    if payload.vin:
+        cached = await vin_service.cached(session, payload.vin)
+        if cached:
+            vin_check = vin_service.compare(cached, vehicle, payload.model_year or vehicle.year_end)
+
+    record = await _persist(
+        session,
+        user,
+        vehicle.id,
+        payload,
+        prepared,
+        persona,
+        vin_check=vin_check,
+    )
+    return GradeResponse(
+        report=prepared.report,
+        ai=_ai_out(prepared.ai, prepared.audio),
+        ai_summary=prepared.ai_summary,
+        negotiation_script=prepared.negotiation_script,
+        inspection_id=record.id,
+        market_median_ngn=prepared.market_median_ngn,
+        asking_price_ngn=payload.asking_price_ngn,
+        vehicle_label=prepared.vehicle_label,
+        vin_check=vin_check,
+        verification=prepared.verification,
+        integrity=record.answers.get("integrity"),
+    )
+
+
+async def _persist(
+    session: AsyncSession,
+    user: AuthUser,
+    vehicle_id: str,
+    payload: GradeRequest,
+    prepared,
+    persona: Persona,
+    vin_check: dict | None = None,
+    media_receipts: dict[str, dict] | None = None,
+    item_evidence: list[dict] | None = None,
+) -> Inspection:
+    await _ensure_user(session, user, persona)
+    year = resolve_model_year(await load_vehicle(session, vehicle_id), payload.model_year)  # type: ignore[arg-type]
+    answers: dict = {
+        "engine": ENGINE_NAME,
+        "engine_version": ENGINE_VERSION,
+        "model_year": year,
+        "persona": persona.value,
+        "items": [answer.model_dump() for answer in payload.answers],
+        "ai": prepared.ai.model_dump(),
+        "consent": payload.consent,
+        # Full report so the Verdicts page can redisplay exactly what was shown.
+        "report": asdict(prepared.report),
+        "vehicle_label": prepared.vehicle_label,
+        "market_median_ngn": prepared.market_median_ngn,
+        "ai_summary": prepared.ai_summary,
+        "negotiation_script": prepared.negotiation_script,
+        "vin_check": vin_check,
+        "verification": prepared.verification,
+        "dashboard_running_url": payload.dashboard_running_url,
+        "media_receipts": media_receipts or {},
+        "item_evidence": item_evidence or [],
+        "vin_unavailable": (
+            {"reason": payload.vin_unavailable_reason, "photo_url": payload.vin_photo_url}
+            if not payload.vin
+            else None
+        ),
+    }
+    answers["integrity"] = {
+        "version": INTEGRITY_VERSION,
+        "report_sha256": _canonical_sha(answers),
+        "sealed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    record = Inspection(
+        firebase_uid=user.uid,
+        vehicle_id=vehicle_id,
+        vin=payload.vin,
+        condition_type=payload.condition_type,
+        asking_price_ngn=payload.asking_price_ngn,
+        answers=answers,
+        audio_url=payload.audio_url,
+        dashboard_photo_url=payload.dashboard_photo_url,
+        mechanical_score=prepared.report.mechanical_score,
+        price_modifier=prepared.report.price_modifier,
+        composite_score=prepared.report.composite_score,
+        final_grade=prepared.report.grade,
+        total_repair_cost_ngn=prepared.report.total_repair_cost_ngn,
+        fair_offer_price_ngn=prepared.report.fair_offer_price_ngn,
+        ai_summary=prepared.ai_summary,
+        negotiation_script=prepared.negotiation_script,
+    )
+    session.add(record)
+    await session.commit()
+    await session.refresh(record)
+    return record
+
+
+async def _ensure_user(session: AsyncSession, user: AuthUser, persona: Persona) -> None:
+    existing = await session.get(User, user.uid)
+    if existing is None:
+        session.add(User(firebase_uid=user.uid, email=user.email, persona=persona))
+    elif persona != existing.persona:
+        existing.persona = persona
+
+
+@app.post("/api/grade/upload", response_model=GradeResponse)
+async def grade_with_uploads(
+    vehicle_id: str = Form(...),
+    condition_type: ConditionType = Form(...),
+    asking_price_ngn: int = Form(...),
+    persona: Persona = Form(default=Persona.beginner),
+    model_year: int | None = Form(default=None),
+    vin: str | None = Form(default=None),
+    vin_reason: str | None = Form(default=None),
+    skip_price: bool = Form(default=False),
+    consent: str | None = Form(default=None, description="JSON consent record"),
+    answers: str = Form(..., description="JSON array of {item_id, status}"),
+    audio: UploadFile | None = File(default=None),
+    dashboard: UploadFile | None = File(default=None),
+    dashboard_running: UploadFile | None = File(default=None),
+    vin_photo: UploadFile | None = File(default=None),
+    item_media: str | None = Form(default=None, description="JSON array aligned with item_files"),
+    item_files: list[UploadFile] = File(default=[]),
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> GradeResponse:
+    await _ensure_db_capacity(session)
+    vehicle = await load_vehicle(session, vehicle_id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    if (
+        audio is not None
+        or dashboard is not None
+        or dashboard_running is not None
+        or vin_photo is not None
+        or item_files
+    ) and not await _consent_granted(session, user.uid, "processing"):
+        raise HTTPException(
+            status_code=403,
+            detail="Media analysis is off for this account. Turn it on in Settings first.",
+        )
+    try:
+        parsed_answers = [ItemAnswer.model_validate(item) for item in json.loads(answers)]
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="answers must be a JSON array of {item_id, status}") from exc
+
+    try:
+        item_meta = json.loads(item_media) if item_media else []
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="item_media must be a JSON array") from exc
+    if not isinstance(item_meta, list) or len(item_meta) != len(item_files):
+        raise HTTPException(
+            status_code=422,
+            detail="item_media must be a JSON array with one entry per item_files upload",
+        )
+    item_template_ids: set[str] = set()
+    if item_files:
+        item_template_ids = {template.id for template in await load_templates(session, vehicle)}
+
+    run_id = uuid.uuid4().hex
+    # Validate VIN evidence before writing anything, so a rejected request leaves no orphan file.
+    vin = _require_vin(vin, vin_reason, "/uploads/pending" if vin_photo is not None else None)
+
+    audio_path = None
+    dashboard_path = None
+    dashboard_running_path = None
+    vin_photo_path = None
+    media_receipts: dict[str, dict] = {}
+    if audio is not None:
+        audio_path = settings.upload_dir / f"{run_id}_audio{_safe_suffix(audio, AUDIO_SUFFIXES, '.m4a')}"
+        media_receipts["audio"] = _write_media(
+            audio_path, await audio.read(), audio.content_type or "audio/mp4"
+        )
+    if dashboard is not None:
+        dashboard_path = settings.upload_dir / f"{run_id}_dashboard{_safe_suffix(dashboard, IMAGE_SUFFIXES, '.jpg')}"
+        media_receipts["dashboard"] = _write_media(
+            dashboard_path, await dashboard.read(), dashboard.content_type or "image/jpeg"
+        )
+    if dashboard_running is not None:
+        dashboard_running_path = settings.upload_dir / (
+            f"{run_id}_dashboard_running{_safe_suffix(dashboard_running, IMAGE_SUFFIXES, '.jpg')}"
+        )
+        media_receipts["dashboard_running"] = _write_media(
+            dashboard_running_path,
+            await dashboard_running.read(),
+            dashboard_running.content_type or "image/jpeg",
+        )
+    if vin_photo is not None:
+        vin_photo_path = settings.upload_dir / f"{run_id}_vin{_safe_suffix(vin_photo, IMAGE_SUFFIXES, '.jpg')}"
+        media_receipts["vin"] = _write_media(
+            vin_photo_path, await vin_photo.read(), vin_photo.content_type or "image/jpeg"
+        )
+
+    item_evidence: list[dict] = []
+    item_paths: list[Path] = []
+    for position, (upload, meta) in enumerate(zip(item_files, item_meta)):
+        item_id = str(meta.get("item_id") or "")
+        kind = str(meta.get("kind") or "")
+        if item_id not in item_template_ids:
+            raise HTTPException(status_code=422, detail="item_media contains an unknown checklist item")
+        if kind not in {"image", "audio"}:
+            raise HTTPException(status_code=422, detail="item_media kind must be image or audio")
+        suffix = _safe_suffix(
+            upload,
+            IMAGE_SUFFIXES if kind == "image" else AUDIO_SUFFIXES,
+            ".jpg" if kind == "image" else ".m4a",
+        )
+        path = settings.upload_dir / f"{run_id}_item_{position}{suffix}"
+        receipt_key = f"item:{position}"
+        media_receipts[receipt_key] = _write_media(
+            path,
+            await upload.read(),
+            upload.content_type or ("image/jpeg" if kind == "image" else "audio/mp4"),
+        )
+        item_paths.append(path)
+        item_evidence.append(
+            {
+                "item_id": item_id,
+                "kind": kind,
+                "url": f"/uploads/{path.name}",
+                "receipt_key": receipt_key,
+            }
+        )
+
+    vin_photo_url = f"/uploads/{vin_photo_path.name}" if vin_photo_path else None
+    skip_price = skip_price or (
+        vehicle.ngn_price_local_median == 0 and vehicle.ngn_price_tokunbo_median == 0
+    )
+
+    try:
+        prepared = await grade(
+            session=session,
+            vehicle=vehicle,
+            persona=persona,
+            condition=condition_type,
+            model_year=model_year,
+            asking_price_ngn=asking_price_ngn,
+            answers=[answer.model_dump() for answer in parsed_answers],
+            audio_path=audio_path,
+            dashboard_path=dashboard_path,
+            dashboard_running_path=dashboard_running_path,
+            skip_price=skip_price,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    # Photo normalisation can rewrite or rename the file, so seal the stored bytes.
+    audio_path = _refresh_receipt("audio", audio_path, media_receipts)
+    dashboard_path = _refresh_receipt("dashboard", dashboard_path, media_receipts)
+    dashboard_running_path = _refresh_receipt("dashboard_running", dashboard_running_path, media_receipts)
+    vin_photo_path = _refresh_receipt("vin", vin_photo_path, media_receipts)
+
+    for entry, item_path in zip(item_evidence, item_paths):
+        if entry["kind"] == "image":
+            try:
+                item_path = prepare_photo(item_path)
+            except Exception:  # noqa: BLE001 - keep the original if normalisation fails
+                pass
+        resolved_item_path = _refresh_receipt(entry["receipt_key"], item_path, media_receipts)
+        entry["url"] = f"/uploads/{resolved_item_path.name}" if resolved_item_path else None
+
+    try:
+        parsed_consent = json.loads(consent) if consent else None
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=422, detail="consent must be a JSON object") from exc
+
+    payload = GradeRequest(
+        vehicle_id=vehicle_id,
+        condition_type=condition_type,
+        model_year=model_year,
+        asking_price_ngn=asking_price_ngn,
+        answers=parsed_answers,
+        persona=persona,
+        vin=vin,
+        vin_unavailable_reason=vin_reason,
+        vin_photo_url=vin_photo_url,
+        skip_price=skip_price,
+        audio_url=f"/uploads/{audio_path.name}" if audio_path else None,
+        dashboard_photo_url=f"/uploads/{dashboard_path.name}" if dashboard_path else None,
+        dashboard_running_url=f"/uploads/{dashboard_running_path.name}" if dashboard_running_path else None,
+        consent=parsed_consent,
+    )
+    vin_check = None
+    if vin:
+        cached = await vin_service.cached(session, vin)
+        if cached:
+            vin_check = vin_service.compare(cached, vehicle, model_year or vehicle.year_end)
+
+    record = await _persist(
+        session,
+        user,
+        vehicle.id,
+        payload,
+        prepared,
+        persona,
+        vin_check=vin_check,
+        media_receipts=media_receipts,
+        item_evidence=item_evidence,
+    )
+    return GradeResponse(
+        report=prepared.report,
+        ai=_ai_out(prepared.ai, prepared.audio),
+        ai_summary=prepared.ai_summary,
+        negotiation_script=prepared.negotiation_script,
+        inspection_id=record.id,
+        market_median_ngn=prepared.market_median_ngn,
+        asking_price_ngn=asking_price_ngn,
+        vehicle_label=prepared.vehicle_label,
+        vin_check=vin_check,
+        verification=prepared.verification,
+        integrity=record.answers.get("integrity"),
+    )
+
+
+def _inspection_out(record: Inspection, vehicle: Vehicle | None = None) -> InspectionOut:
+    data = record.answers or {}
+    year = int(data.get("model_year", 0))
+    report = data.get("report") or {}
+    return InspectionOut(
+        id=record.id,
+        vehicle_id=record.vehicle_id,
+        make=vehicle.make if vehicle else None,
+        model=vehicle.model if vehicle else None,
+        model_year=year,
+        condition_type=record.condition_type,
+        asking_price_ngn=record.asking_price_ngn,
+        final_grade=record.final_grade,
+        composite_score=record.composite_score,
+        mechanical_score=record.mechanical_score,
+        total_repair_cost_ngn=record.total_repair_cost_ngn,
+        fair_offer_price_ngn=record.fair_offer_price_ngn,
+        headline=report.get("headline"),
+        price_label=report.get("price_label"),
+        created_at=record.created_at.isoformat() if isinstance(record.created_at, datetime) else str(record.created_at),
+    )
+
+
+@app.get("/api/inspections", response_model=list[InspectionOut])
+async def my_inspections(
+    limit: int = Query(default=50, ge=1, le=200),
+    q: str | None = Query(default=None, description="match make or model"),
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[InspectionOut]:
+    stmt = (
+        select(Inspection, Vehicle)
+        .join(Vehicle, Inspection.vehicle_id == Vehicle.id)
+        .where(Inspection.firebase_uid == user.uid)
+        .order_by(Inspection.created_at.desc())
+        .limit(limit)
+    )
+    rows = list((await session.execute(stmt)).all())
+    if q:
+        needle = q.strip().lower()
+        rows = [
+            (record, vehicle)
+            for record, vehicle in rows
+            if needle in f"{vehicle.make} {vehicle.model}".lower()
+        ]
+    return [_inspection_out(record, vehicle) for record, vehicle in rows]
+
+
+@app.get("/api/inspections/{inspection_id}", response_model=PersistedGrade)
+async def get_inspection(
+    inspection_id: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> PersistedGrade:
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+    vehicle = await load_vehicle(session, record.vehicle_id)
+    data = record.answers or {}
+    report = data.get("report") or {
+        "grade": record.final_grade,
+        "headline": "",
+        "composite_score": record.composite_score,
+        "mechanical_score": record.mechanical_score,
+        "price_modifier": record.price_modifier,
+        "price_label": "",
+        "total_repair_cost_ngn": record.total_repair_cost_ngn,
+        "fair_offer_price_ngn": record.fair_offer_price_ngn,
+        "price_variance_pct": 0.0,
+        "dealbreakers_triggered": [],
+    }
+    # Rebuild the "what needs attention" list from the stored answers.
+    findings: list[dict] = []
+    if vehicle:
+        templates = await load_templates(session, vehicle)
+        by_id = {template.id: template for template in templates}
+        persona = Persona(data.get("persona") or "beginner")
+        for answer in data.get("items", []):
+            if answer.get("status") not in {"fail", "minor_wear"}:
+                continue
+            template = by_id.get(answer.get("item_id"))
+            if not template:
+                continue
+            findings.append(
+                {
+                    "prompt": prompt_for(persona, template),
+                    "status": answer["status"],
+                    "repair_cost_ngn": repair_cost_for(vehicle, template),
+                }
+            )
+
+    return PersistedGrade(
+        inspection=_inspection_out(record, vehicle),
+        report=report,  # type: ignore[arg-type]
+        ai_summary=data.get("ai_summary") or record.ai_summary or "",
+        negotiation_script=data.get("negotiation_script") or record.negotiation_script or "",
+        findings=findings,
+        market_median_ngn=data.get("market_median_ngn"),
+        vin_check=data.get("vin_check"),
+        verification=data.get("verification"),
+        integrity=data.get("integrity"),
+        item_evidence=data.get("item_evidence") or [],
+    )
+
+
+@app.get("/api/inspections/{inspection_id}/verify")
+async def verify_inspection(
+    inspection_id: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+    return _verify_record(record)
+
+
+@app.get("/api/inspections/{inspection_id}/evidence/{index}")
+async def inspection_item_evidence(
+    inspection_id: str,
+    index: int,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> FileResponse:
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+    evidence = (record.answers or {}).get("item_evidence") or []
+    if index < 0 or index >= len(evidence):
+        raise HTTPException(status_code=404, detail="No evidence at that index")
+    url = evidence[index].get("url")
+    if not url or not url.startswith("/uploads/"):
+        raise HTTPException(status_code=404, detail="No media for this evidence item")
+    path = settings.upload_dir / url.removeprefix("/uploads/")
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Media file is gone")
+    return FileResponse(path)
+
+
+@app.get("/api/inspections/{inspection_id}/media/{kind}")
+async def inspection_media(
+    inspection_id: str,
+    kind: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> FileResponse:
+    if kind not in {"audio", "dashboard", "dashboard_running", "vin"}:
+        raise HTTPException(status_code=404, detail="Unknown media kind")
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+
+    if kind == "vin":
+        unavailable = (record.answers or {}).get("vin_unavailable") or {}
+        url = unavailable.get("photo_url")
+    elif kind == "dashboard_running":
+        url = (record.answers or {}).get("dashboard_running_url")
+    else:
+        url = record.audio_url if kind == "audio" else record.dashboard_photo_url
+    if not url or not url.startswith("/uploads/"):
+        raise HTTPException(status_code=404, detail="No media for this inspection")
+    path = settings.upload_dir / url.removeprefix("/uploads/")
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Media file is gone")
+    return FileResponse(path)
+
+
+@app.delete("/api/inspections/{inspection_id}")
+async def delete_inspection(
+    inspection_id: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+
+    # Remove the media with the report, unless it is shared with another inspection.
+    vin_photo_url = ((record.answers or {}).get("vin_unavailable") or {}).get("photo_url")
+    dashboard_running_url = (record.answers or {}).get("dashboard_running_url")
+    for url in (record.audio_url, record.dashboard_photo_url, dashboard_running_url, vin_photo_url):
+        if not url or not url.startswith("/uploads/"):
+            continue
+        name = url.removeprefix("/uploads/")
+        shared = await session.scalar(
+            select(Inspection).where(
+                (Inspection.audio_url == url) | (Inspection.dashboard_photo_url == url)
+            ).where(Inspection.id != record.id).limit(1)
+        )
+        if shared:
+            continue
+        path = settings.upload_dir / name
+        if path.exists():
+            path.unlink()
+
+    for entry in (record.answers or {}).get("item_evidence") or []:
+        url = entry.get("url")
+        if not url or not url.startswith("/uploads/"):
+            continue
+        path = settings.upload_dir / url.removeprefix("/uploads/")
+        if path.exists():
+            path.unlink()
+
+    await session.delete(record)
+    await session.commit()
+    return {"deleted": True}

@@ -1,0 +1,820 @@
+{
+  "status": "ESTIMATES \u2014 review required before launch",
+  "generated_at": "2026-11-28T19:35:17.095660+00:00",
+  "vehicle_count": 25,
+  "checklist_item_count": 18,
+  "price_source": "estimate",
+  "vehicles": [
+    {
+      "make": "Toyota",
+      "model": "Corolla",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 4000000,
+      "tokunbo_median_ngn_2022": 7800000
+    },
+    {
+      "make": "Toyota",
+      "model": "Camry",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 5200000,
+      "tokunbo_median_ngn_2022": 9500000
+    },
+    {
+      "make": "Honda",
+      "model": "Accord",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 4600000,
+      "tokunbo_median_ngn_2022": 8600000
+    },
+    {
+      "make": "Honda",
+      "model": "Civic",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 3800000,
+      "tokunbo_median_ngn_2022": 7200000
+    },
+    {
+      "make": "Toyota",
+      "model": "Highlander",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 8500000,
+      "tokunbo_median_ngn_2022": 14500000
+    },
+    {
+      "make": "Toyota",
+      "model": "RAV4",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 6500000,
+      "tokunbo_median_ngn_2022": 11500000
+    },
+    {
+      "make": "Lexus",
+      "model": "RX 350",
+      "years": "2007\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 9000000,
+      "tokunbo_median_ngn_2022": 15500000
+    },
+    {
+      "make": "Honda",
+      "model": "CR-V",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 5500000,
+      "tokunbo_median_ngn_2022": 9000000
+    },
+    {
+      "make": "Honda",
+      "model": "Pilot",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 7200000,
+      "tokunbo_median_ngn_2022": 12000000
+    },
+    {
+      "make": "Hyundai",
+      "model": "Sonata",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 4200000,
+      "tokunbo_median_ngn_2022": 7500000
+    },
+    {
+      "make": "Hyundai",
+      "model": "Elantra",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 3400000,
+      "tokunbo_median_ngn_2022": 6200000
+    },
+    {
+      "make": "Hyundai",
+      "model": "Tucson",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 5200000,
+      "tokunbo_median_ngn_2022": 9000000
+    },
+    {
+      "make": "Hyundai",
+      "model": "Santa Fe",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 5800000,
+      "tokunbo_median_ngn_2022": 10000000
+    },
+    {
+      "make": "Kia",
+      "model": "Sportage",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 4800000,
+      "tokunbo_median_ngn_2022": 8500000
+    },
+    {
+      "make": "Kia",
+      "model": "Sorento",
+      "years": "2005\u20132022",
+      "brand_tier": "korean",
+      "local_median_ngn_2022": 5200000,
+      "tokunbo_median_ngn_2022": 9200000
+    },
+    {
+      "make": "Mercedes-Benz",
+      "model": "C-Class",
+      "years": "2007\u20132022",
+      "brand_tier": "german_luxury",
+      "local_median_ngn_2022": 6200000,
+      "tokunbo_median_ngn_2022": 10500000
+    },
+    {
+      "make": "Mercedes-Benz",
+      "model": "E-Class",
+      "years": "2007\u20132022",
+      "brand_tier": "german_luxury",
+      "local_median_ngn_2022": 7200000,
+      "tokunbo_median_ngn_2022": 12000000
+    },
+    {
+      "make": "Mercedes-Benz",
+      "model": "GLE-Class",
+      "years": "2015\u20132022",
+      "brand_tier": "german_luxury",
+      "local_median_ngn_2022": 18000000,
+      "tokunbo_median_ngn_2022": 28000000
+    },
+    {
+      "make": "Toyota",
+      "model": "Sienna",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 6200000,
+      "tokunbo_median_ngn_2022": 10500000
+    },
+    {
+      "make": "Toyota",
+      "model": "Land Cruiser Prado",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 11000000,
+      "tokunbo_median_ngn_2022": 18500000
+    },
+    {
+      "make": "Lexus",
+      "model": "ES 350",
+      "years": "2007\u20132018",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 8000000,
+      "tokunbo_median_ngn_2022": 13500000
+    },
+    {
+      "make": "Lexus",
+      "model": "LX 570",
+      "years": "2008\u20132021",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 24000000,
+      "tokunbo_median_ngn_2022": 38000000
+    },
+    {
+      "make": "Nissan",
+      "model": "Altima",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 4200000,
+      "tokunbo_median_ngn_2022": 7800000
+    },
+    {
+      "make": "Nissan",
+      "model": "Pathfinder",
+      "years": "2005\u20132022",
+      "brand_tier": "japanese",
+      "local_median_ngn_2022": 6200000,
+      "tokunbo_median_ngn_2022": 10500000
+    },
+    {
+      "make": "Ford",
+      "model": "Explorer",
+      "years": "2005\u20132019",
+      "brand_tier": "american",
+      "local_median_ngn_2022": 5200000,
+      "tokunbo_median_ngn_2022": 9000000
+    }
+  ],
+  "checklist": [
+    {
+      "category": "engine_sound",
+      "weight": 10.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 180000,
+      "beginner_prompt": "Engine oil on the dipstick should be amber or light brown, never milky or grey. Is it clean?",
+      "everyday_prompt": "Check the dipstick and oil filler cap for clean oil with no coolant emulsion or sludge. Is the oil clean?",
+      "enthusiast_prompt": "Inspect dipstick and filler cap for coolant emulsion, metallic glitter, or sludge. Is the oil condition acceptable?"
+    },
+    {
+      "category": "engine_sound",
+      "weight": 20.0,
+      "is_dealbreaker": true,
+      "base_repair_cost_ngn_japanese": 1800000,
+      "beginner_prompt": "When the engine idles, do you hear a loud knock, grinding, or metallic rattle? It should sound steady with no knocking.",
+      "everyday_prompt": "On cold start, listen for knocking, lifter tick, or rattles that persist for more than 30 seconds.",
+      "enthusiast_prompt": "Assess cold-start audio for rod knock, upper-engine tick, piston slap, or exhaust leak. Any hard knock?"
+    },
+    {
+      "category": "transmission",
+      "weight": 25.0,
+      "is_dealbreaker": true,
+      "base_repair_cost_ngn_japanese": 2500000,
+      "beginner_prompt": "With the engine running and the brake pressed, does the car engage Reverse and Drive smoothly without slipping or banging?",
+      "everyday_prompt": "Test Reverse to Drive, then Drive to Reverse transition. Any slip, delay over 2 seconds, or harsh engagement?",
+      "enthusiast_prompt": "Check shift quality, torque-converter stall speed, and CVT judder under light throttle. Any slip, flare, or harsh engagement?"
+    },
+    {
+      "category": "transmission",
+      "weight": 8.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 90000,
+      "beginner_prompt": "The transmission fluid should be red or pink, not dark brown or burnt-smelling. Is it clean?",
+      "everyday_prompt": "Check ATF colour and smell. Burnt or black fluid with a slipping feel?",
+      "enthusiast_prompt": "Inspect ATF/fluid condition and colour. Any burnt smell, metal paste, or black fluid?"
+    },
+    {
+      "category": "body_flood",
+      "weight": 30.0,
+      "is_dealbreaker": true,
+      "base_repair_cost_ngn_japanese": 3500000,
+      "beginner_prompt": "Look under the seats and in the boot for wet carpets, muddy waterlines, or rusty bolts. Any sign of flooding?",
+      "everyday_prompt": "Inspect under-seat wiring, seat rails, and boot floor for mud, silt, or fresh rust consistent with flood damage.",
+      "enthusiast_prompt": "Check seat rails, connectors, spare-wheel well, and seat foam for silt, oxidation, or aftermarket wiring caused by flooding."
+    },
+    {
+      "category": "body_flood",
+      "weight": 10.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 140000,
+      "beginner_prompt": "Do the seat belts pull out smoothly and retract? A flooded car often has stiff or stained belts.",
+      "everyday_prompt": "Check seat-belt retraction, staining, and buckle condition.",
+      "enthusiast_prompt": "Assess seat belts for retraction, fraying, staining, and buckle corrosion."
+    },
+    {
+      "category": "electronics",
+      "weight": 15.0,
+      "is_dealbreaker": true,
+      "base_repair_cost_ngn_japanese": 400000,
+      "beginner_prompt": "Before starting the engine, do all dashboard warning lights come on, including the check-engine light? A light that never comes on may be taped over.",
+      "everyday_prompt": "Run the key-on bulb check. Do all warning lights illuminate, and does the check-engine light come on and then go off?",
+      "enthusiast_prompt": "Verify cluster bulb-check function. Confirm MIL, ABS, and SRS lamps illuminate at key-on and extinguish after start."
+    },
+    {
+      "category": "electronics",
+      "weight": 6.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 120000,
+      "beginner_prompt": "Do all the windows, mirrors, horn, wipers, and air conditioning work?",
+      "everyday_prompt": "Check power windows, mirrors, central locking, horn, wipers, and AC cooling.",
+      "enthusiast_prompt": "Function-test power windows, mirrors, central locking, horn, wipers, and AC vent temperature drop."
+    },
+    {
+      "category": "electronics",
+      "weight": 5.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 90000,
+      "beginner_prompt": "Are the headlights, brake lights, reverse light, and indicators all working?",
+      "everyday_prompt": "Check all exterior lamps: headlights, brake lights, indicators, reverse, and hazards.",
+      "enthusiast_prompt": "Verify all exterior lamp functions, including high beam, hazards, and reverse."
+    },
+    {
+      "category": "suspension",
+      "weight": 12.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 300000,
+      "beginner_prompt": "Does the car steer straight, and is the steering wheel free of vibration when driving?",
+      "everyday_prompt": "Drive over a bumpy road: listen for clunks and check for steering pull or vibration at speed.",
+      "enthusiast_prompt": "Assess steering centring, vibration, and rack/pinion play under load."
+    },
+    {
+      "category": "suspension",
+      "weight": 15.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 450000,
+      "beginner_prompt": "Push down on each corner of the car. Does it bounce back once and settle, without continuing to bounce?",
+      "everyday_prompt": "Corner bounce test for worn shock absorbers, and check for visible strut leaks.",
+      "enthusiast_prompt": "Assess struts and shock absorbers for leakage, bounce damping, and mount noise."
+    },
+    {
+      "category": "suspension",
+      "weight": 10.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 250000,
+      "beginner_prompt": "Listen for knocking or clunking from the front wheels when driving slowly over bumps.",
+      "everyday_prompt": "Check for play and knocking from ball joints, control arms, and sway-bar links.",
+      "enthusiast_prompt": "Test ball joints, tie-rod ends, control-arm bushings, and sway-bar links for play and knocking."
+    },
+    {
+      "category": "body_flood",
+      "weight": 8.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 200000,
+      "beginner_prompt": "Do all four tyres have matching tread, and are the brake pedal and handbrake firm?",
+      "everyday_prompt": "Check tyre age and tread depth, brake pedal feel, and handbrake hold.",
+      "enthusiast_prompt": "Assess tyre wear pattern and age, brake pad thickness, pedal firmness, and handbrake efficiency."
+    },
+    {
+      "category": "engine_sound",
+      "weight": 10.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 350000,
+      "beginner_prompt": "Do you hear a rattling chain noise at cold start that goes away after a few seconds?",
+      "everyday_prompt": "Listen for timing-chain rattle on cold start. Does it disappear after a few seconds?",
+      "enthusiast_prompt": "Assess for timing-chain rattle, VVT phaser noise, and belt condition."
+    },
+    {
+      "category": "engine_sound",
+      "weight": 6.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 120000,
+      "beginner_prompt": "Are there fresh oil leaks on the engine or under the car?",
+      "everyday_prompt": "Check for oil leaks around the valve cover, sump, and under the engine bay.",
+      "enthusiast_prompt": "Inspect for valve-cover, sump, rear-main-seal, and PCV-related leaks."
+    },
+    {
+      "category": "engine_sound",
+      "weight": 5.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 80000,
+      "beginner_prompt": "Does the engine shake or vibrate unusually at idle?",
+      "everyday_prompt": "Check for engine vibration or shaking at idle, which may point to worn mounts.",
+      "enthusiast_prompt": "Assess engine mount condition and idle stability for abnormal vibration."
+    },
+    {
+      "category": "body_flood",
+      "weight": 8.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 220000,
+      "beginner_prompt": "Does the air conditioning blow cold air within a minute?",
+      "everyday_prompt": "Check AC vent temperature and cooling speed.",
+      "enthusiast_prompt": "Measure AC vent temperature drop and inspect for compressor noise or refrigerant leaks."
+    },
+    {
+      "category": "suspension",
+      "weight": 5.0,
+      "is_dealbreaker": false,
+      "base_repair_cost_ngn_japanese": 60000,
+      "beginner_prompt": "Do the CV axle boots look intact, without grease spilling out?",
+      "everyday_prompt": "Check CV boots for splits or grease leakage and listen for clicking on full lock.",
+      "enthusiast_prompt": "Inspect CV joint boots for splits, grease leakage, and clicking on full lock."
+    }
+  ],
+  "repair_costs_by_tier": {
+    "japanese": [
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 180000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 20.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 1800000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 25.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 2500000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 90000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 30.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 3500000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 140000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 15.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 400000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 120000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 90000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 12.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 300000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 15.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 450000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 250000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 200000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 350000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 120000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 80000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 220000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 60000.0
+      }
+    ],
+    "korean": [
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 171000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 20.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 1710000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 25.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 2375000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 86000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 30.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 3325000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 133000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 15.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 380000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 114000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 86000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 12.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 285000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 15.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 428000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 238000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 190000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 332000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 114000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 76000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 209000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 57000.0
+      }
+    ],
+    "american": [
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 216000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 20.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 2160000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 25.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 3000000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 108000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 30.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 4200000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 168000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 15.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 480000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 144000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 108000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 12.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 360000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 15.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 540000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 300000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 240000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 420000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 144000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 96000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 264000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 72000.0
+      }
+    ],
+    "german_luxury": [
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 288000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 20.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 2880000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 25.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 4000000.0
+      },
+      {
+        "category": "transmission",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 144000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 30.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 5600000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 224000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 15.0,
+        "is_dealbreaker": true,
+        "repair_cost_ngn": 640000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 192000.0
+      },
+      {
+        "category": "electronics",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 144000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 12.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 480000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 15.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 720000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 400000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 320000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 10.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 560000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 6.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 192000.0
+      },
+      {
+        "category": "engine_sound",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 128000.0
+      },
+      {
+        "category": "body_flood",
+        "weight": 8.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 352000.0
+      },
+      {
+        "category": "suspension",
+        "weight": 5.0,
+        "is_dealbreaker": false,
+        "repair_cost_ngn": 96000.0
+      }
+    ]
+  },
+  "year_rule": {
+    "price_basis_year": 2022,
+    "growth_per_year": 0.045,
+    "floor": 0.55
+  }
+}
