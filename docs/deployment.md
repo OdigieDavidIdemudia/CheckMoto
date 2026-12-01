@@ -118,6 +118,13 @@ Authorized domains.
 `web/vercel.json` is kept for teams that prefer Vercel. Set the same four
 `NEXT_PUBLIC_*` variables and deploy the `web` directory.
 
+### Cache and service worker
+
+- HTML is served `no-cache` on `/`, `/index.html` and `**/*.html`.
+- `sw.js` is versioned (`checkmoto-v2`), navigation requests are network-first, and old
+  caches are deleted on activate. A cache-first shell could serve the previous build for
+  up to an hour after a deploy and hide new features.
+
 ## 5. Smoke test
 
 ```powershell
