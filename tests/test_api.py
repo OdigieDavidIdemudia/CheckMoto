@@ -11,6 +11,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./checkmoto.test.db")
 os.environ["CHECKMOTO_GEMINI_MOCK"] = "true"
 
 import asyncio
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -166,6 +167,34 @@ def main() -> None:
         resolved_body = resolved.json()
         assert resolved_body["adhoc"] is False, resolved_body
         assert resolved_body["vehicle"]["id"] == camry["id"], resolved_body["vehicle"]
+
+        # Public preview: free facts only, never a grade or an offer, never downloadable.
+        async def _fake_history(*_args, **_kwargs):
+            return {
+                "recalls": [],
+                "recall_count": 0,
+                "complaints": [],
+                "complaint_count": 0,
+                "source": "NHTSA (US records only)",
+                "note": "No records found — this is not a clean bill of health.",
+            }
+
+        with patch("app.main.history_service.lookup", new=_fake_history):
+            preview = client.get(f"/api/preview/{vin}")
+        assert preview.status_code == 200, preview.text
+        preview_body = preview.json()
+        assert preview_body["preview"] is True
+        assert preview_body["downloadable"] is False
+        assert preview_body["label"] == "2015 Toyota Camry", preview_body
+        assert preview_body["in_index"] is True, preview_body
+        assert preview_body["prices"]["nigerian_used"] > 0, preview_body
+        assert preview_body["history"]["note"].startswith("No records found"), preview_body
+        assert preview_body["locked"], preview_body
+        assert not {"grade", "fair_offer", "repair_cost"} & set(preview_body), preview_body
+
+        bad_preview = client.get("/api/preview/SHORT")
+        assert bad_preview.status_code == 200, bad_preview.text
+        assert bad_preview.json()["valid"] is False
 
         no_vin = client.post(
             "/api/grade",

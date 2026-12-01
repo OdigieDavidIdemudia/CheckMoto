@@ -124,6 +124,7 @@ Authorized domains.
 curl https://checkmoto-api.onrender.com/health
 curl https://checkmoto-api.onrender.com/api/vehicles
 curl "https://checkmoto-api.onrender.com/api/vin/1HGCM82633A004352"
+curl "https://checkmoto-api.onrender.com/api/preview/1HGCM82633A004352"
 ```
 
 Then in the app: sign in, complete onboarding, grade a car, open Verdicts.

@@ -121,7 +121,8 @@
     { "decision": "Show only the active step label on phones", "reason": "Labels were truncating at 360px", "date": "2026-12-01" },
     { "decision": "No hashes or receipt IDs on the verdict", "reason": "Buyers need 'unchanged', not the mechanism", "date": "2026-12-01" },
     { "decision": "One CTA label: Check VIN", "reason": "Hero, nav and final CTA used three different labels for one action", "date": "2026-12-01" },
-    { "decision": "Hero sample switch between Answers only (A 94) and With evidence (A+ 97)", "reason": "Demonstrates the real A-cap rule instead of duplicating a static card", "date": "2026-12-01" }
+    { "decision": "Hero sample switch between Answers only (A 94) and With evidence (A+ 97)", "reason": "Demonstrates the real A-cap rule instead of duplicating a static card", "date": "2026-12-01" },
+    { "decision": "Public VIN preview: decode, recalls and price benchmark only", "reason": "Visitors can test a real VIN without an account; grade, repairs and offer stay locked, and the preview cannot be downloaded", "date": "2026-12-01" }
   ],
   "craftReview": {
     "date": "2026-12-01",

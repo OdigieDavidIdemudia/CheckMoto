@@ -101,6 +101,28 @@ export interface VinResolve {
   decoded: VinDecoded;
 }
 
+export interface VinPreview {
+  preview: true;
+  downloadable: false;
+  vin: string;
+  valid: boolean;
+  warnings: string[];
+  decoded: VinDecoded;
+  label: string;
+  in_index: boolean;
+  adhoc: boolean;
+  prices: { year: number; nigerian_used: number; tokunbo: number; source: string } | null;
+  history: {
+    recall_count: number;
+    complaint_count: number;
+    recalls: { component?: string | null; summary?: string | null }[];
+    source?: string | null;
+    note?: string | null;
+  } | null;
+  locked: string[];
+  note: string;
+}
+
 export interface VehicleHistory {
   recalls: { campaign?: string; component?: string; summary?: string; remedy?: string; report_date?: string }[];
   recall_count: number;
@@ -285,6 +307,7 @@ export const api = {
     ),
   me: () => request<Me>("/api/me"),
   vin: (vin: string) => request<VinResult>(`/api/vin/${encodeURIComponent(vin)}`),
+  preview: (vin: string) => request<VinPreview>(`/api/preview/${encodeURIComponent(vin)}`),
   resolveVin: (vin: string) =>
     request<VinResolve>("/api/vin/resolve", { method: "POST", body: JSON.stringify({ vin }) }),
   history: (vehicleId: string) => request<VehicleHistory>(`/api/history/${vehicleId}`),

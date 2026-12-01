@@ -855,6 +855,26 @@ h3 {
   color: var(--ink);
 }
 
+.vin-preview-form {
+  display: flex;
+  gap: 8px;
+  max-width: 560px;
+}
+
+.vin-preview-form .input {
+  flex: 1;
+}
+
+@media (max-width: 639px) {
+  .vin-preview-form {
+    flex-direction: column;
+  }
+
+  .vin-preview-form .btn {
+    width: 100%;
+  }
+}
+
 /* ---- Marketing hero ---------------------------------------------------- */
 
 .marketing-hero {

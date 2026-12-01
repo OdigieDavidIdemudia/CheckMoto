@@ -15,6 +15,7 @@ import {
   type Status,
   type Suggestion,
   type VehicleOut,
+  type VinPreview,
   type VinResult,
 } from "@/lib/api";
 import { CONSENT_VERSION, loadConsent, recordConsent, type ConsentState } from "@/lib/consent";
@@ -178,6 +179,14 @@ export default function CheckMotoApp() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const demoMode = process.env.NEXT_PUBLIC_DEMO === "1";
+
+  useEffect(() => {
+    const pending = typeof window === "undefined" ? null : sessionStorage.getItem("checkmoto.pendingVin");
+    if (pending) {
+      setVin(pending);
+      sessionStorage.removeItem("checkmoto.pendingVin");
+    }
+  }, []);
 
   useEffect(() => {
     setTokenProvider(getAccessToken);
@@ -1728,7 +1737,7 @@ export default function CheckMotoApp() {
   );
 }
 
-function MarketingHero({ onStart }: { onStart: () => void }) {
+function MarketingHero() {
   const [evidence, setEvidence] = useState(false);
   return (
     <section className="marketing-hero">
@@ -1744,9 +1753,9 @@ function MarketingHero({ onStart }: { onStart: () => void }) {
           repair estimate and a fair offer. No scanner. No account needed to see the price.
         </p>
         <div className="hero-actions">
-          <button className="btn btn-primary" type="button" onClick={onStart}>
+          <a className="btn btn-primary" href="#vin-preview">
             Check VIN
-          </button>
+          </a>
           <a className="btn" href="#how">
             See how it works
           </a>
@@ -1853,13 +1862,13 @@ function PublicLanding({
           <button className="btn btn-ghost whitespace-nowrap text-xs sm:text-sm" type="button" onClick={onLogin}>
             Log in
           </button>
-          <button className="btn btn-primary whitespace-nowrap text-xs sm:text-sm" type="button" onClick={onStart}>
+          <a className="btn btn-primary whitespace-nowrap text-xs sm:text-sm" href="#vin-preview">
             Check VIN
-          </button>
+          </a>
         </div>
       </header>
 
-      <MarketingHero onStart={onStart} />
+      <MarketingHero />
 
       <div className="hero-facts">
         <div>
@@ -1882,6 +1891,146 @@ function PublicLanding({
 
       <HomeSections onStart={onStart} />
     </section>
+  );
+}
+
+function VinPreview({ onStart }: { onStart: () => void }) {
+  const [vin, setVin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<VinPreview | null>(null);
+
+  async function submit() {
+    const value = vin.trim().toUpperCase();
+    if (value.length !== 17) {
+      setError("A VIN is exactly 17 characters.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      setData(await api.preview(value));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not check that VIN. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <form
+        className="vin-preview-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <label className="sr-only" htmlFor="preview-vin">
+          Vehicle identification number
+        </label>
+        <input
+          id="preview-vin"
+          className="input font-mono"
+          value={vin}
+          maxLength={17}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="17-character VIN"
+          onChange={(event) => {
+            setVin(event.target.value.toUpperCase());
+            setError(null);
+          }}
+        />
+        <button className="btn btn-primary whitespace-nowrap" type="submit" disabled={busy}>
+          {busy ? "Checking…" : "Preview report"}
+        </button>
+      </form>
+      <p className="muted mt-2 text-xs">
+        Free facts only: decode, recalls and the price benchmark. No account needed, and the preview
+        cannot be downloaded.
+      </p>
+      {error && (
+        <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }} role="alert">
+          {error}
+        </p>
+      )}
+
+      {data && (
+        <div className="card mt-3 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="eyebrow ink">VIN preview</p>
+              <p className="mt-1 text-base font-bold">{data.valid ? data.label : "VIN not recognised"}</p>
+              <p className="muted font-mono text-xs">{data.vin}</p>
+            </div>
+            <span className="chip" style={{ color: "var(--ready)" }}>
+              Free facts
+            </span>
+          </div>
+
+          {!data.valid && (
+            <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }}>
+              {data.warnings.join(" ") || "That VIN did not pass the format check."}
+            </p>
+          )}
+
+          {data.valid && data.warnings.length > 0 && (
+            <p className="mt-2 text-xs" style={{ color: "var(--warning)" }}>
+              {data.warnings.join(" ")}
+            </p>
+          )}
+
+          {data.valid && (
+            <>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                  <span className="muted block">Recalls</span>
+                  <strong className="font-mono">{data.history?.recall_count ?? 0}</strong>
+                </div>
+                <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                  <span className="muted block">Complaints</span>
+                  <strong className="font-mono">{data.history?.complaint_count ?? 0}</strong>
+                </div>
+              </div>
+              {data.history?.note && <p className="muted mt-2 text-xs">{data.history.note}</p>}
+              <p className="mt-2 text-xs">
+                {data.prices
+                  ? `Price benchmark (${data.prices.year}, estimate): ${naira.format(
+                      data.prices.nigerian_used,
+                    )} Nigerian used · ${naira.format(data.prices.tokunbo)} tokunbo.`
+                  : "Outside our 25-model price index. The inspection still grades the car, but there is no price benchmark for this model."}
+              </p>
+
+              <ul className="mt-3 border-t pt-1 text-xs" style={{ borderColor: "var(--border)" }}>
+                {data.locked.map((row) => (
+                  <li key={row} className="flex items-center justify-between py-1.5">
+                    <span>{row}</span>
+                    <span className="muted">Locked</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.setItem("checkmoto.pendingVin", data.vin);
+                    onStart();
+                  }}
+                >
+                  Start inspection
+                </button>
+                <span className="muted text-xs">
+                  Preview only. Nothing is saved and it cannot be downloaded.
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -2018,17 +2167,11 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
         </div>
       </section>
 
-      <div className="card p-5" style={{ background: "var(--surface-muted)" }}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-lg font-bold">Start with the VIN.</p>
-            <p className="muted text-sm">Free to start, no card required. The full inspection takes about ten minutes.</p>
-          </div>
-          <button className="btn btn-primary" type="button" onClick={start}>
-            Check VIN
-          </button>
-        </div>
-      </div>
+      <section id="vin-preview" className="card p-5" style={{ background: "var(--surface-muted)" }}>
+        <p className="text-lg font-bold">Start with the VIN.</p>
+        <p className="muted text-sm">Free to start, no card required. The full inspection takes about ten minutes.</p>
+        <VinPreview onStart={start} />
+      </section>
 
       <PublicFooter />
     </div>

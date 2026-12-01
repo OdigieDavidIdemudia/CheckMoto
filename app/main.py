@@ -5,16 +5,17 @@ import hashlib
 import json
 import mimetypes
 import os
+import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import AuthUser, current_user
@@ -26,6 +27,7 @@ from app.models import (
     ConsentEvent,
     Inspection,
     Persona,
+    PriceSource,
     User,
     UserSettings,
     Vehicle,
@@ -60,6 +62,7 @@ from app.service import (
     grade,
     load_templates,
     load_vehicle,
+    market_median,
     prompt_for,
     repair_cost_for,
     resolve_model_year,
@@ -479,6 +482,125 @@ async def decode_vin_endpoint(
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return VinOut(**result.as_dict())
+
+
+PREVIEW_LIMIT = 30
+PREVIEW_WINDOW_SECONDS = 3600.0
+_preview_hits: dict[str, list[float]] = {}
+
+
+def _preview_allow(key: str) -> bool:
+    now = time.monotonic()
+    hits = [stamp for stamp in _preview_hits.get(key, []) if now - stamp < PREVIEW_WINDOW_SECONDS]
+    if len(hits) >= PREVIEW_LIMIT:
+        _preview_hits[key] = hits
+        return False
+    hits.append(now)
+    _preview_hits[key] = hits
+    return True
+
+
+@app.get("/api/preview/{vin}")
+async def preview_vin(
+    vin: str,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Public VIN preview for the marketing page.
+
+    Returns the free facts: decode, index match, price benchmark and NHTSA counts.
+    It never returns a grade, repair estimate or offer, and the result cannot be
+    downloaded. Media, checklist answers and history are not stored with it.
+    """
+    client = request.client.host if request.client else "unknown"
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        client = forwarded.split(",", 1)[0].strip() or client
+    if not _preview_allow(client):
+        raise HTTPException(status_code=429, detail="Too many previews. Try again in a little while.")
+
+    try:
+        result = await vin_service.lookup(session, vin)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    decoded = result.decoded or {}
+    make = (decoded.get("make") or "").strip()
+    model = (decoded.get("model") or "").strip()
+    year = decoded.get("year")
+    vehicle = None
+    adhoc = False
+    if result.valid and make and model and year:
+        vehicle = await session.scalar(
+            select(Vehicle)
+            .where(
+                func.lower(Vehicle.make) == make.lower(),
+                func.lower(Vehicle.model) == model.lower(),
+                Vehicle.year_start <= int(year),
+                Vehicle.year_end >= int(year),
+            )
+            .order_by(Vehicle.year_start.desc())
+        )
+        if vehicle is None:
+            # Transient only. The public preview must not write catalogue rows.
+            adhoc = True
+            vehicle = Vehicle(
+                make=make.title(),
+                model=model,
+                year_start=int(year),
+                year_end=int(year),
+                brand_tier=vin_service.brand_tier_for(make),
+                optimal_specs={"adhoc": True, "decoded": decoded},
+                known_weak_points={},
+                ngn_price_local_median=0,
+                ngn_price_tokunbo_median=0,
+                price_source=PriceSource.estimate,
+            )
+        else:
+            adhoc = bool((vehicle.optimal_specs or {}).get("adhoc"))
+
+    history = None
+    if vehicle is not None:
+        try:
+            history = await history_service.lookup(session, vehicle)
+        except Exception:  # noqa: BLE001 - a slow history source must not break the preview
+            history = None
+
+    prices = None
+    if vehicle is not None and not adhoc and vehicle.ngn_price_local_median:
+        prices = {
+            "year": int(year),
+            "nigerian_used": market_median(vehicle, ConditionType.nigerian_used, int(year)),
+            "tokunbo": market_median(vehicle, ConditionType.tokunbo, int(year)),
+            "source": vehicle.price_source.value,
+        }
+
+    return {
+        "preview": True,
+        "downloadable": False,
+        "vin": result.vin,
+        "valid": result.valid,
+        "warnings": result.warnings,
+        "decoded": decoded,
+        "label": " ".join(str(part) for part in (year, make, model) if part),
+        "in_index": bool(prices),
+        "adhoc": adhoc,
+        "prices": prices,
+        "history": {
+            "recall_count": history.get("recall_count", 0),
+            "complaint_count": history.get("complaint_count", 0),
+            "recalls": [
+                {"component": row.get("component"), "summary": row.get("summary")}
+                for row in (history.get("recalls") or [])[:3]
+            ],
+            "source": history.get("source"),
+            "note": history.get("note"),
+        }
+        if history
+        else None,
+        "locked": ["Mechanical grade", "Repair estimate", "Fair offer", "Negotiation script"],
+        "note": "Preview only. Start the inspection to see the grade, the repairs and the offer.",
+    }
 
 
 @app.post("/api/vin/resolve", response_model=VinResolveOut)

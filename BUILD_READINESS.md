@@ -240,6 +240,7 @@ scale.
 | Section order: problem → how → features → FAQ → CTA | `HomeSections` | Done |
 | No invented statistics or testimonials | — | Deliberate |
 | No stock photos, fake logos, gradients or glass cards | — | Deliberate |
+| Public VIN preview (decode, recalls, benchmark) with locked grade/offer | `GET /api/preview/{vin}`, `VinPreview` | Done; no download, 30/hour limit, VIN carried into sign-in |
 
 Aligned to `design/marketing-standard.json` v1.1: public → auth → app, CTA in nav/hero/final,
 specific CTA copy, native FAQ accordions, smooth anchor scrolling, legal pages with the same
