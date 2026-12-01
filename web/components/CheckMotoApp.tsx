@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import {
   api,
@@ -1896,6 +1896,97 @@ function PublicLanding({
   );
 }
 
+function bodyStyle(bodyClass?: string | null): { key: string; label: string } {
+  const value = (bodyClass || "").toLowerCase();
+  if (/suv|sport utility|crossover|utility/.test(value)) return { key: "suv", label: "SUV" };
+  if (/pickup|truck/.test(value)) return { key: "pickup", label: "pickup" };
+  if (/hatchback|liftback/.test(value)) return { key: "hatchback", label: "hatchback" };
+  if (/coupe|convertible|roadster/.test(value)) return { key: "coupe", label: "coupe" };
+  if (/van|minivan|wagon|passenger/.test(value)) return { key: "van", label: "van" };
+  return { key: "sedan", label: "sedan" };
+}
+
+function CarSilhouette({
+  bodyClass,
+  className,
+  style,
+}: {
+  bodyClass?: string | null;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const styleInfo = bodyStyle(bodyClass);
+  const body = (() => {
+    switch (styleInfo.key) {
+      case "suv":
+        return (
+          <>
+            <path d="M16 62c0-6 3-10 10-12l24-5 14-12c4-4 9-6 15-6h62c7 0 12 2 17 7l16 16 30 4c7 1 10 5 10 11v5H16z" />
+            <path d="M80 28h64l16 16H70z" />
+          </>
+        );
+      case "pickup":
+        return (
+          <>
+            <path d="M16 62c0-6 3-10 10-11l28-3 6-14c2-4 5-6 9-6h34c4 0 7 2 8 6l6 12h44l34 4c8 1 12 5 12 11v5H16z" />
+            <path d="M72 30h30l5 12H66z" />
+            <path d="M120 34h82" />
+          </>
+        );
+      case "hatchback":
+        return (
+          <>
+            <path d="M18 62c0-7 4-12 11-14l28-6 18-14c4-3 8-4 13-4h38c7 0 12 2 17 6l22 18 34 4c7 1 11 5 11 12v4H18z" />
+            <path d="M90 26h42l18 16H76z" />
+          </>
+        );
+      case "coupe":
+        return (
+          <>
+            <path d="M18 64c0-8 5-13 13-15l30-6 26-12c5-2 10-3 15-3h30c6 0 11 1 15 5l26 20 24 4c7 1 11 5 11 12v3H18z" />
+            <path d="M92 30h40l18 16H80z" />
+          </>
+        );
+      case "van":
+        return (
+          <>
+            <path d="M18 62c0-7 3-11 10-13l18-4 8-16c2-4 6-6 11-6h94c8 0 13 3 18 8l24 22 18 3c7 1 11 5 11 12v4H18z" />
+            <path d="M70 28h34l10 16H56z" />
+            <path d="M118 28h54l18 16h-72z" />
+          </>
+        );
+      default:
+        return (
+          <>
+            <path d="M18 64c0-8 4-13 12-15l30-7 22-12c5-3 10-4 15-4h48c8 0 14 2 20 7l18 14 30 5c8 2 12 6 12 13v4H18z" />
+            <path d="M92 30h54l20 16H82z" />
+          </>
+        );
+    }
+  })();
+
+  return (
+    <svg
+      viewBox="0 0 240 96"
+      className={className}
+      style={style}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role="img"
+      aria-label={`Illustration of a ${styleInfo.label}, not this car`}
+    >
+      {body}
+      <circle cx="58" cy="66" r="11" />
+      <circle cx="58" cy="66" r="4" />
+      <circle cx="188" cy="66" r="11" />
+      <circle cx="188" cy="66" r="4" />
+    </svg>
+  );
+}
+
 function VinPreview({ onStart }: { onStart: () => void }) {
   const [vin, setVin] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1970,6 +2061,23 @@ function VinPreview({ onStart }: { onStart: () => void }) {
               Free facts
             </span>
           </div>
+
+          {data.valid && (
+            <div
+              className="mt-3 flex items-center gap-3 rounded-lg p-3"
+              style={{ background: "var(--surface-muted)" }}
+            >
+              <CarSilhouette
+                bodyClass={data.decoded.body_class}
+                className="h-16 w-32 shrink-0"
+                style={{ color: "var(--muted)" }}
+              />
+              <p className="muted text-xs leading-relaxed">
+                Illustration of a {bodyStyle(data.decoded.body_class).label} — not this car. Photos
+                come from the inspection.
+              </p>
+            </div>
+          )}
 
           {!data.valid && (
             <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }}>
@@ -2125,6 +2233,15 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
 
   return (
     <div className="mt-6 flex flex-col gap-10">
+      <section id="vin-preview" className="card p-5" style={{ background: "var(--surface-muted)" }}>
+        <p className="text-lg font-bold">Start with the VIN.</p>
+        <p className="muted text-sm">
+          Free to start, no card required. Test any VIN below for the free facts, then inspect the car
+          to unlock the verdict.
+        </p>
+        <VinPreview onStart={start} />
+      </section>
+
       <section id="problem" className="home-band">
         <p className="eyebrow ink">The problem</p>
         <h2 className="mt-1 max-w-3xl text-2xl font-bold sm:text-3xl">
@@ -2227,10 +2344,18 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
         </div>
       </section>
 
-      <section id="vin-preview" className="card p-5" style={{ background: "var(--surface-muted)" }}>
-        <p className="text-lg font-bold">Start with the VIN.</p>
-        <p className="muted text-sm">Free to start, no card required. The full inspection takes about ten minutes.</p>
-        <VinPreview onStart={start} />
+      <section className="card p-5" style={{ background: "var(--surface-muted)" }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-lg font-bold">Ready to check a car?</p>
+            <p className="muted text-sm">
+              Free to start, no card required. The full inspection takes about ten minutes.
+            </p>
+          </div>
+          <a className="btn btn-primary" href="#vin-preview">
+            Check VIN
+          </a>
+        </div>
       </section>
 
       <PublicFooter />

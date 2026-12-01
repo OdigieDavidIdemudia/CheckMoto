@@ -41,6 +41,7 @@
       "footer"
     ],
     "optional": ["pricing", "about", "changelog"],
+    "order_exception": "A live VIN input may sit between the hero and the problem section. It is the product, not a proof section, and it shortens time-to-value. Only one input exists on the page; the final CTA links back to it instead of duplicating the form.",
     "banned_without_real_data": ["stats_section", "social_proof_section", "logo_strip", "testimonial_carousel"],
     "sections": {
       "nav": {

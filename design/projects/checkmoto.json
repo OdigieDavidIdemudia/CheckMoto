@@ -145,7 +145,9 @@
     { "decision": "No hashes or receipt IDs on the verdict", "reason": "Buyers need 'unchanged', not the mechanism", "date": "2026-12-01" },
     { "decision": "One CTA label: Check VIN", "reason": "Hero, nav and final CTA used three different labels for one action", "date": "2026-12-01" },
     { "decision": "Hero sample switch between Answers only (A 94) and With evidence (A+ 97)", "reason": "Demonstrates the real A-cap rule instead of duplicating a static card", "date": "2026-12-01" },
-    { "decision": "Public VIN preview: decode, recalls and price benchmark only", "reason": "Visitors can test a real VIN without an account; grade, repairs and offer stay locked, and the preview cannot be downloaded", "date": "2026-12-01" }
+    { "decision": "Public VIN preview: decode, recalls and price benchmark only", "reason": "Visitors can test a real VIN without an account; grade, repairs and offer stay locked, and the preview cannot be downloaded", "date": "2026-12-01" },
+    { "decision": "VIN input sits directly under the hero, before the problem section", "reason": "Shortens time-to-value; the hero already states the promise, so the visitor can act before reading the explanation. The bottom section links back instead of duplicating the form", "date": "2026-12-01" },
+    { "decision": "VIN preview uses a body-style silhouette, never a stock photo", "reason": "A VIN cannot provide a photo of the actual car; a labelled illustration avoids misleading the buyer", "date": "2026-12-01" }
   ],
   "craftReview": {
     "date": "2026-12-01",

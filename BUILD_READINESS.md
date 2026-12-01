@@ -240,7 +240,7 @@ scale.
 | Section order: problem → how → features → FAQ → CTA | `HomeSections` | Done |
 | No invented statistics or testimonials | — | Deliberate |
 | No stock photos, fake logos, gradients or glass cards | — | Deliberate |
-| Public VIN preview (decode, recalls, benchmark) with locked grade/offer | `GET /api/preview/{vin}`, `VinPreview` | Done; no download, 30/hour limit, VIN carried into sign-in |
+| Public VIN preview (decode, recalls, benchmark, body-style silhouette) with locked grade/offer | `GET /api/preview/{vin}`, `VinPreview` | Done; no download, 30/hour limit, VIN carried into sign-in; input sits under the hero |
 | Pricing: ₦2,000 single, ₦7,000 five-pack (best value), ₦16,000 ten-pack | `PricingSection`, `web/lib/pricing.ts` | Done; checkout not built |
 
 Aligned to `design/marketing-standard.json` v1.1: public → auth → app, CTA in nav/hero/final,
