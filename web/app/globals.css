@@ -863,6 +863,8 @@ section[id] {
   display: flex;
   gap: 8px;
   max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .vin-preview-form .input {

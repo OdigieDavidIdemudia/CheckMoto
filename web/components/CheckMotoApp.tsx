@@ -2039,7 +2039,7 @@ function VinPreview({ onStart }: { onStart: () => void }) {
           {busy ? "Checking…" : "Preview report"}
         </button>
       </form>
-      <p className="muted mt-2 text-xs">
+      <p className="muted mx-auto mt-2 max-w-md text-xs">
         Free facts only: decode, recalls and the price benchmark. No account needed, and the preview
         cannot be downloaded.
       </p>
@@ -2050,7 +2050,7 @@ function VinPreview({ onStart }: { onStart: () => void }) {
       )}
 
       {data && (
-        <div className="card mt-3 p-4">
+        <div className="card mx-auto mt-3 max-w-xl p-4 text-left">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="eyebrow ink">VIN preview</p>
@@ -2262,7 +2262,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
 
   return (
     <div className="mt-6 flex flex-col gap-10">
-      <section id="vin-preview" className="card p-5" style={{ background: "var(--surface-muted)" }}>
+      <section id="vin-preview" className="card p-5 text-center" style={{ background: "var(--surface-muted)" }}>
         <p className="text-lg font-bold">Start with the VIN.</p>
         <p className="muted text-sm">
           Free to start, no card required. Test any VIN below for the free facts, then inspect the car
