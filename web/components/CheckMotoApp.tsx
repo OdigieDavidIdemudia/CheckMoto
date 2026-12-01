@@ -1729,6 +1729,7 @@ export default function CheckMotoApp() {
 }
 
 function MarketingHero({ onStart }: { onStart: () => void }) {
+  const [evidence, setEvidence] = useState(false);
   return (
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
@@ -1744,7 +1745,7 @@ function MarketingHero({ onStart }: { onStart: () => void }) {
         </p>
         <div className="hero-actions">
           <button className="btn btn-primary" type="button" onClick={onStart}>
-            Start free check
+            Check VIN
           </button>
           <a className="btn" href="#how">
             See how it works
@@ -1766,15 +1767,24 @@ function MarketingHero({ onStart }: { onStart: () => void }) {
               <p className="vp-meta">Tokunbo · Lagos</p>
             </div>
             <div className="vp-grade">
-              <span>A+</span>
-              <span>97</span>
+              <span>{evidence ? "A+" : "A"}</span>
+              <span>{evidence ? "97" : "94"}</span>
             </div>
+          </div>
+
+          <div className="vp-toggle" role="group" aria-label="Sample evidence state">
+            <button type="button" aria-pressed={!evidence} onClick={() => setEvidence(false)}>
+              Answers only
+            </button>
+            <button type="button" aria-pressed={evidence} onClick={() => setEvidence(true)}>
+              With evidence
+            </button>
           </div>
 
           <div className="vp-stats">
             <div>
               <span>Repairs</span>
-              <strong>₦0</strong>
+              <strong>None</strong>
             </div>
             <div>
               <span>Fair offer</span>
@@ -1801,7 +1811,9 @@ function MarketingHero({ onStart }: { onStart: () => void }) {
           </div>
 
           <p className="vp-footer">
-            Asking ₦6.9m · ₦500k under the fair offer. 18 checks, A+ needs media confirmation.
+            {evidence
+              ? "A+ confirmed by the engine recording and dashboard photos. Asking ₦6.9m · ₦500k under the fair offer."
+              : "A+ is on hold until media confirms engine knock and dashboard lights. Asking ₦6.9m · ₦500k under the fair offer."}
           </p>
         </div>
       </div>
@@ -1842,8 +1854,7 @@ function PublicLanding({
             Log in
           </button>
           <button className="btn btn-primary whitespace-nowrap text-xs sm:text-sm" type="button" onClick={onStart}>
-            <span className="sm:hidden">Start</span>
-            <span className="hidden sm:inline">Start free check</span>
+            Check VIN
           </button>
         </div>
       </header>
@@ -1942,68 +1953,26 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
         </p>
       </section>
 
-      <section id="how" className="grid gap-4 lg:grid-cols-2">
-        <div className="card p-5">
-          <p className="eyebrow ink">Illustrative sample</p>
-          <div className="mt-2 flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-lg font-bold">2015 Toyota Camry</h3>
-              <p className="muted text-xs">Tokunbo · Lagos</p>
-            </div>
-            <div
-              className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-2"
-              style={{ borderColor: "var(--ready)", color: "var(--ready)" }}
-            >
-              <span className="grade text-2xl">A+</span>
-              <span className="text-xs">97</span>
-            </div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="stat">
-              <p className="muted text-xs uppercase tracking-wide">Repairs</p>
-              <p className="font-mono text-[15px] font-bold">{naira.format(0)}</p>
-            </div>
-            <div className="stat">
-              <p className="muted text-xs uppercase tracking-wide">Fair offer</p>
-              <p className="font-mono text-[15px] font-bold">{naira.format(7_400_000)}</p>
-            </div>
-            <div className="stat">
-              <p className="muted text-xs uppercase tracking-wide">Asking</p>
-              <p className="font-mono text-[15px] font-bold">{naira.format(6_900_000)}</p>
-            </div>
-            <div className="stat">
-              <p className="muted text-xs uppercase tracking-wide">Gap</p>
-              <p className="font-mono text-[15px] font-bold" style={{ color: "var(--ready)" }}>
-                {naira.format(500_000)} under
-              </p>
-            </div>
-          </div>
-          <p className="muted mt-3 text-xs">
-            Sample only. A real car gets its own grade, repair estimate and offer.
-          </p>
-        </div>
-
-        <div className="card p-5">
-          <p className="eyebrow ink">How it works</p>
-          <h3 className="mt-1 text-lg font-bold">Three steps, about ten minutes.</h3>
-          <ol className="mt-4 flex flex-col gap-4">
-            {[
-              ["1", "Check the VIN", "Free decode and recalls, or a plate photo if the VIN is missing."],
-              ["2", "Walk the car", "Answer 18 checks. Add a cold-start clip or dashboard photos if you want evidence."],
-              ["3", "Get the number", "Grade, Lagos repair estimate, fair offer and a negotiation script."],
-            ].map(([number, title, copy]) => (
-              <li key={number} className="flex gap-3">
-                <span className="chip shrink-0" style={{ color: "var(--link)" }}>
-                  {number}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold">{title}</span>
-                  <span className="muted block text-xs leading-relaxed">{copy}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <section id="how" className="home-band">
+        <p className="eyebrow ink">How it works</p>
+        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Three steps, about ten minutes.</h2>
+        <ol className="mt-4 grid gap-4 md:grid-cols-3">
+          {[
+            ["1", "Check the VIN", "Free decode and recalls, or a plate photo if the VIN is missing."],
+            ["2", "Walk the car", "Answer 18 checks. Add a cold-start clip or dashboard photos if you want evidence."],
+            ["3", "Get the number", "Grade, Lagos repair estimate, fair offer and a negotiation script."],
+          ].map(([number, title, copy]) => (
+            <li key={number} className="flex gap-3">
+              <span className="chip shrink-0" style={{ color: "var(--link)" }}>
+                {number}
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">{title}</span>
+                <span className="muted mt-1 block text-xs leading-relaxed">{copy}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section id="what-you-get" className="home-band">
@@ -2012,7 +1981,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
         <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
           CheckMoto grades the car in front of you and turns it into a number you can use.
         </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
           <div className="card p-4">
             <p className="text-sm font-bold">Know the car</p>
             <p className="muted mt-1 text-xs leading-relaxed">
@@ -2026,7 +1995,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
               photos are optional evidence, not a replacement for your eyes.
             </p>
           </div>
-          <div className="card p-4">
+          <div className="card p-4 md:col-span-2">
             <p className="text-sm font-bold">Know the price</p>
             <p className="muted mt-1 text-xs leading-relaxed">
               A Lagos repair estimate, a fair offer and a script for the seller. Walk in with a
@@ -2056,7 +2025,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
             <p className="muted text-sm">Free to start, no card required. The full inspection takes about ten minutes.</p>
           </div>
           <button className="btn btn-primary" type="button" onClick={start}>
-            Check a VIN
+            Check VIN
           </button>
         </div>
       </div>

@@ -77,7 +77,7 @@
     "readingLevel": "First-time buyer; short sentences",
     "bannedWords": ["dealbreaker (use critical fault)", "composite (use overall score)", "hash", "receipt", "AI", "model name", "item key"],
     "ctaLabels": {
-      "home": "Check a VIN",
+      "home": "Check VIN",
       "vin": "Check VIN",
       "checklist": "Start inspection",
       "evidence": "Get the verdict"
@@ -119,6 +119,22 @@
   "decisions": [
     { "decision": "Light default with persisted dark toggle", "reason": "Daylight at the car lot; dark for night use", "date": "2026-11-28" },
     { "decision": "Show only the active step label on phones", "reason": "Labels were truncating at 360px", "date": "2026-12-01" },
-    { "decision": "No hashes or receipt IDs on the verdict", "reason": "Buyers need 'unchanged', not the mechanism", "date": "2026-12-01" }
-  ]
+    { "decision": "No hashes or receipt IDs on the verdict", "reason": "Buyers need 'unchanged', not the mechanism", "date": "2026-12-01" },
+    { "decision": "One CTA label: Check VIN", "reason": "Hero, nav and final CTA used three different labels for one action", "date": "2026-12-01" },
+    { "decision": "Hero sample switch between Answers only (A 94) and With evidence (A+ 97)", "reason": "Demonstrates the real A-cap rule instead of duplicating a static card", "date": "2026-12-01" }
+  ],
+  "craftReview": {
+    "date": "2026-12-01",
+    "surface": "public homepage (R2)",
+    "scores": {
+      "idea": 5,
+      "memorability": 4,
+      "imageryAndCraft": 4,
+      "typeAndRhythm": 4,
+      "completeness": 5,
+      "interaction": 4
+    },
+    "total": 26,
+    "notes": "Duplicate sample card removed; steps use a different layout family; sample card now demonstrates the A+ evidence rule; imagery is UI-drawn, which is the thinnest axis."
+  }
 }

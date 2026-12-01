@@ -209,7 +209,10 @@ Checked against the app on 1 Dec 2026.
 | No clipped text at 320px | Implemented | stepper shows active label only; header chip collapses |
 | Reduced motion | Implemented | `globals.css` media query |
 | Accessible primitives | N/A | no dialog, menu or combobox yet; if added, use Radix |
-| Craft review | Not run | homepage is R2; score it before launch |
+| Contrast sweep | PASS | homepage, verdicts and app in both themes; 0 failures |
+| Keyboard pass | PASS | focus ring 2px on every stop; no trap found |
+| Touch targets | PASS | icon buttons 44px, tabs 48px, inputs and buttons 44px |
+| Craft review | 26/30 | homepage R2: idea 5, memorability 4, imagery 4, type 4, completeness 5, interaction 4 |
 | Legal placeholders complete | Open | operator registration details unconfirmed |
 
-Not yet measured anywhere: full contrast sweep in both themes, keyboard-only pass.
+Not yet measured: a screen-reader pass (VoiceOver or TalkBack) and a real-device camera/mic test.
