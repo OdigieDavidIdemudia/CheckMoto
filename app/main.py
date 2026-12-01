@@ -99,7 +99,22 @@ app = FastAPI(
     version="0.1.0",
     description="CheckMoto — pre-purchase used-car diagnostic and price correlation API.",
     lifespan=lifespan,
+    docs_url="/docs" if settings.environment == "local" else None,
+    redoc_url="/redoc" if settings.environment == "local" else None,
+    openapi_url="/openapi.json" if settings.environment == "local" else None,
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 # Local mode allows any origin so phone/emulator testing over adb reverse or LAN
 # is not blocked by CORS. Credentials stay off because "*" cannot be combined with them.
@@ -279,6 +294,32 @@ def _safe_suffix(upload: UploadFile, allowed: set[str], default: str) -> str:
 
 
 INTEGRITY_VERSION = "app-integrity-v1"
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+_ai_hits: dict[str, list[float]] = {}
+
+
+def _allow_ai(uid: str, scope: str, limit: int, window: float = 3600.0) -> bool:
+    """Small in-process cost guard for model-backed endpoints."""
+    key = f"{scope}:{uid}"
+    now = time.monotonic()
+    hits = [stamp for stamp in _ai_hits.get(key, []) if now - stamp < window]
+    if len(hits) >= limit:
+        _ai_hits[key] = hits
+        return False
+    hits.append(now)
+    _ai_hits[key] = hits
+    return True
+
+
+def _media_path(url: str | None) -> Path | None:
+    """Resolve a stored /uploads URL and refuse anything outside the upload root."""
+    if not url or not url.startswith("/uploads/"):
+        return None
+    base = settings.upload_dir.resolve()
+    candidate = (base / url.removeprefix("/uploads/")).resolve()
+    if candidate != base and base not in candidate.parents:
+        return None
+    return candidate
 
 
 def _sha256_file(path: Path) -> str:
@@ -297,6 +338,8 @@ def _canonical_sha(data: dict) -> str:
 
 def _write_media(path: Path, data: bytes, mime: str) -> dict:
     """Write one media file atomically and verify the bytes before publishing."""
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="That file is too large. Use a smaller capture.")
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_name(path.name + ".part")
     part.write_bytes(data)
@@ -353,7 +396,7 @@ def _check_media(kind: str, url: str | None, receipt: dict | None, retained: boo
             "expected": (receipt or {}).get("sha256"),
             "actual": None,
         }
-    path = settings.upload_dir / url.removeprefix("/uploads/") if url and url.startswith("/uploads/") else None
+    path = _media_path(url)
     if not path or not path.exists():
         return {
             "kind": kind,
@@ -434,8 +477,9 @@ def _discard_media(record: Inspection) -> None:
         *[entry.get("url") for entry in answers.get("item_evidence") or []],
     ]
     for url in urls:
-        if url and url.startswith("/uploads/"):
-            (settings.upload_dir / url.removeprefix("/uploads/")).unlink(missing_ok=True)
+        path = _media_path(url)
+        if path:
+            path.unlink(missing_ok=True)
 
 
 def _require_vin(vin: str | None, reason: str | None, photo_url: str | None) -> str | None:
@@ -522,7 +566,10 @@ async def preview_vin(
     client = request.client.host if request.client else "unknown"
     forwarded = request.headers.get("x-forwarded-for", "")
     if forwarded:
-        client = forwarded.split(",", 1)[0].strip() or client
+        # Render sits behind Cloudflare; the last hop is the one we did not receive from
+        # the caller, so the first value is spoofable.
+        client = forwarded.split(",")[-1].strip() or client
+    client = request.headers.get("cf-connecting-ip") or client
     if not _preview_allow(client):
         raise HTTPException(status_code=429, detail="Too many previews. Try again in a little while.")
     response.headers["Cache-Control"] = "no-store"
@@ -686,13 +733,21 @@ async def analyze_evidence(
             detail="Media analysis is off for this account. Turn it on in Settings first.",
         )
 
+    if definition["kind"] == "audio" and not _allow_ai(user.uid, "analyze", 60):
+        raise HTTPException(status_code=429, detail="Too many media checks. Try again later.")
+    if definition["kind"] != "audio" and not _allow_ai(user.uid, "analyze", 40):
+        raise HTTPException(status_code=429, detail="Too many media checks. Try again later.")
+
     run_id = uuid.uuid4().hex
     paths: list[Path] = []
     try:
         for index, upload in enumerate(files):
+            data = await upload.read()
+            if len(data) > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail="That file is too large. Use a smaller capture.")
             suffix = Path(upload.filename or "").suffix or (".m4a" if definition["kind"] == "audio" else ".jpg")
             path = settings.upload_dir / f"analysis-{run_id}-{index}{suffix}"
-            path.write_bytes(await upload.read())
+            path.write_bytes(data)
             paths.append(path)
 
         if definition["kind"] == "audio":
@@ -788,6 +843,8 @@ async def grade_inspection(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> GradeResponse:
+    if not _allow_ai(user.uid, "grade", 20):
+        raise HTTPException(status_code=429, detail="Too many grades in an hour. Take a short break and try again.")
     await _ensure_db_capacity(session)
     vehicle = await load_vehicle(session, payload.vehicle_id)
     if not vehicle:
@@ -1259,9 +1316,9 @@ async def inspection_item_evidence(
     if index < 0 or index >= len(evidence):
         raise HTTPException(status_code=404, detail="No evidence at that index")
     url = evidence[index].get("url")
-    if not url or not url.startswith("/uploads/"):
+    path = _media_path(url)
+    if not path:
         raise HTTPException(status_code=404, detail="No media for this evidence item")
-    path = settings.upload_dir / url.removeprefix("/uploads/")
     if not path.exists():
         raise HTTPException(status_code=404, detail="Media was deleted after the verdict. Only its sealed hash is kept.")
     return FileResponse(path)
@@ -1289,7 +1346,9 @@ async def inspection_media(
         url = record.audio_url if kind == "audio" else record.dashboard_photo_url
     if not url or not url.startswith("/uploads/"):
         raise HTTPException(status_code=404, detail="No media for this inspection")
-    path = settings.upload_dir / url.removeprefix("/uploads/")
+    path = _media_path(url)
+    if not path:
+        raise HTTPException(status_code=404, detail="No media for this inspection")
     if not path.exists():
         raise HTTPException(status_code=404, detail="Media was deleted after the verdict. Only its sealed hash is kept.")
     return FileResponse(path)
@@ -1319,16 +1378,13 @@ async def delete_inspection(
         )
         if shared:
             continue
-        path = settings.upload_dir / name
-        if path.exists():
+        path = _media_path(url)
+        if path and path.exists():
             path.unlink()
 
     for entry in (record.answers or {}).get("item_evidence") or []:
-        url = entry.get("url")
-        if not url or not url.startswith("/uploads/"):
-            continue
-        path = settings.upload_dir / url.removeprefix("/uploads/")
-        if path.exists():
+        path = _media_path(entry.get("url"))
+        if path and path.exists():
             path.unlink()
 
     await session.delete(record)
