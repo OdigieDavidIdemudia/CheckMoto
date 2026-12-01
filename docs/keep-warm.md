@@ -33,6 +33,20 @@ Caveat: GitHub's scheduled workflows are best-effort and can be delayed by 5–1
 under load. If a run is delayed past Render's 15-minute idle window, the next request is
 still cold. Use the workflow as a fallback, not as the only monitor.
 
+## If the GitHub workflow shows no runs
+
+The workflow is committed at `.github/workflows/keep-warm.yml` and GitHub lists it as active.
+Scheduled workflows still will not run until Actions is enabled for the repository and the
+workflow has been started once.
+
+1. Open the repository → **Actions**.
+2. If GitHub shows an enable prompt, accept it.
+3. Select **Keep CheckMoto API warm** → **Run workflow** → **Run workflow**.
+4. Confirm the run is green. The five-minute schedule starts after that.
+
+GitHub's scheduler is best-effort: runs can be delayed, and schedules are disabled after 60
+days without repository activity. A dedicated uptime monitor is still the reliable option.
+
 ## Verify
 
 1. Leave the API idle for 20 minutes.
