@@ -194,7 +194,6 @@ export default function CheckMotoApp() {
     let unsubscribe: () => void = () => undefined;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let idleId: number | null = null;
 
     const start = () => {
       if (cancelled) return;
@@ -212,24 +211,17 @@ export default function CheckMotoApp() {
     const hasHint =
       localStorage.getItem("checkmoto.authHint") === "1" ||
       new URLSearchParams(window.location.search).get("app") === "1";
-    const idle = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
 
     if (hasHint) {
       start();
-    } else if (idle.requestIdleCallback) {
-      // Returning users have a hint, so only new visitors defer the Firebase iframe.
-      idleId = idle.requestIdleCallback(start, { timeout: 3000 });
     } else {
-      timer = setTimeout(start, 1500);
+      // New visitors: let the page paint before Firebase loads its auth iframe.
+      timer = setTimeout(start, 2500);
     }
 
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
-      if (idleId !== null) idle.cancelIdleCallback?.(idleId);
       unsubscribe();
     };
   }, []);
@@ -250,6 +242,11 @@ export default function CheckMotoApp() {
 
   useEffect(() => {
     if (!authReady) return;
+    if (!authUser) {
+      setMe(null);
+      setMeLoading(false);
+      return;
+    }
     void loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, authUser]);
