@@ -7,6 +7,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("CHECKMOTO_ENV", "local")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./checkmoto.community.db")
+# The assertions count inspections, so every run starts from an empty database.
+_db_file = Path(os.environ["DATABASE_URL"].split("///", 1)[1])
+if _db_file.exists():
+    _db_file.unlink()
 
 import asyncio
 

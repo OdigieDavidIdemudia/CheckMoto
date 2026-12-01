@@ -337,7 +337,15 @@ def _media_url_for(record: Inspection, answers: dict, kind: str) -> str | None:
     return None
 
 
-def _check_media(kind: str, url: str | None, receipt: dict | None) -> dict:
+def _check_media(kind: str, url: str | None, receipt: dict | None, retained: bool = True) -> dict:
+    if not retained:
+        return {
+            "kind": kind,
+            "ok": None,
+            "retained": False,
+            "expected": (receipt or {}).get("sha256"),
+            "actual": None,
+        }
     path = settings.upload_dir / url.removeprefix("/uploads/") if url and url.startswith("/uploads/") else None
     if not path or not path.exists():
         return {
@@ -371,12 +379,13 @@ def _verify_record(record: Inspection) -> dict:
 
     expected_report = integrity.get("report_sha256")
     actual_report = _canonical_sha(stored)
+    retained = bool(stored.get("media_retained", True))
     media_receipts = stored.get("media_receipts") or {}
     media: list[dict] = []
     for kind, receipt in media_receipts.items():
         if kind.startswith("item:"):
             continue  # checked from item_evidence below, with the item id attached
-        media.append(_check_media(kind, _media_url_for(record, stored, kind), receipt))
+        media.append(_check_media(kind, _media_url_for(record, stored, kind), receipt, retained))
 
     for entry in stored.get("item_evidence") or []:
         key = entry.get("receipt_key") or ""
@@ -385,19 +394,41 @@ def _verify_record(record: Inspection) -> dict:
                 f"item:{entry.get('item_id', 'unknown')}",
                 entry.get("url"),
                 media_receipts.get(key),
+                retained,
             )
         )
 
     report_ok = actual_report == expected_report
+    # Discarded media cannot be re-hashed; its receipt is only a record of what was graded.
+    media_ok = all(item["ok"] for item in media if item.get("retained", True))
     return {
         "available": True,
-        "ok": bool(report_ok and all(item["ok"] for item in media)),
+        "ok": bool(report_ok and media_ok),
         "report": {"ok": report_ok, "expected": expected_report, "actual": actual_report},
+        "media_retained": retained,
         "media": media,
         "version": integrity.get("version", INTEGRITY_VERSION),
         "sealed_at": integrity.get("sealed_at"),
         "checked_at": checked_at,
     }
+
+
+def _discard_media(record: Inspection) -> None:
+    """Delete every media file for this inspection. Runs after the verdict is saved.
+
+    The sealed report keeps the media hashes, so the buyer can still see what was graded.
+    """
+    answers = record.answers or {}
+    urls = [
+        record.audio_url,
+        record.dashboard_photo_url,
+        answers.get("dashboard_running_url"),
+        (answers.get("vin_unavailable") or {}).get("photo_url"),
+        *[entry.get("url") for entry in answers.get("item_evidence") or []],
+    ]
+    for url in urls:
+        if url and url.startswith("/uploads/"):
+            (settings.upload_dir / url.removeprefix("/uploads/")).unlink(missing_ok=True)
 
 
 def _require_vin(vin: str | None, reason: str | None, photo_url: str | None) -> str | None:
@@ -698,6 +729,8 @@ async def _persist(
         "verification": prepared.verification,
         "dashboard_running_url": payload.dashboard_running_url,
         "media_receipts": media_receipts or {},
+        # Policy: evidence is only needed for this verdict, so the files are deleted after save.
+        "media_retained": False,
         "item_evidence": item_evidence or [],
         "vin_unavailable": (
             {"reason": payload.vin_unavailable_reason, "photo_url": payload.vin_photo_url}
@@ -731,6 +764,7 @@ async def _persist(
     session.add(record)
     await session.commit()
     await session.refresh(record)
+    _discard_media(record)
     return record
 
 
@@ -1086,7 +1120,7 @@ async def inspection_item_evidence(
         raise HTTPException(status_code=404, detail="No media for this evidence item")
     path = settings.upload_dir / url.removeprefix("/uploads/")
     if not path.exists():
-        raise HTTPException(status_code=404, detail="Media file is gone")
+        raise HTTPException(status_code=404, detail="Media was deleted after the verdict. Only its sealed hash is kept.")
     return FileResponse(path)
 
 
@@ -1114,7 +1148,7 @@ async def inspection_media(
         raise HTTPException(status_code=404, detail="No media for this inspection")
     path = settings.upload_dir / url.removeprefix("/uploads/")
     if not path.exists():
-        raise HTTPException(status_code=404, detail="Media file is gone")
+        raise HTTPException(status_code=404, detail="Media was deleted after the verdict. Only its sealed hash is kept.")
     return FileResponse(path)
 
 

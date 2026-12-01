@@ -1465,14 +1465,14 @@ export default function CheckMotoApp() {
               {!consent.audio && (
                 <ConsentCard
                   title="Allow engine audio analysis"
-                  body="A clip is sent to our analyser to listen for knocks and rattles. It is stored privately and deleted after 90 days. You can decline and still get a grade."
+                  body="A clip is sent to our analyser to listen for knocks and rattles. It is used for this inspection only and deleted as soon as the verdict is saved. You can decline and still get a grade."
                   onAccept={() => acceptConsent("audio")}
                 />
               )}
               {!consent.photo && (
                 <ConsentCard
                   title="Allow photo analysis"
-                  body="Photos are checked for visible condition. They are stored privately and deleted after 90 days. You can decline and still get a grade."
+                  body="Photos are checked for visible condition. They are used for this inspection only and deleted as soon as the verdict is saved. You can decline and still get a grade."
                   onAccept={() => acceptConsent("photo")}
                 />
               )}

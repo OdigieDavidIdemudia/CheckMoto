@@ -331,13 +331,14 @@ def main() -> None:
         assert detail_body["ai_summary"]
         assert isinstance(detail_body["findings"], list)
 
-        audio_media = client.get(f"/api/inspections/{upload_id}/media/audio")
-        assert audio_media.status_code == 200 and len(audio_media.content) > 100
-        photo_media = client.get(f"/api/inspections/{upload_id}/media/dashboard")
-        assert photo_media.status_code == 200 and len(photo_media.content) > 100
-        running_media = client.get(f"/api/inspections/{upload_id}/media/dashboard_running")
-        assert running_media.status_code == 200 and len(running_media.content) > 100
+        # Media is deleted as soon as the verdict is saved; only the sealed hashes remain.
+        for kind in ("audio", "dashboard", "dashboard_running"):
+            gone = client.get(f"/api/inspections/{upload_id}/media/{kind}")
+            assert gone.status_code == 404, (kind, gone.text)
         assert client.get(f"/api/inspections/{upload_id}/media/video").status_code == 404
+        retained = client.get(f"/api/inspections/{upload_id}/verify").json()
+        assert retained["ok"] is True and retained["media_retained"] is False, retained
+        assert all(row.get("retained") is False for row in retained["media"]), retained
 
         from app.config import get_settings
 
@@ -346,7 +347,7 @@ def main() -> None:
         removed = client.delete(f"/api/inspections/{upload_id}")
         assert removed.status_code == 200, removed.text
         after = len(list(media_dir.glob("*")))
-        assert after == before - 3, f"expected audio and both dashboard photos removed, {before} -> {after}"
+        assert after == before, f"no media should remain on disk after the verdict, {before} -> {after}"
         assert client.get(f"/api/inspections/{upload_id}").status_code == 404
         assert len(client.get("/api/inspections").json()) == 3
 
@@ -396,16 +397,17 @@ def main() -> None:
         assert blind.status_code == 200, blind.text
         assert "dashboard_lights" in blind.json()["verification"]["unverified"], blind.json()["verification"]
         blind_verify = client.get(f"/api/inspections/{blind.json()['inspection_id']}/verify").json()
-        assert blind_verify["ok"] is True, blind_verify
-        assert any(row["kind"] == "dashboard" and row["ok"] for row in blind_verify["media"]), blind_verify
+        assert blind_verify["ok"] is True and blind_verify["media_retained"] is False, blind_verify
+        assert any(row["kind"] == "dashboard" and row.get("retained") is False for row in blind_verify["media"]), blind_verify
         assert any(
-            row["kind"] == f"item:{dashboard_item['id']}" and row["ok"] for row in blind_verify["media"]
+            row["kind"] == f"item:{dashboard_item['id']}" and row.get("retained") is False
+            for row in blind_verify["media"]
         ), blind_verify
         blind_detail = client.get(f"/api/inspections/{blind.json()['inspection_id']}").json()
         assert blind_detail["item_evidence"][0]["item_id"] == dashboard_item["id"], blind_detail["item_evidence"]
         assert (
-            client.get(f"/api/inspections/{blind.json()['inspection_id']}/evidence/0").status_code == 200
-        ), "item evidence not served"
+            client.get(f"/api/inspections/{blind.json()['inspection_id']}/evidence/0").status_code == 404
+        ), "item evidence should be deleted after the verdict"
         assert (
             client.get(f"/api/inspections/{blind.json()['inspection_id']}/evidence/9").status_code == 404
         ), "out-of-range evidence should 404"
@@ -461,13 +463,15 @@ def main() -> None:
         seal = vin_grade.json().get("integrity") or {}
         assert seal.get("version") == "app-integrity-v1" and len(seal.get("report_sha256", "")) == 64, seal
         vin_media = client.get(f"/api/inspections/{vin_inspection}/media/vin")
-        assert vin_media.status_code == 200 and len(vin_media.content) > 100, vin_media.text
+        assert vin_media.status_code == 404, vin_media.text
         assert client.get("/uploads/anything.jpg").status_code == 404
 
-        # App-side integrity: the sealed report and media verify, and tampering is detected.
+        # The VIN plate is deleted once the verdict is saved; the seal still covers its hash.
         verify = client.get(f"/api/inspections/{vin_inspection}/verify")
         assert verify.status_code == 200 and verify.json()["ok"] is True, verify.text
+        assert verify.json()["media_retained"] is False, verify.json()
         assert verify.json()["media"][0]["kind"] == "vin", verify.json()
+        assert verify.json()["media"][0]["retained"] is False, verify.json()
 
         async def _answers_json(inspection_id: str) -> dict:
             from app.database import Session
@@ -491,12 +495,7 @@ def main() -> None:
                 await db.commit()
 
         sealed_answers = asyncio.run(_answers_json(vin_inspection))
-        photo_path = get_settings().upload_dir / sealed_answers["vin_unavailable"]["photo_url"].removeprefix("/uploads/")
-        original_photo = photo_path.read_bytes()
-        photo_path.write_bytes(original_photo + b"tamper")
-        tampered_media = client.get(f"/api/inspections/{vin_inspection}/verify").json()
-        assert tampered_media["ok"] is False and tampered_media["media"][0]["ok"] is False, tampered_media
-        photo_path.write_bytes(original_photo)
+        assert not (get_settings().upload_dir / sealed_answers["vin_unavailable"]["photo_url"].removeprefix("/uploads/")).exists()
 
         asyncio.run(_set_summary(vin_inspection, "tampered summary"))
         tampered_report = client.get(f"/api/inspections/{vin_inspection}/verify").json()
@@ -505,7 +504,7 @@ def main() -> None:
         before = len(list(get_settings().upload_dir.glob("*")))
         assert client.delete(f"/api/inspections/{vin_inspection}").status_code == 200
         after = len(list(get_settings().upload_dir.glob("*")))
-        assert after == before - 1, f"VIN photo not deleted: {before} -> {after}"
+        assert after == before, f"no VIN photo should be left to delete: {before} -> {after}"
         assert client.get(f"/api/inspections/{vin_inspection}/media/vin").status_code == 404
 
         # Processing consent is a server-side gate, not only a UI hint.

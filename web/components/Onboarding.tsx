@@ -99,8 +99,8 @@ export default function Onboarding({ me, onComplete }: { me: Me; onComplete: (me
             <span>
               <span className="block text-sm font-semibold">Analyse my audio and dashboard photo</span>
               <span className="muted mt-1 block text-xs leading-relaxed">
-                Required only for media checks. Your clip and photo are sent to Google Gemini for grading,
-                stored privately, and deleted after 90 days. Without this, checklists still work.
+                Required only for media checks. Your clip and photo are used for that one inspection and
+                deleted as soon as the verdict is saved. Without this, checklists still work.
               </span>
             </span>
           </label>
@@ -115,8 +115,9 @@ export default function Onboarding({ me, onComplete }: { me: Me; onComplete: (me
             <span>
               <span className="block text-sm font-semibold">Help improve accuracy for other buyers</span>
               <span className="muted mt-1 block text-xs leading-relaxed">
-                Keeps your recordings and photos beyond 90 days, stripped of your account details, to build the
-                labelled reference set. Optional. You can withdraw this in Settings and the media is excluded.
+                Shares a redacted grade for a VIN (grade, score, year, date and dealbreaker flag) so other
+                buyers can see prior CheckMoto checks. No photos, audio or account details. Optional. You can
+                withdraw this in Settings and your past checks are removed from it.
               </span>
             </span>
           </label>

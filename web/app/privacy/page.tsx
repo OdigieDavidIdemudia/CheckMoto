@@ -85,7 +85,9 @@ export default function PrivacyPage() {
         <div>
           <h2 className="text-lg font-bold">How long we keep it</h2>
           <p className="mt-2">
-            Media is deleted after 90 days. Reports stay until you delete them. Consent records are kept with
+            Audio, photos and VIN plate pictures are deleted as soon as the verdict is saved. We keep only
+            the report, the grade, and a cryptographic fingerprint (SHA-256) of each file so you can show
+            the report was not altered. Reports stay until you delete them. Consent records are kept with
             the inspection so we can show what you agreed to and when.
           </p>
         </div>

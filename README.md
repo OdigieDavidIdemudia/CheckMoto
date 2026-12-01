@@ -286,15 +286,20 @@ governed by the separate **contribution** consent, which is off by default:
   bypasses the token and the UI skips the sign-in screen.
 - **Onboarding** runs once per account: persona, then two separate choices —
   *processing* consent (analyse audio/photos) and *contribution* consent (share a redacted
-  grade history for the same VIN, and keep anonymised media beyond 90 days) — then city.
+  grade history for the same VIN) — then city.
 - **Consent records** are append-only (`consent_events`) with a version and timestamp.
   The latest event per scope is the current state. Withdrawing contribution consent is
   one tap in Settings and also removes past inspections from community results.
 - **Media gate**: if processing consent is off, all media capture is disabled, including
   the VIN plate photo, and the checklist still produces a grade.
-- **Media privacy**: there is no public `/uploads` mount. Audio, dashboard photos and VIN
-  plate photos are served only by `GET /api/inspections/{id}/media/{kind}` for the owner.
-  Deleting an inspection deletes all three.
+- **Media retention**: audio, dashboard photos, the VIN plate photo and per-item evidence are
+  used for that one inspection and deleted as soon as the verdict is saved. The sealed
+  report keeps `media_retained: false` and the SHA-256 of each file, so verification still
+  works and reports "media deleted by design" rather than a failure. Offline captures stay
+  on the phone until they sync, then the server deletes them after grading.
+- **Media privacy**: there is no public `/uploads` mount. While media exists, it is served
+  only by the owner-only `media/{kind}` and `evidence/{index}` endpoints. Deleting an
+  inspection removes any remaining files.
 - **Evidence receipts**: each inspection stores a canonical SHA-256 of its report and a
   SHA-256 for every uploaded file (`app-integrity-v1`). Uploads are written atomically and
   re-hashed before they are published. `GET /api/inspections/{id}/verify` recomputes both
@@ -330,7 +335,7 @@ also deletes its stored audio, dashboard photo, per-item evidence and VIN plate 
 - Consent is versioned (`CONSENT_VERSION`), stored locally, sent with the inspection,
   and saved inside `inspections.answers.consent` with a timestamp.
 - Contribution consent is separate, off by default, and controls community VIN history.
-- The notice covers purpose, storage, retention (media 90 days), Gemini processing, and
+- The notice covers purpose, storage, retention (media deleted at verdict), Gemini processing, and
   rights under the Nigeria Data Protection Act 2023.
 - The notice is a product draft. Counsel review and registered company details are
   required before launch.

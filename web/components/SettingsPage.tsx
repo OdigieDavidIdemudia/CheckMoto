@@ -151,7 +151,7 @@ export default function SettingsPage({
           />
           <span>
             <span className="font-semibold">Help improve accuracy for others</span>
-            <span className="muted block text-xs">Keeps anonymised media past 90 days for the reference set.</span>
+            <span className="muted block text-xs">Shares a redacted grade per VIN. No photos or audio are kept.</span>
           </span>
         </label>
         <div className="mt-3 flex flex-wrap gap-2">

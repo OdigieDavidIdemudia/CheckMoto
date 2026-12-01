@@ -256,6 +256,7 @@ free check and the condition/price work they do not do.
 | Public `/uploads` static mount | `app/main.py` | **Removed** (all environments) |
 | Owner-only media endpoint | `GET /api/inspections/{id}/media/{kind}` | Audio, dashboard and `vin` |
 | Owner-only per-item evidence endpoint | `GET /api/inspections/{id}/evidence/{index}` | Photo/audio, tested |
+| Media deleted as soon as the verdict is saved | `_persist` → `_discard_media`, `media_retained: false` in the seal | Done, tested; consent and privacy copy updated |
 | VIN plate and item evidence deleted with inspection | `DELETE /api/inspections/{id}` | Done, tested |
 | Unsanitised upload filenames | upload handler | **Fixed**: known extension only, generated name |
 | VIN plate covered by processing consent | upload gate | Done |

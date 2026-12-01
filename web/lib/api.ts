@@ -195,9 +195,11 @@ export interface IntegrityVerification {
   sealed_at?: string | null;
   checked_at?: string;
   report?: { ok: boolean; expected?: string; actual: string };
+  media_retained?: boolean;
   media?: Array<{
     kind: string;
-    ok: boolean;
+    ok: boolean | null;
+    retained?: boolean;
     expected?: string;
     actual: string | null;
     bytes?: number;

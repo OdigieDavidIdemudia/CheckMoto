@@ -123,7 +123,7 @@ export default function VerdictScreen({
             <div>
               <p className="eyebrow ink">Evidence receipt</p>
               <p className="muted mt-1 text-xs">
-                Report and media sealed{" "}
+                Report sealed{" "}
                 {new Date(seal.sealed_at).toLocaleString("en-NG", {
                   day: "numeric",
                   month: "short",
@@ -145,14 +145,16 @@ export default function VerdictScreen({
           {check?.available && (
             <p className={check.ok ? "receipt-status ok" : "receipt-status bad"}>
               {check.ok
-                ? (check.media?.length ?? 0) === 0
-                  ? "Verified. The report still matches its sealed hash. No media was attached to this check."
-                  : `Verified. The report and ${check.media?.length} media file${
-                      (check.media?.length ?? 0) === 1 ? "" : "s"
-                    } still match the sealed hashes.`
+                ? check.media_retained === false
+                  ? "Verified. The report matches its sealed hash. The media was deleted as soon as the verdict was saved, so only its fingerprints remain."
+                  : (check.media?.length ?? 0) === 0
+                    ? "Verified. The report still matches its sealed hash. No media was attached to this check."
+                    : `Verified. The report and ${check.media?.length} media file${
+                        (check.media?.length ?? 0) === 1 ? "" : "s"
+                      } still match the sealed hashes.`
                 : `Integrity check failed. ${
-                    check.media?.find((item) => !item.ok)
-                      ? `The ${check.media.find((item) => !item.ok)?.kind} file does not match its receipt.`
+                    check.media?.find((item) => item.ok === false)
+                      ? `The ${check.media.find((item) => item.ok === false)?.kind} file does not match its receipt.`
                       : "The report contents do not match the sealed hash."
                   }`}
             </p>
