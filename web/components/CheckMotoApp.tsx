@@ -854,7 +854,7 @@ export default function CheckMotoApp() {
             <p className="wordmark text-[15px]">
               Check<span>Moto</span>
             </p>
-            <p className="muted text-[10px] uppercase tracking-[0.14em]">No scanner needed</p>
+            <p className="muted text-xs uppercase tracking-[0.14em]">No scanner needed</p>
           </div>
         </div>
 
@@ -918,13 +918,17 @@ export default function CheckMotoApp() {
             <p className="wordmark text-[17px]">
               Check<span>Moto</span>
             </p>
-            <p className="muted hidden text-[11px] uppercase tracking-[0.14em] sm:block">No scanner needed</p>
+            <p className="muted hidden text-xs uppercase tracking-[0.14em] sm:block">No scanner needed</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="chip" style={{ color: online ? "var(--ready)" : "var(--warning)" }}>
+          <span
+            className="chip"
+            aria-label={online ? "Online" : "Offline"}
+            style={{ color: online ? "var(--ready)" : "var(--warning)" }}
+          >
             <span className="dot" style={{ background: online ? "var(--ready)" : "var(--warning)" }} />
-            {online ? "Online" : "Offline"}
+            <span className="chip-text">{online ? "Online" : "Offline"}</span>
           </span>
           <ThemeToggle />
           <a href="/privacy" className="icon-btn" aria-label="Privacy and consent" title="Privacy and consent">
@@ -1113,7 +1117,7 @@ export default function CheckMotoApp() {
                     <path d={option.icon} strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <span className="mt-1 block text-[12px] font-semibold leading-tight">{option.label}</span>
-                  <span className="muted hidden text-[10px] sm:block">{option.blurb}</span>
+                  <span className="muted hidden text-xs sm:block">{option.blurb}</span>
                 </button>
               ))}
             </div>
@@ -1179,7 +1183,7 @@ export default function CheckMotoApp() {
                         </li>
                       ))}
                     </ul>
-                    <p className="muted mt-1 text-[11px]">{community.note}</p>
+                    <p className="muted mt-1 text-xs">{community.note}</p>
                   </div>
                 )}
                 {vinResult.warnings.map((warning) => (
@@ -1329,7 +1333,7 @@ export default function CheckMotoApp() {
               <div className="item-evidence">
                 <div className="flex items-center justify-between gap-2">
                   <p className="eyebrow ink">Evidence for this check</p>
-                  <span className="muted text-[11px] uppercase tracking-wide">
+                  <span className="muted text-xs uppercase tracking-wide">
                     {currentBundle[1].kind === "audio" ? "Audio" : "Photo"}
                   </span>
                 </div>
@@ -1413,7 +1417,7 @@ export default function CheckMotoApp() {
                       </div>
                     )}
                     {itemFiles[current.id] && (
-                      <p className="muted mt-2 text-[11px]">
+                      <p className="muted mt-2 text-xs">
                         Used for this check only. It is deleted as soon as the verdict is saved.
                       </p>
                     )}
@@ -1821,7 +1825,7 @@ function PublicLanding({
             <p className="wordmark text-[17px]">
               Check<span>Moto</span>
             </p>
-            <p className="muted hidden text-[11px] uppercase tracking-[0.14em] sm:block">No scanner needed</p>
+            <p className="muted hidden text-xs uppercase tracking-[0.14em] sm:block">No scanner needed</p>
           </div>
         </a>
 
@@ -1951,30 +1955,30 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
               style={{ borderColor: "var(--ready)", color: "var(--ready)" }}
             >
               <span className="grade text-2xl">A+</span>
-              <span className="text-[10px]">97</span>
+              <span className="text-xs">97</span>
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="stat">
-              <p className="muted text-[11px] uppercase tracking-wide">Repairs</p>
+              <p className="muted text-xs uppercase tracking-wide">Repairs</p>
               <p className="font-mono text-[15px] font-bold">{naira.format(0)}</p>
             </div>
             <div className="stat">
-              <p className="muted text-[11px] uppercase tracking-wide">Fair offer</p>
+              <p className="muted text-xs uppercase tracking-wide">Fair offer</p>
               <p className="font-mono text-[15px] font-bold">{naira.format(7_400_000)}</p>
             </div>
             <div className="stat">
-              <p className="muted text-[11px] uppercase tracking-wide">Asking</p>
+              <p className="muted text-xs uppercase tracking-wide">Asking</p>
               <p className="font-mono text-[15px] font-bold">{naira.format(6_900_000)}</p>
             </div>
             <div className="stat">
-              <p className="muted text-[11px] uppercase tracking-wide">Gap</p>
+              <p className="muted text-xs uppercase tracking-wide">Gap</p>
               <p className="font-mono text-[15px] font-bold" style={{ color: "var(--ready)" }}>
                 {naira.format(500_000)} under
               </p>
             </div>
           </div>
-          <p className="muted mt-3 text-[11px]">
+          <p className="muted mt-3 text-xs">
             Sample only. A real car gets its own grade, repair estimate and offer.
           </p>
         </div>

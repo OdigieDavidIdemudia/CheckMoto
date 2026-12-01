@@ -118,7 +118,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         <button className="btn btn-primary" type="submit" disabled={busy || !firebaseEnabled}>
           {busy ? "Please wait…" : mode === "signup" ? "Create account" : "Sign in"}
         </button>
-        <p className="muted text-[11px]">
+        <p className="muted text-xs">
           By continuing you agree to the{" "}
           <a className="link" href="/privacy">
             privacy notice

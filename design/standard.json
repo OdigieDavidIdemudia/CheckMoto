@@ -2,22 +2,52 @@
   "$schema": "checkmoto-design-standard-v2",
   "meta": {
     "name": "CheckMoto Design Standard",
-    "version": "2.0.0",
+    "version": "2.1.0",
+    "decided": "2026-12-01",
     "audience": "Everyday car buyers in Nigeria, most on an Android phone, often at a car lot with weak signal. Not developers.",
     "direction": "Calm, plain, trustworthy. Minimalism with one accent. The app should feel like a clear answer, not a dashboard for experts.",
-    "sources": [
-      "AntiSlopUI (Vanszs): banned-pattern filter, pre-delivery audit, 44px targets, one motion canon",
-      "ui-ux-kit (arham777): surface routing, depth over borders, a single design-system doc",
-      "anti-ai-design (huyhoangnhh98): responsive rules (100dvh, grid collapse under 640px, no hover-only actions), utility-screen composition",
-      "clean-and-personal (debgotwired): mobile-first, reduced motion, semantic structure",
-      "awesome-design-resources, awesome-web-design, design-resources-for-developers, 347-design-inspiration-sites: reference lists only; no rule is taken from them directly"
-    ],
+    "precedence": ["standard.json", "marketing-standard.json", "legal_standard.json", "publication-standard.json"],
+    "provenanceFile": "design/SOURCES.md",
     "howToUse": [
-      "Read sections 1 and 2 before any UI change.",
-      "Run the audit in section 9 on every screen that changes, at 390px and 1440px.",
-      "A FAIL on a P0 item blocks the change. Record other FAILs and fix them before launch."
+      "Read 1_audience and 2_bans before any UI change.",
+      "Run the audit in 9_audit on every screen that changes, at 320px, 390px and 1440px.",
+      "A FAIL on a P0 item blocks the change. Record other FAILs and fix them before launch.",
+      "If a rule here contradicts a source repo, the override and its reason must be recorded in 10_provenance."
     ]
   },
+
+  "sources": [
+    {
+      "id": "AS",
+      "repo": "Vanszs/AntiSlopUI",
+      "type": "agent skill: deterministic anti-slop gates",
+      "adopted": ["hard gates", "motion table", "text measure", "pre-delivery audit format", "no-proof discipline"]
+    },
+    {
+      "id": "UX",
+      "repo": "arham777/ui-ux-kit",
+      "type": "agent skill: routed design workflow",
+      "adopted": ["hard bans", "countable limits", "depth-before-borders", "contrast enforcement", "one CTA intent"]
+    },
+    {
+      "id": "AAD",
+      "repo": "huyhoangnhh98/anti-ai-design",
+      "type": "agent skill: cross-platform UI rules",
+      "adopted": ["responsive rules", "utility-screen composition", "interaction states", "44px targets"]
+    },
+    {
+      "id": "CP",
+      "repo": "debgotwired/clean-and-personal",
+      "type": "builder with published QA checklist",
+      "adopted": ["mobile-first", "320px floor", "readable without zoom", "semantic HTML and landmarks", "reduced motion"]
+    },
+    {
+      "id": "REF",
+      "repo": "bradtraversy/design-resources-for-developers, hqasmei/awesome-design-resources, nicolesaidy/awesome-web-design, noahelhadedy/347-design-inspiration-sites",
+      "type": "curated resource catalogues",
+      "adopted": ["pattern comparison only; no normative rule"]
+    }
+  ],
 
   "1_audience": {
     "principles": [
@@ -26,14 +56,15 @@
       "Numbers in naira with commas (₦6,400,000), never raw digits or variable names.",
       "Every status pairs a word with its colour. Colour is never the only signal.",
       "Explain absence honestly. 'No records found' is not 'clean'. 'No price benchmark for this model' is not '₦0'.",
-      "Evidence that is used once is not kept. Tell the buyer what happens to their photos and audio, in one sentence."
+      "Evidence that is used once is not kept. Tell the buyer what happens to their photos and audio, in one sentence.",
+      "Every number shown as proof is real or visibly labelled as a sample. Unknown proof is omitted, not invented."
     ],
     "forbiddenOnBuyerScreens": [
       "SHA-256, hashes, fingerprints, receipts, IDs, UUIDs",
-      "Internal keys such as engine_knock, dashboard_lights, item:12",
+      "Internal keys such as engine_knock, dashboard_lights",
       "Model or engine names such as 'Ofure', 'v0 heuristic', 'deepseek', 'Gemini'",
       "Raw numbers without currency, and '₦0' used to mean 'no price'",
-      "Jargon: 'dealbreaker' is replaced with 'critical fault', 'composite' is replaced with 'overall score'"
+      "Jargon: 'dealbreaker' becomes 'critical fault'; 'composite' becomes 'overall score'"
     ],
     "wordingExamples": {
       "verifiedVerdict": "Unchanged since it was saved.",
@@ -45,28 +76,34 @@
   },
 
   "2_bans": {
-    "description": "Hard filter. Any match on a buyer screen is a FAIL. Taken from the anti-slop repos and adapted to this product.",
+    "description": "Hard filter. Any match on a buyer screen is a FAIL. Rules are cited by source id and that repo's own rule name where it has one.",
     "visual": [
-      "No gradient blobs, mesh or aurora backgrounds, or glass-on-gradient cards",
-      "No tech-blue (#0070f3, #2563eb) as the primary colour; the primary is Midnight Navy and Signal Emerald",
-      "No stock photography, placeholder images or illustration packs; the sample verdict is drawn in the UI",
-      "No emoji used as icons, logos or status marks",
-      "No mixing icon families: one stroke-icon set only (24px grid, 1.8 stroke)",
-      "No nested cards and no overlapping absolutely-positioned cards on utility screens",
-      "No decorative shadows with blur above 20px; no hard offset shadows",
-      "No text below 4.5:1 contrast on its background, including the muted grey"
+      { "rule": "No gradient text, no gradient headline", "source": "AS H2/T2", "why": "Reads as AI-generated and drops contrast" },
+      { "rule": "No purple, indigo or violet accent, and no blue/cyan gradient", "source": "AS C1/C2", "why": "The brand is navy and emerald" },
+      { "rule": "No glassmorphic navbar or cards over gradients", "source": "AS N1", "why": "Illegible outdoors" },
+      { "rule": "No emoji as icons, logos or status marks", "source": "AS I1, AAD", "why": "Platform-dependent glyphs" },
+      { "rule": "One stroke-icon family only: 24px grid, 1.8 stroke, aria-hidden when decorative", "source": "AS I1, AAD quality signals", "why": "Mixed weights look machine-assembled" },
+      { "rule": "No hover scaling (hover:scale-*)", "source": "AS K3", "why": "Shifts layout and does nothing on touch" },
+      { "rule": "No identical three-column feature grid repeated down the page", "source": "AS K1, AAD", "why": "The strongest slop tell" },
+      { "rule": "No pill buttons everywhere; pills are for status chips only", "source": "AS B3", "why": "Pills blur action and state" },
+      { "rule": "No stock photography, placeholder images (picsum, via.placeholder) or generic illustration packs", "source": "AAD", "why": "The sample verdict is drawn in the UI" },
+      { "rule": "No nested cards (card in card in card)", "source": "UX hard bans", "why": "Adds noise and false hierarchy" },
+      { "rule": "No shadow with blur above 20px, and no decorative hard offset shadow", "source": "AAD", "why": "Softer shadows halve text contrast on phones" },
+      { "rule": "No text below 4.5:1 contrast on its background, including muted grey", "source": "AS C7, UX", "why": "AA is the floor, not a target" }
     ],
     "copy": [
-      "No lorem ipsum, no 'Supercharge your inspection', no 'Welcome to CheckMoto' hero",
-      "No invented statistics, testimonials, 'trusted by' strips or counts of users",
-      "No exit-intent popups, countdowns or pressure copy"
+      { "rule": "No lorem ipsum, 'Supercharge your inspection' or 'Welcome to CheckMoto' hero", "source": "AS copy axis", "why": "Generic filler" },
+      { "rule": "No invented statistics, testimonials, 'trusted by' strips or user counts", "source": "AS copy axis, UX countable limits", "why": "Fake proof is a credibility risk" },
+      { "rule": "No exit-intent popups, countdowns or pressure copy", "source": "AS, marketing-standard", "why": "The buyer is making a large decision" }
     ],
     "code": [
-      "No transition: all. List the properties that change.",
-      "No h-screen. Use min-h-[100dvh] (iOS and Android browser bars).",
-      "No percentage flex math for page layout. Use grid; flex is for alignment inside a grid cell.",
-      "No hover-only interaction. Every action is reachable by tap.",
-      "No click targets under 44×44px on phones"
+      { "rule": "No transition: all; list the properties that change", "source": "AAD", "why": "Causes surprise animation" },
+      { "rule": "No h-screen; use min-h-[100dvh]", "source": "AAD", "why": "iOS and Android browser bars" },
+      { "rule": "No percentage flex math for page layout; use grid, flex only inside a grid cell", "source": "AAD", "why": "Flex maths breaks at 320px" },
+      { "rule": "No hover-only interaction; every action is reachable by tap", "source": "AAD, CP", "why": "Touch-first product" },
+      { "rule": "No click targets under 44x44px on phones", "source": "AAD, CP QA", "why": "Thumb accuracy" },
+      { "rule": "No content clipped, truncated or overflowing at any tested width", "source": "UX hard bans", "why": "A clipped label is a bug, not a style" },
+      { "rule": "No div or span acting as a button; use button or a", "source": "AS audit, CP", "why": "Keyboard and screen readers" }
     ]
   },
 
@@ -76,20 +113,23 @@
       "tablet": "640px to 1023px",
       "desktop": "1024px and up (sidebar appears, bottom tabs hide)"
     },
-    "testWidths": [360, 390, 412, 768, 1024, 1440],
+    "testWidths": [320, 360, 390, 412, 768, 1024, 1440],
     "rules": [
       "Phone first. Every screen is designed at 390px before desktop.",
       "No horizontal scrolling at any test width. The page must not be wider than the viewport.",
       "Multi-column grids collapse to one column under 640px.",
+      "Text must be readable without zoom; 16px body, 12px is the floor for any visible label.",
       "Fluid type with clamp(); no jumps at breakpoints.",
       "Step indicators show the label of the current step only on phones. Other steps show a number or a tick.",
       "Button rows wrap. A button never breaks its label over several lines; it moves to the next row instead.",
       "Bottom tab bar sits above the content with safe-area padding; the last item on a scroll is never hidden under it.",
-      "Long copy stays under about 70 characters per line on phones."
+      "Long copy stays under about 70 characters per line on phones.",
+      "Use min-h-[100dvh], never h-screen."
     ],
     "knownIssuesFixed": [
       "Stepper label 'Evidence' truncated to 'Eviden…' on phones: fixed by showing only the active label.",
-      "'Check for me' squeezed onto three lines beside a wider button: fixed by an action row that wraps."
+      "'Check for me' squeezed onto three lines beside a wider button: fixed by an action row that wraps.",
+      "Sub-12px utility text across the app: raised to 12px minimum."
     ]
   },
 
@@ -111,31 +151,36 @@
       "heading": "Space Grotesk, then system sans",
       "body": "Inter, then system sans",
       "numbers": "JetBrains Mono, then system mono, for naira amounts and grades",
+      "weights": "2-3 weights per face; no fourth for emphasis",
       "offlinePolicy": "Fonts are installed or cached by the service worker. The app must render with no network.",
-      "scale": "clamp()-based, body 16px minimum on phones, never below 12px for any visible text"
+      "scale": "clamp()-based; body 16px on phones; no visible text below 12px"
     },
-    "logo": "web/public/logo-mark.svg for the header and PWA icon. The wordmark is 'Check' in ink and 'Moto' in emerald."
+    "logo": "web/public/logo-mark.svg for the header and PWA icon. The wordmark is 'Check' in ink and 'Moto' in emerald.",
+    "containerWidths": "Prose max 70ch; forms max 560px; grids max 1200px. Not every section shares one width."
   },
 
   "5_components": {
     "button": {
       "minHeight": "44px",
       "states": ["default", "hover", "active", "focus-visible", "disabled"],
-      "primary": "one per screen",
-      "labels": "Start with a verb: 'Check VIN', 'Start inspection', 'Get the verdict'"
+      "primary": "one per screen or per decision point",
+      "labels": "Start with a verb: 'Check VIN', 'Start inspection', 'Get the verdict'. One label per intent across the product; do not rename the same action on different screens.",
+      "radius": "8px to 10px; a pill is only for a status chip"
     },
     "card": {
-      "radius": "8px",
+      "radius": "10px",
       "border": "1px solid --border",
       "padding": "16px on phones, 24px on desktop",
-      "nesting": "Never a card inside a card"
+      "nesting": "Never a card inside a card",
+      "override": "Borders, not shadows, are the default separation. Recorded override of UX 'depth before borders' because shadows wash out on a phone held in daylight and this is a utility screen, not a marketing surface."
     },
     "input": {
       "minHeight": "44px",
-      "label": "Visible label above the field; placeholder is an example, not the label"
+      "label": "Visible label above the field; placeholder is an example, not the label",
+      "outline": "A visible border is expected here; this is not an elevation device"
     },
     "chip": {
-      "use": "Short facts only (for example 'Free VIN check'). Chips are not buttons."
+      "use": "Short facts and statuses only ('Free VIN check', 'Clear'). Chips are not buttons."
     },
     "gradeBadge": {
       "shows": "Grade letter and score, always with the verdict sentence beside it"
@@ -150,21 +195,25 @@
       "Audio and photos are optional, separate choices, off by default.",
       "Each choice states what is used, that it is used for this inspection only, and that it is deleted when the verdict is saved.",
       "The browser microphone or camera prompt appears only after the buyer accepts in the app.",
-      "A buyer who declines still gets a full grade from the checklist."
+      "A buyer who declines still gets a full grade from the checklist.",
+      "A sample or demo state is visibly labelled 'Sample' wherever it could be mistaken for a real inspection."
     ]
   },
 
   "7_motion": {
     "philosophy": "Motion confirms a tap or a state change. Nothing loops or decorates.",
-    "durations": { "fast": "150ms", "base": "220ms" },
+    "durations": { "hover": "100-150ms", "enterExit": "150-250ms", "route": "300ms max" },
     "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
-    "reducedMotion": "Respect prefers-reduced-motion: no transitions beyond opacity."
+    "reducedMotion": "P0: every transition and animation is disabled or reduced to opacity under prefers-reduced-motion.",
+    "ambient": "At most one ambient element, and none on utility screens."
   },
 
   "8_accessibility": {
     "contrast": { "text": "4.5:1", "largeText": "3:1", "uiBorders": "3:1 for focus and input borders" },
     "focus": "2px solid --accent with 2px offset on every interactive element",
     "touchTargets": "44px minimum",
+    "landmarks": "One main, one nav, one header, one footer; one h1 per page; no skipped heading levels; html lang set",
+    "controls": "Real button and a elements; icon-only controls carry aria-label; overlays close on Escape",
     "language": "English with Nigerian spelling. Short sentences. Reading level suitable for a first-time buyer.",
     "screenReaders": "Every image has alt text that says what it shows; decorative icons are aria-hidden."
   },
@@ -172,19 +221,48 @@
   "9_audit": {
     "description": "Run on each changed screen. Report PASS, FAIL, N-A or UNVERIFIED with evidence. Never mark an unmeasured item PASS.",
     "items": [
-      { "id": "A1", "priority": "P0", "check": "No section 2 ban present on the screen" },
-      { "id": "A2", "priority": "P0", "check": "No hash, ID, internal key, model name or raw digits visible to the buyer" },
-      { "id": "A3", "priority": "P0", "check": "No horizontal scroll at 360px and 390px" },
-      { "id": "A4", "priority": "P0", "check": "Every interactive element is at least 44×44px on phones" },
-      { "id": "A5", "priority": "P0", "check": "Every status has a word next to its colour" },
-      { "id": "A6", "priority": "P1", "check": "Buttons never break their label across lines" },
-      { "id": "A7", "priority": "P1", "check": "Step labels show only the current step on phones" },
-      { "id": "A8", "priority": "P1", "check": "Contrast meets 4.5:1 for text, measured in both themes" },
-      { "id": "A9", "priority": "P1", "check": "Focus ring is visible on keyboard focus" },
-      { "id": "A10", "priority": "P2", "check": "Motion is 150–220ms and disabled under reduced motion" },
-      { "id": "A11", "priority": "P2", "check": "Desktop at 1440px uses the sidebar; bottom tabs are hidden" },
-      { "id": "A12", "priority": "P2", "check": "Console has no errors on load (a missing favicon counts)" }
+      { "id": "A1", "priority": "P0", "check": "No section 2 ban present on the screen", "source": "AS, UX, AAD" },
+      { "id": "A2", "priority": "P0", "check": "No hash, ID, internal key, model name or raw digits visible to the buyer", "source": "CheckMoto" },
+      { "id": "A3", "priority": "P0", "check": "No horizontal scroll at 320px and 390px", "source": "AAD, CP" },
+      { "id": "A4", "priority": "P0", "check": "Every interactive element is at least 44x44px on phones", "source": "AAD, CP" },
+      { "id": "A5", "priority": "P0", "check": "Every status has a word next to its colour", "source": "AS audit" },
+      { "id": "A6", "priority": "P0", "check": "No clipped, truncated or overflowing text at any tested width", "source": "UX hard bans" },
+      { "id": "A7", "priority": "P0", "check": "Body text passes 4.5:1 and UI text 3:1 in both themes", "source": "AS C7" },
+      { "id": "A8", "priority": "P0", "check": "Reduced motion disables transitions and animations", "source": "AS MO10" },
+      { "id": "A9", "priority": "P0", "check": "Landmarks, one h1, real button/a controls, labelled icon-only controls", "source": "AS audit, CP" },
+      { "id": "A10", "priority": "P1", "check": "Buttons never break their label across lines", "source": "UX" },
+      { "id": "A11", "priority": "P1", "check": "Step labels show only the current step on phones", "source": "CheckMoto" },
+      { "id": "A12", "priority": "P1", "check": "One primary CTA style and one label per intent", "source": "UX countable limits" },
+      { "id": "A13", "priority": "P1", "check": "No number is presented as proof unless real or visibly labelled sample", "source": "AS no-proof, UX" },
+      { "id": "A14", "priority": "P1", "check": "Focus ring is visible on keyboard focus", "source": "CP" },
+      { "id": "A15", "priority": "P2", "check": "Motion is within 100-300ms and nothing loops", "source": "AS motion table" },
+      { "id": "A16", "priority": "P2", "check": "Desktop at 1440px uses the sidebar; bottom tabs are hidden", "source": "CheckMoto" },
+      { "id": "A17", "priority": "P2", "check": "Console has no errors on load (a missing favicon counts)", "source": "AS audit" },
+      { "id": "A18", "priority": "P2", "check": "A long marketing page uses at least three different section layout families", "source": "UX countable limits" }
     ],
     "blocking": "Any P0 FAIL or UNVERIFIED blocks the change."
+  },
+
+  "10_provenance": {
+    "note": "What was adopted, what was rejected, and why. Full audit trail and retrieval dates in design/SOURCES.md.",
+    "adopted": {
+      "AS": ["H2/T2 no gradient text", "C1/C2 no purple or blue-cyan gradients", "C7 4.5:1 body, 3:1 large/UI", "K1 no repeated 3-col grid", "K3 no hover scale", "I1 no emoji icons", "B3 pills only when semantic", "MO10 reduced motion is P0", "motion table 100-300ms", "pre-delivery audit report format", "NO-PROOF instead of invented proof"],
+      "UX": ["hard bans on low contrast, sub-16px body, mixed icons, nested surfaces, static states, clipped text", "countable limits: eyebrow cap, one CTA intent, one primary style, CTA label one line, fake numbers zero", "depth before borders", "document the system in one file"],
+      "AAD": ["no h-screen, use 100dvh", "no flex percentage layout maths", "grid collapse under 640px", "no hover-only actions", "44x44px targets", "clamp() fluid type", "utility screens stay in normal flow, no overlapping cards", "explicit transition properties only", "no shadow blur above 20px"],
+      "CP": ["mobile-first", "320px floor", "readable without zoom", "semantic HTML and ARIA landmarks", "focus states", "prefers-reduced-motion", "test 375/768/1280"]
+    },
+    "rejected": [
+      { "rule": "AAD allows aurora/mesh gradients and glass cards for a premium look", "reason": "Reduces legibility outdoors and conflicts with the navy/emerald brand and the no-gradient ban" },
+      { "rule": "AAD requires a 'surprise' element on every landing page", "reason": "The homepage's job is trust; the sample verdict card is already the designed moment. Decorative surprises compete with the CTA" },
+      { "rule": "UX discourages borders as the default elevation device", "reason": "Override: flat bordered cards read better than shadows in daylight; ui-ux-kit itself exempts dense data UIs" },
+      { "rule": "AS T1 discourages Inter for display and body", "reason": "Override: Space Grotesk is the display face; Inter is body only. The pair is documented, not reflexive" },
+      { "rule": "Bright display serif for the hero", "reason": "The brand is technical-mono; a serif would read as a generic SaaS template" }
+    ],
+    "referenceOnly": [
+      "bradtraversy/design-resources-for-developers: asset sourcing checklist (fonts, icons, favicons). No visual rule adopted.",
+      "hqasmei/awesome-design-resources: catalogue of libraries and reading. No rule adopted.",
+      "nicolesaidy/awesome-web-design: catalogue of tools and guidelines. No rule adopted.",
+      "noahelhadedy/347-design-inspiration-sites: gallery index used to sanity-check verdict and checklist composition. No rule adopted."
+    ]
   }
 }

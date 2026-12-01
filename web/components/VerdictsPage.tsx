@@ -284,7 +284,7 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{row.label}</p>
             <p className="muted truncate text-xs">{row.headline || "Saved verdict"}</p>
-            <p className="muted mt-1 text-[11px]">
+            <p className="muted mt-1 text-xs">
               {row.offer > 0 ? `${naira.format(row.offer)} offer` : "No price benchmark"} ·{" "}
               {new Date(row.savedAt).toLocaleDateString("en-NG", { day: "2-digit", month: "short" })}
             </p>

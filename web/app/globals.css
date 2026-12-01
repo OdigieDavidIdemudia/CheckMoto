@@ -258,7 +258,7 @@ h3 {
   height: 20px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   flex: 0 0 auto;
@@ -276,7 +276,7 @@ h3 {
 }
 
 .stepper-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -315,6 +315,17 @@ h3 {
   }
 }
 
+@media (max-width: 379px) {
+  .chip-text {
+    display: none;
+  }
+
+  .chip {
+    padding: 0 8px;
+    gap: 0;
+  }
+}
+
 /* ---- Hero -------------------------------------------------------------- */
 
 .hero {
@@ -326,7 +337,7 @@ h3 {
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -342,7 +353,7 @@ h3 {
   background: rgba(255, 255, 255, 0.06);
   border-radius: 999px;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -451,7 +462,7 @@ h3 {
   color: var(--blocker);
   border-radius: 999px;
   padding: 2px 9px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -484,7 +495,7 @@ h3 {
 }
 
 .option-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -566,7 +577,7 @@ h3 {
 }
 
 .grade-score {
-  font-size: 11px;
+  font-size: 12px;
   font-family: "JetBrains Mono", Consolas, monospace;
   color: var(--muted);
 }
@@ -655,7 +666,7 @@ h3 {
   padding: 6px 4px;
   border-radius: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -865,7 +876,7 @@ h3 {
   background: rgba(16, 185, 129, 0.08);
   color: #6ee7b7;
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -987,7 +998,7 @@ h3 {
   margin-top: 8px;
   border-color: rgba(255, 255, 255, 0.16);
   color: rgba(255, 255, 255, 0.72);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .verdict-preview {
@@ -1012,7 +1023,7 @@ h3 {
 }
 
 .vp-eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -1029,7 +1040,7 @@ h3 {
 
 .verdict-preview .vp-meta {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
 }
 
@@ -1053,7 +1064,7 @@ h3 {
 }
 
 .vp-grade span:last-child {
-  font-size: 10px;
+  font-size: 12px;
   color: #64748b;
 }
 
@@ -1106,7 +1117,7 @@ h3 {
 .vp-checks > div > span:last-child {
   margin-left: auto;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .vp-dot {
@@ -1126,7 +1137,7 @@ h3 {
 
 .vp-footer {
   margin-top: 14px;
-  font-size: 10px;
+  font-size: 12px;
   color: #64748b;
 }
 
@@ -1156,7 +1167,7 @@ h3 {
 .hero-facts span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -1228,14 +1239,6 @@ h3 {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-
-.receipt-hash {
-  margin-top: 8px;
-  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-  font-size: 11px;
-  color: var(--muted);
-  word-break: break-all;
 }
 
 .receipt-status {

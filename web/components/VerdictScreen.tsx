@@ -115,7 +115,7 @@ export default function VerdictScreen({
 
         <p className="mt-4 text-sm leading-relaxed">{result.summary}</p>
 
-        {saved && <p className="muted mt-2 text-[11px]">Saved to Verdicts.</p>}
+        {saved && <p className="muted mt-2 text-xs">Saved to Verdicts.</p>}
       </div>
 
       {seal && (
@@ -193,7 +193,7 @@ export default function VerdictScreen({
                   <span className="chip" style={{ color: finding.status === "fail" ? "var(--blocker)" : "var(--warning)" }}>
                     {finding.status === "fail" ? "Faulty" : "Minor wear"}
                   </span>
-                  <span className="muted mt-1 block text-[11px]">{naira.format(finding.repair_cost_ngn)}</span>
+                  <span className="muted mt-1 block text-xs">{naira.format(finding.repair_cost_ngn)}</span>
                 </span>
               </li>
             ))}
@@ -226,7 +226,7 @@ export default function VerdictScreen({
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="stat">
-      <p className="muted text-[11px] uppercase tracking-wide">{label}</p>
+      <p className="muted text-xs uppercase tracking-wide">{label}</p>
       <p className={strong ? "font-mono text-[15px] font-bold" : "font-mono text-[15px]"}>{value}</p>
     </div>
   );
