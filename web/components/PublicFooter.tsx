@@ -1,4 +1,5 @@
 export default function PublicFooter() {
+  const whatsapp = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
   return (
     <footer className="public-footer">
       <div className="grid gap-6 sm:grid-cols-3">
@@ -25,7 +26,18 @@ export default function PublicFooter() {
           <p className="text-xs font-bold uppercase tracking-wide">Legal</p>
           <div className="mt-2 flex flex-col gap-2 text-sm">
             <a className="muted" href="/privacy">Privacy</a>
-            <a className="muted" href="mailto:privacy@checkmoto.ng">Contact</a>
+            {whatsapp ? (
+              <a
+                className="muted"
+                href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("Hi CheckMoto, I need help with my inspection.")}`}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                WhatsApp support
+              </a>
+            ) : (
+              <a className="muted" href="mailto:privacy@checkmoto.ng">Contact</a>
+            )}
           </div>
         </div>
       </div>

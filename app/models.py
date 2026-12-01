@@ -124,6 +124,46 @@ class ChecklistTemplate(Base):
     base_repair_cost_ngn: Mapped[int] = mapped_column(Integer)
 
 
+class Payment(Base):
+    """One Paystack purchase. Amounts are in kobo."""
+
+    __tablename__ = "payments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    firebase_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), index=True)
+    inspection_id: Mapped[str | None] = mapped_column(ForeignKey("inspections.id"), nullable=True, index=True)
+    package: Mapped[str] = mapped_column(String(32))
+    verdicts: Mapped[int] = mapped_column(Integer, default=1)
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
+    reference: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    channel: Mapped[str | None] = mapped_column(String(40))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    raw: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CreditBalance(Base):
+    """Verdict credits bought in a pack and not yet spent."""
+
+    __tablename__ = "credit_balances"
+
+    firebase_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), primary_key=True)
+    credits: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ReportEntitlement(Base):
+    """A paid verdict. The inspection id is unique so a report is bought once."""
+
+    __tablename__ = "report_entitlements"
+
+    inspection_id: Mapped[str] = mapped_column(ForeignKey("inspections.id"), primary_key=True)
+    firebase_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), index=True)
+    payment_id: Mapped[str | None] = mapped_column(ForeignKey("payments.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class VehicleHistory(Base):
     """Cached NHTSA recalls/complaints for a make/model/year."""
 

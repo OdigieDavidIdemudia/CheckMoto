@@ -39,6 +39,12 @@ class Settings:
     gemini_mock: bool = True
     opencode_go_api_key: str | None = None
     db_cap_gb: float = 5.0
+    paystack_secret_key: str | None = None
+    paystack_public_key: str | None = None
+    paystack_base_url: str = "https://api.paystack.co"
+    payments_mock: bool = False
+    frontend_url: str = "https://checkmoto.web.app"
+    admin_uids: list[str] = field(default_factory=list)
     ai_penalty_bands: dict[str, float] = field(
         default_factory=lambda: {"none": 0.0, "minor": 5.0, "moderate": 10.0, "severe": 20.0}
     )
@@ -107,4 +113,10 @@ def get_settings() -> Settings:
         gemini_mock=_bool(os.getenv("CHECKMOTO_GEMINI_MOCK"), environment == "local"),
         opencode_go_api_key=os.getenv("OPENCODE_GO_API_KEY"),
         db_cap_gb=float(os.getenv("CHECKMOTO_DB_CAP_GB") or 5.0),
+        paystack_secret_key=os.getenv("PAYSTACK_SECRET_KEY"),
+        paystack_public_key=os.getenv("PAYSTACK_PUBLIC_KEY"),
+        paystack_base_url=os.getenv("PAYSTACK_BASE_URL") or "https://api.paystack.co",
+        payments_mock=_bool(os.getenv("CHECKMOTO_PAYMENTS_MOCK"), environment == "local"),
+        frontend_url=os.getenv("CHECKMOTO_FRONTEND_URL") or "https://checkmoto.web.app",
+        admin_uids=_csv(os.getenv("CHECKMOTO_ADMIN_UIDS")),
     )

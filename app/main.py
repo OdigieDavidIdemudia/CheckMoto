@@ -15,6 +15,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +39,7 @@ from app import history as history_service
 from app import safety as safety_service
 from app import evidence as evidence_service
 from app import community as community_service
+from app import payments as payment_service
 from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
 from app.photo_prep import prepare_photo
 from app.schemas import (
@@ -519,6 +521,109 @@ async def list_vehicles(
         needle = q.lower()
         rows = [row for row in rows if needle in f"{row.make} {row.model}".lower()]
     return [_to_vehicle_out(row) for row in rows]
+
+
+class PaymentInitRequest(BaseModel):
+    package: str
+    inspection_id: str | None = None
+
+
+@app.get("/api/payments/packages")
+async def payment_packages() -> dict:
+    return {"currency": "NGN", "packages": payment_service.package_list()}
+
+
+@app.post("/api/payments/initialize")
+async def payment_initialize(
+    payload: PaymentInitRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    if payload.inspection_id:
+        record = await session.get(Inspection, payload.inspection_id)
+        if not record or record.firebase_uid != user.uid:
+            raise HTTPException(status_code=404, detail="Inspection not found")
+    await _load_me(session, user)
+    account = await session.get(User, user.uid)
+    if account is None:
+        raise HTTPException(status_code=500, detail="Could not load the account")
+    try:
+        return await payment_service.initialize(session, account, payload.package, payload.inspection_id)
+    except payment_service.PaymentError as exc:
+        raise HTTPException(status_code=503 if "not configured" in str(exc) else 400, detail=str(exc)) from exc
+
+
+@app.get("/api/payments/verify/{reference}")
+async def payment_verify(
+    reference: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    try:
+        return await payment_service.verify(session, reference, user.uid)
+    except payment_service.PaymentError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/payments/webhook")
+async def payment_webhook(request: Request, session: AsyncSession = Depends(get_session)) -> dict:
+    raw = await request.body()
+    signature = request.headers.get("x-paystack-signature")
+    if not payment_service.valid_signature(raw, signature, settings.paystack_secret_key):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature")
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON") from exc
+    await payment_service.handle_webhook(session, payload)
+    return {"received": True}
+
+
+@app.post("/api/payments/mock/{reference}")
+async def payment_mock(
+    reference: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    if settings.environment == "production" or not settings.payments_mock:
+        raise HTTPException(status_code=404, detail="Not available")
+    try:
+        return await payment_service.verify(session, reference, user.uid)
+    except payment_service.PaymentError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/payments/me")
+async def payment_me(
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return {"credits": await payment_service.credit_balance(session, user.uid)}
+
+
+@app.post("/api/inspections/{inspection_id}/unlock")
+async def unlock_inspection(
+    inspection_id: str,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    record = await session.get(Inspection, inspection_id)
+    if not record or record.firebase_uid != user.uid:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+    paid = await payment_service.spend_credit(session, user.uid, inspection_id)
+    if not paid:
+        raise HTTPException(status_code=402, detail="No verdict credits. Buy a pack first.")
+    return {"paid": True, "credits": await payment_service.credit_balance(session, user.uid)}
+
+
+@app.get("/api/admin/stats")
+async def admin_stats(
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    if not settings.admin_uids or user.uid not in settings.admin_uids:
+        raise HTTPException(status_code=403, detail="Admin access only")
+    return await payment_service.admin_stats(session)
 
 
 @app.get("/api/vin/{vin}", response_model=VinOut)
@@ -1287,6 +1392,8 @@ async def get_inspection(
         verification=data.get("verification"),
         integrity=data.get("integrity"),
         item_evidence=data.get("item_evidence") or [],
+        paid=await payment_service.has_entitlement(session, user.uid, inspection_id),
+        credits=await payment_service.credit_balance(session, user.uid),
     )
 
 

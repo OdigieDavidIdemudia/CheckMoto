@@ -171,3 +171,5 @@ class PersistedGrade(BaseModel):
     verification: dict | None = None
     integrity: dict | None = None
     item_evidence: list[dict] = []
+    paid: bool = False
+    credits: int = 0

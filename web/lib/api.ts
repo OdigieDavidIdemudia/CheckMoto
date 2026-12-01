@@ -326,6 +326,29 @@ export const api = {
     request<VinResolve>("/api/vin/resolve", { method: "POST", body: JSON.stringify({ vin }) }),
   history: (vehicleId: string) => request<VehicleHistory>(`/api/history/${vehicleId}`),
   community: (vin: string) => request<CommunityHistory>(`/api/vin/${encodeURIComponent(vin)}/community`),
+  paymentPackages: () =>
+    request<{ currency: string; packages: { id: string; verdicts: number; amount_ngn: number }[] }>(
+      "/api/payments/packages",
+    ),
+  initializePayment: (packageId: string, inspectionId?: string) =>
+    request<{ reference: string; mock: boolean; authorization_url: string }>("/api/payments/initialize", {
+      method: "POST",
+      body: JSON.stringify({ package: packageId, inspection_id: inspectionId }),
+    }),
+  verifyPayment: (reference: string) =>
+    request<{ paid: boolean; credits: number; inspection_id: string | null; entitled: boolean }>(
+      `/api/payments/verify/${encodeURIComponent(reference)}`,
+    ),
+  adminStats: () =>
+    request<{
+      users: number;
+      inspections: number;
+      paid_verdicts: number;
+      payments: number;
+      revenue_ngn: number;
+      credits_outstanding: number;
+      recent: { reference: string; package: string; verdicts: number; amount_ngn: number; paid_at: string | null }[];
+    }>("/api/admin/stats"),
   evidenceBundles: () => request<EvidenceBundles>("/api/evidence/bundles"),
   analyzeEvidence: async (bundle: string, files: Blob[]) => {
     const form = new FormData();

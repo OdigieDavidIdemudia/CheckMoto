@@ -1,7 +1,42 @@
 # Payments: pay once, no subscription
 
-Status: **proposal, not implemented.** Decision pending. This note exists so the choice is
-recorded before code.
+Status: **backend implemented, checkout UI pending.** Decision recorded below. This note
+exists so the choice is recorded before code.
+
+## Implemented (1 Dec 2026)
+
+- `payments` table, `credit_balances`, `report_entitlements` (new tables, no migration).
+- Server-side prices: single ₦2,000, five ₦7,000, ten ₦16,000. The client sends a package
+  id, never an amount.
+- `GET /api/payments/packages`
+- `POST /api/payments/initialize` (auth): creates a pending payment and calls Paystack
+  Initialize, or returns a mock checkout in local mode.
+- `GET /api/payments/verify/{reference}` (auth): verifies with Paystack, checks amount and
+  NGN currency, credits the wallet once, and entitlements the inspection.
+- `POST /api/payments/webhook`: HMAC SHA-512 `x-paystack-signature` check, idempotent
+  `charge.success` handling.
+- `POST /api/payments/mock/{reference}`: local only; refused in production.
+- `GET /api/payments/me`: credit balance.
+- `POST /api/inspections/{id}/unlock`: spends one credit and marks the report paid.
+- `GET /api/admin/stats`: users, inspections, paid verdicts, payments, revenue, outstanding
+  credits and recent payments. Requires `CHECKMOTO_ADMIN_UIDS`.
+
+Not built yet: the checkout button and redirect handling in the verdict screen, server-side
+redaction of an unpaid verdict, PDF generation, and the share link. The on-screen verdict is
+still free until the UI gate lands. Offline local grading cannot be paywalled; that is a
+product constraint to state in the paid copy.
+
+## Admin
+
+`/admin` is a Firebase-authenticated page that calls `/api/admin/stats`. Only UIDs in
+`CHECKMOTO_ADMIN_UIDS` get data. Use it for product counts; use the Paystack dashboard for
+settlement, refunds and disputes. Do not link `/admin` from the public site.
+
+## WhatsApp support
+
+Set `NEXT_PUBLIC_SUPPORT_WHATSAPP` to the WhatsApp Business number in international digits
+(for example `2348012345678`). The footer then shows **WhatsApp support** instead of the
+email contact. Until the number exists, the email link remains.
 
 ## Goal
 
