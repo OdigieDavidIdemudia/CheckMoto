@@ -38,3 +38,6 @@ web/out/
 .playwright-mcp/
 .opencode/
 *.log
+
+# Local MCP config (may contain credentials)
+opencode.json
