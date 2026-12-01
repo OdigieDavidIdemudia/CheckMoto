@@ -179,7 +179,20 @@ def main() -> None:
                 "note": "No records found — this is not a clean bill of health.",
             }
 
-        with patch("app.main.history_service.lookup", new=_fake_history):
+        async def _fake_safety(*_args, **_kwargs):
+            return {
+                "overall": "5",
+                "front": "5",
+                "side": "5",
+                "rollover": "4",
+                "source": "NHTSA New Car Assessment Program (US)",
+                "note": "US crash ratings.",
+            }
+
+        with (
+            patch("app.main.history_service.lookup", new=_fake_history),
+            patch("app.main.safety_service.lookup", new=_fake_safety),
+        ):
             preview = client.get(f"/api/preview/{vin}")
         assert preview.status_code == 200, preview.text
         preview_body = preview.json()
@@ -189,6 +202,8 @@ def main() -> None:
         assert preview_body["in_index"] is True, preview_body
         assert preview_body["prices"]["nigerian_used"] > 0, preview_body
         assert preview_body["history"]["note"].startswith("No records found"), preview_body
+        assert preview_body["safety"]["overall"] == "5", preview_body
+        assert preview_body["links"]["nicb"].startswith("https://www.nicb.org"), preview_body
         assert preview_body["locked"], preview_body
         assert not {"grade", "fair_offer", "repair_cost"} & set(preview_body), preview_body
 

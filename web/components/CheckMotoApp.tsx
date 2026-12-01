@@ -2112,6 +2112,22 @@ function VinPreview({ onStart }: { onStart: () => void }) {
                   : "Outside our 25-model price index. The inspection still grades the car, but there is no price benchmark for this model."}
               </p>
 
+              {data.safety && (
+                <div className="mt-3 rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">US crash rating</p>
+                    <span className="font-mono text-xs">
+                      {data.safety.overall ? `${data.safety.overall}/5` : "Not rated"}
+                    </span>
+                  </div>
+                  <p className="muted mt-1 text-xs">
+                    Front {data.safety.front ?? "—"} · Side {data.safety.side ?? "—"} · Rollover{" "}
+                    {data.safety.rollover ?? "—"}
+                  </p>
+                  <p className="muted mt-1 text-xs">{data.safety.note}</p>
+                </div>
+              )}
+
               <ul className="mt-3 border-t pt-1 text-xs" style={{ borderColor: "var(--border)" }}>
                 {data.locked.map((row) => (
                   <li key={row} className="flex items-center justify-between py-1.5">
@@ -2120,6 +2136,19 @@ function VinPreview({ onStart }: { onStart: () => void }) {
                   </li>
                 ))}
               </ul>
+
+              <p className="muted mt-2 text-xs">
+                Theft and total-loss check:{" "}
+                <a
+                  className="link"
+                  href={data.links.nicb}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  open NICB VINCheck ↗
+                </a>{" "}
+                and paste the VIN above.
+              </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button

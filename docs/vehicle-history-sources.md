@@ -7,7 +7,7 @@ building before adding a title/lien/auction product.
 
 | When | What | Why |
 |---|---|---|
-| **Now (free)** | Add NHTSA **Safety Ratings** to the VIN preview; link out to **NICB VINCheck** | Official, free, no contract. Ratings are US-only and start around 2011; say so |
+| **Now (free)** | Add NHTSA **Safety Ratings** to the VIN preview; link out to **NICB VINCheck** | **Done.** Ratings are US-only and not every year is rated; the UI omits the block when there is no rating |
 | **Next (spike)** | Get a **VinAudit** trial key, pull 10 US-market VINs, measure price, latency and coverage | Self-serve, NMVTIS-approved, and it is the only way to know the real cost before pricing |
 | **Later (paid add-on)** | Integrate one NMVTIS provider behind an entitlement, priced separately from the ₦2,000 verdict | A $3–$10 lookup cannot fit inside a ₦2,000 verdict |
 | **Later (Europe)** | Vincario for EU-market VINs, only if tokunbo demand justifies it | Different coverage, different contract |
@@ -32,8 +32,8 @@ as a clean car.
 | Source | Coverage | Access | Cost | Fit |
 |---|---|---|---|---|
 | **NHTSA recalls/complaints** | US | Free JSON API | Free | **Already integrated** |
-| **NHTSA Safety Ratings** | US, roughly 2011+ | Free JSON: model lookup → vehicle ID → ratings | Free | **Add now** to the preview |
-| **NICB VINCheck** | US theft and total-loss | Web form only; blocks bots (403) | Free | **Link out**, do not scrape |
+| **NHTSA Safety Ratings** | US, roughly 2011+ | Free JSON: model lookup → vehicle ID → ratings | Free | **Integrated** in the preview; omitted when not rated |
+| **NICB VINCheck** | US theft and total-loss | Web form only; blocks bots (403) | Free | **Linked out** from the preview; no scraping |
 | **VinAudit** | US, NMVTIS title brands, odometer, liens, market value, stock images | REST, API key, free trial | Flexible, quote-based | **Best first paid candidate** |
 | **Vitu** | US, NMVTIS title/odometer/red flags | Contract/enterprise | Quote | Fallback if VinAudit coverage disappoints |
 | **ClearVIN** | US, NMVTIS consumer reports | API/account | Per report | Consumer-facing alternative |

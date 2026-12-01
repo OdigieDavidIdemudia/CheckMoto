@@ -35,6 +35,7 @@ from app.models import (
 
 from app import vin as vin_service
 from app import history as history_service
+from app import safety as safety_service
 from app import evidence as evidence_service
 from app import community as community_service
 from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
@@ -566,6 +567,10 @@ async def preview_vin(
         except Exception:  # noqa: BLE001 - a slow history source must not break the preview
             history = None
 
+    safety = None
+    if vehicle is not None and make and model and year:
+        safety = await safety_service.lookup(make, model, int(year))
+
     prices = None
     if vehicle is not None and not adhoc and vehicle.ngn_price_local_median:
         prices = {
@@ -598,6 +603,11 @@ async def preview_vin(
         }
         if history
         else None,
+        "safety": safety,
+        "links": {
+            "nicb": "https://www.nicb.org/vincheck",
+            "nhtsa": "https://www.nhtsa.gov/recalls",
+        },
         "locked": ["Mechanical grade", "Repair estimate", "Fair offer", "Negotiation script"],
         "note": "Preview only. Start the inspection to see the grade, the repairs and the offer.",
     }

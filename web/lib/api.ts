@@ -119,6 +119,20 @@ export interface VinPreview {
     source?: string | null;
     note?: string | null;
   } | null;
+  safety: {
+    vehicle?: string | null;
+    overall: string | null;
+    front: string | null;
+    side: string | null;
+    rollover: string | null;
+    side_pole?: string | null;
+    esc?: string | null;
+    forward_collision?: string | null;
+    lane_departure?: string | null;
+    source: string;
+    note: string;
+  } | null;
+  links: { nicb: string; nhtsa: string };
   locked: string[];
   note: string;
 }
