@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import dynamic from "next/dynamic";
 
 import {
   api,
@@ -24,13 +25,30 @@ import { firebaseEnabled, getAccessToken, watchAuth } from "@/lib/firebase";
 import { gradeLocally, marketMedian } from "@/lib/local";
 import { humanKey, humanList, statusWord } from "@/lib/labels";
 import { VERDICT_PACKAGES } from "@/lib/pricing";
-import Onboarding from "./Onboarding";
 import PublicFooter from "./PublicFooter";
-import SettingsPage from "./SettingsPage";
-import SignIn from "./SignIn";
 import ThemeToggle from "./ThemeToggle";
-import VerdictsPage from "./VerdictsPage";
-import VerdictScreen from "./VerdictScreen";
+
+// Secondary screens are loaded on demand so the public page and VIN gate stay light.
+const Onboarding = dynamic(() => import("./Onboarding"), {
+  ssr: false,
+  loading: () => <p className="muted p-4 text-sm">Loading…</p>,
+});
+const SettingsPage = dynamic(() => import("./SettingsPage"), {
+  ssr: false,
+  loading: () => <p className="muted p-4 text-sm">Loading settings…</p>,
+});
+const SignIn = dynamic(() => import("./SignIn"), {
+  ssr: false,
+  loading: () => <p className="muted p-4 text-sm">Loading sign-in…</p>,
+});
+const VerdictsPage = dynamic(() => import("./VerdictsPage"), {
+  ssr: false,
+  loading: () => <p className="muted p-4 text-sm">Loading your verdicts…</p>,
+});
+const VerdictScreen = dynamic(() => import("./VerdictScreen"), {
+  ssr: false,
+  loading: () => <p className="muted p-4 text-sm">Preparing your verdict…</p>,
+});
 
 type Step = "vin" | "start" | "inspect" | "evidence" | "verdict";
 type Tab = "inspect" | "verdicts" | "settings";
