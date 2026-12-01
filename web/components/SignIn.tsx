@@ -23,6 +23,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   }, []);
 
   async function google() {
-    setBusy(true);
+    setGoogleBusy(true);
     setError(null);
     try {
       const user = await signInWithGoogle();
@@ -42,7 +43,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
-      setBusy(false);
+      setGoogleBusy(false);
     }
   }
 
@@ -82,8 +83,8 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
       )}
 
-      <button className="btn" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
-        Continue with Google
+      <button className="btn" type="button" onClick={google} disabled={googleBusy || !firebaseEnabled}>
+        {googleBusy ? "Opening Google…" : "Continue with Google"}
       </button>
       <p className="muted -mt-2 text-center text-xs">
         On a phone, Google opens in this browser and returns here.
