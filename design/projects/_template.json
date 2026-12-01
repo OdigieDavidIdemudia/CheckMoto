@@ -1,0 +1,74 @@
+{
+  "$schema": "design-project-profile-v1",
+  "profileVersion": "1.0.0",
+  "project": {
+    "name": "PROJECT_NAME",
+    "oneLine": "One sentence a stranger would understand.",
+    "repository": "https://github.com/OWNER/REPO",
+    "profileDate": "YYYY-MM-DD"
+  },
+  "discovery": {
+    "date": "YYYY-MM-DD",
+    "confirmedBy": "name",
+    "status": "confirmed",
+    "brief": "",
+    "audience": "",
+    "surfaces": [{ "name": "app", "register": "R1" }],
+    "brandAssets": [],
+    "proof": "",
+    "constraints": [],
+    "legal": { "jurisdiction": "", "operator": "", "privacyContact": "" },
+    "outOfScope": [],
+    "open": []
+  },
+  "interactionThesis": {
+    "required": false,
+    "thesis": "",
+    "signatureInteraction": ""
+  },
+  "brand": {
+    "palette": {
+      "ink": "",
+      "surface": "",
+      "accent": "",
+      "accentTextOnLight": "",
+      "accentTextOnDark": "",
+      "semantic": { "ready": "", "warning": "", "blocker": "" },
+      "neutrals": [],
+      "rationale": "Why this accent fits the subject, not a default."
+    },
+    "typography": {
+      "display": "",
+      "body": "",
+      "numbers": "",
+      "weights": "",
+      "rationale": "",
+      "hosting": "self-hosted and cached for offline use"
+    },
+    "logo": { "mark": "", "wordmark": "", "oneColourFallback": "" },
+    "radiusScale": ["6px", "10px", "14px"],
+    "separation": "border | shadow | background contrast"
+  },
+  "voice": {
+    "language": "",
+    "readingLevel": "",
+    "bannedWords": [],
+    "ctaLabels": {}
+  },
+  "content": {
+    "proofPolicy": "Every number real or labelled sample.",
+    "sampleLabel": "Sample",
+    "absenceWording": [],
+    "retentionRules": []
+  },
+  "components": {
+    "primitives": "radix | react-aria | native",
+    "notes": ""
+  },
+  "overrides": [
+    { "rule": "standard.json requirement", "reason": "Why the exception is justified" }
+  ],
+  "decisions": [
+    { "decision": "", "reason": "", "date": "YYYY-MM-DD" }
+  ]
+}

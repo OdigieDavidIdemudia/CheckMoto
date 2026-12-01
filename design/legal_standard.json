@@ -1,118 +1,137 @@
 {
-  "legal_standard": {
-    "version": "2.0.0",
+  "$schema": "design-legal-standard-v3",
+  "meta": {
+    "name": "Portable Legal and Policy Drafting Standard",
+    "version": "3.0.0",
     "decided": "2026-12-01",
-    "name": "CheckMoto Legal and Policy Baseline",
-    "scope": "Terms, privacy notice, cookie notice and consent wording for CheckMoto. This is a drafting standard, not legal advice.",
-    "status": "DRAFT. Counsel must review before public launch. Fields marked unconfirmed must be filled from registration documents, not guessed.",
-    "inherits": "design/standard.json (plain-language and accessibility rules)",
-    "operator": {
-      "brand": "CheckMoto",
-      "country": "Nigeria",
-      "privacy_email": "privacy@checkmoto.ng",
-      "unconfirmed": [
-        "Registered company name and RC number",
-        "Registered address",
-        "Support contact and response time",
-        "Whether a Data Protection Officer is appointed"
+    "purpose": "A drafting standard for terms, privacy, cookie notices and consent wording in any project. It is not legal advice. A qualified lawyer must review before launch.",
+    "inherits": ["design/standard.json", "design/projects/<name>.json"],
+    "gate": "Discovery questions 7 (legal and data) must be answered before any policy is written.",
+    "precedence": ["standard.json", "projects/<name>.json", "marketing-standard.json", "legal_standard.json", "publication-standard.json"],
+    "placeholders": "Operator name, address, contact, jurisdiction and processors come from the project profile. Never invent them. Missing values stay marked UNCONFIRMED and block launch.",
+    "provenanceFile": "design/SOURCES.md"
+  },
+
+  "language_rules": {
+    "reading_level": "A first-time user understands every clause on one read. Short sentences. No Latin and no 'hereinafter'.",
+    "structure": "Numbered headings, a summary box at the top, and a one-sentence 'short version' per section.",
+    "bans": [
+      "No dark patterns: accept and decline are equally prominent, nothing is pre-ticked, closing a banner is not consent.",
+      "No bundling consent: terms, processing consent and any optional sharing are separate choices.",
+      "No vague retention ('as long as necessary'); each data type states a concrete rule.",
+      "No claim of a 'clean' or 'full' check. Say what is actually queried.",
+      "No unconfirmed operator details presented as fact."
+    ],
+    "accessibility": "Same contrast, type scale and touch targets as the product. Legal pages inherit the public site chrome."
+  },
+
+  "documents": {
+    "terms": {
+      "required_sections": [
+        "What the product is and is not",
+        "Eligibility and account",
+        "Acceptable use",
+        "What the output means and its limits (estimates, guidance, no guarantee)",
+        "Pricing and payment, if any",
+        "User content and licence",
+        "Optional community or sharing features, if any",
+        "Intellectual property",
+        "Suspension and termination",
+        "Liability limits permitted by the jurisdiction",
+        "Governing law and dispute resolution",
+        "Changes and notice"
+      ],
+      "must_state": [
+        "Outputs reflect the inputs at that moment only.",
+        "Estimates are labelled as estimates.",
+        "Any product-specific limitation from the profile is named."
       ]
     },
-    "language_rules": {
-      "reading_level": "A first-time buyer must understand every clause on one read. Short sentences. No Latin, no 'hereinafter'.",
-      "structure": "Numbered headings, a summary box at the top of each document, and a 'the short version' sentence per section.",
-      "bans": [
-        "No dark patterns: accept and decline are equally prominent, nothing is pre-ticked, closing the banner is not consent.",
-        "No bundling consent: terms acceptance, processing consent and contribution consent are separate choices.",
-        "No vague retention ('as long as necessary'); each data type states a concrete rule.",
-        "No claim of a 'clean' history or a 'full' check. Say what is actually queried."
+    "privacy": {
+      "required_sections": [
+        "Who the operator is and how to contact them",
+        "What is collected",
+        "Why it is processed and the lawful basis",
+        "Retention per data type, including anything deleted immediately",
+        "What is shared with processors and why",
+        "Third-party data sources and their limits",
+        "Optional sharing or community features",
+        "Cookies and local storage",
+        "User rights and how to exercise them",
+        "Security measures",
+        "Children",
+        "Changes and contact"
       ],
-      "accessibility": "Same contrast, type scale and touch targets as the app. Legal pages inherit the public site chrome."
-    },
-    "documents": {
-      "terms_of_service": {
-        "required_sections": [
-          "What CheckMoto is and is not (an inspection aid, not a warranty or a mechanic's report)",
-          "Your account and eligibility",
-          "Acceptable use",
-          "Grades, estimates and offers are guidance, not a guarantee of value",
-          "Price and repair figures are estimates and labelled as such",
-          "Community VIN history and contribution consent",
-          "Intellectual property",
-          "Suspension and termination",
-          "Liability limits permitted under Nigerian law",
-          "Governing law and dispute resolution (Nigeria)",
-          "Changes to the terms and how notice is given"
-        ],
-        "must_state": [
-          "A grade reflects the answers and evidence supplied at that inspection only.",
-          "An offer is a negotiating aid, not an offer to buy the vehicle.",
-          "Outside the 25-model index there is no price benchmark."
-        ]
-      },
-      "privacy_policy": {
-        "required_sections": [
-          "Who we are and how to contact us",
-          "What we collect (account, inspection answers, optional media, consent records, technical logs)",
-          "Why we process it and the lawful basis under the Nigeria Data Protection Act 2023",
-          "Media retention: deleted when the verdict is saved; only a sealed hash remains",
-          "What is shared with processors (Firebase Authentication, Neon, Render) and why",
-          "Free history sources (NHTSA recalls and complaints, vPIC decode) and their limits",
-          "Community VIN history: opt-in, redacted, withdrawable",
-          "Cookies and local storage",
-          "Your rights: access, correction, deletion, withdrawal of consent, complaint to the NDPC",
-          "How long each data type is kept",
-          "Security measures",
-          "Children: the service is not for under-18s"
-        ],
-        "data_inventory": [
-          { "type": "Account identity", "source": "Firebase Authentication", "retention": "Until account deletion" },
-          { "type": "Inspection answers and grade", "source": "Buyer input", "retention": "Until the buyer deletes the inspection" },
-          { "type": "Audio, dashboard and VIN plate photos", "source": "Buyer capture, optional", "retention": "Deleted as soon as the verdict is saved" },
-          { "type": "Sealed report hash and per-file hashes", "source": "Server, on save", "retention": "Kept with the inspection so the buyer can confirm it is unchanged" },
-          { "type": "Consent records", "source": "Onboarding and settings", "retention": "Kept with the account; versioned" },
-          { "type": "Redacted community grade", "source": "Opt-in contribution", "retention": "Until consent is withdrawn" },
-          { "type": "Technical logs", "source": "Hosting and API", "retention": "Short operational window, no media content" }
-        ],
-        "third_parties": [
-          { "name": "Firebase Authentication", "purpose": "Sign-in and account identity" },
-          { "name": "Neon", "purpose": "PostgreSQL database" },
-          { "name": "Render", "purpose": "API hosting" },
-          { "name": "NHTSA and vPIC", "purpose": "Free US recall and VIN decode lookups" }
-        ],
-        "must_state": [
-          "Photos and audio are optional and off by default.",
-          "Deleting an inspection deletes its stored media.",
-          "A verdict can be checked for tampering after the media is gone.",
-          "No records found does not mean the car is clean."
-        ]
-      },
-      "cookie_policy": {
-        "status": "Only required if analytics or advertising cookies are added. The app currently uses local storage for theme, draft state and the offline queue.",
-        "required_sections": [
-          "What cookies and local storage are",
-          "Strictly necessary storage (session, theme, offline queue)",
-          "Optional analytics, if added, with accept and decline",
-          "How to clear storage in the browser"
-        ],
-        "consent_mechanism": "Optional tracking waits for an explicit choice. Declining is as easy as accepting."
-      }
-    },
-    "consent_wording": {
-      "rules": [
-        "Each consent card names the data, the purpose, the retention and the consequence of declining.",
-        "Contribution consent covers the redacted grade only: no photos, no audio, no contact details.",
-        "Withdrawing consent is available in Settings without contacting support."
+      "data_inventory_template": [
+        { "type": "Account identity", "source": "auth provider", "retention": "until account deletion" },
+        { "type": "Core product data", "source": "user input", "retention": "until user deletes it" },
+        { "type": "Optional media", "source": "user capture", "retention": "state the exact rule" },
+        { "type": "Derived records (receipts, scores, logs)", "source": "server", "retention": "state the exact rule" },
+        { "type": "Consent records", "source": "settings and onboarding", "retention": "kept and versioned" },
+        { "type": "Technical logs", "source": "hosting and API", "retention": "short operational window" }
       ],
-      "examples": {
-        "media": "Use my photos and audio for this inspection. They are deleted when the verdict is saved.",
-        "contribution": "Share a redacted grade for this VIN so other buyers can see it. No photos, audio or contact details. You can turn this off in Settings."
-      }
+      "must_state": [
+        "Optional collection is optional and off by default.",
+        "Deleting an account or record deletes what the policy says it deletes.",
+        "Any immediate deletion is stated plainly.",
+        "Absence of records is not a clean result."
+      ]
     },
-    "review_gate": [
-      "Counsel review before launch.",
-      "Fill every unconfirmed operator field.",
-      "Re-read the rendered privacy page against data_inventory after any new processor or media type is added.",
-      "Re-check that no marketing claim exceeds what the policy states."
+    "cookies": {
+      "status": "Required only if cookies, analytics or advertising are used. Local storage needs a plain explanation too.",
+      "required_sections": [
+        "What cookies and local storage are",
+        "Strictly necessary storage",
+        "Optional analytics, if added",
+        "How to clear storage"
+      ],
+      "consent": "Optional tracking waits for an explicit choice. Declining is as easy as accepting."
+    }
+  },
+
+  "jurisdiction": {
+    "source": "projects/<name>.json > discovery.legal",
+    "required": ["country", "data protection law", "regulator", "consumer law notes if relevant"],
+    "examples": {
+      "NG": { "law": "Nigeria Data Protection Act 2023", "regulator": "Nigeria Data Protection Commission" },
+      "EU": { "law": "GDPR", "regulator": "local supervisory authority" },
+      "US": { "law": "state and federal law as applicable", "regulator": "FTC and state attorneys general" }
+    },
+    "rule": "Use the profile's jurisdiction. The examples are not a substitute for advice."
+  },
+
+  "consent_wording": {
+    "rules": [
+      "Each consent names the data, the purpose, the retention and the consequence of declining.",
+      "Optional sharing covers only what it says; never bundle media with a grade or profile.",
+      "Withdrawal is available in settings without contacting support.",
+      "Consent records are versioned and kept."
+    ],
+    "template": {
+      "media": "Use my {media} for {purpose}. It is deleted {retention rule}.",
+      "sharing": "Share {what} so {who} can see it. No {excluded data}. You can turn this off in settings."
+    }
+  },
+
+  "review_gate": [
+    "Counsel review before launch.",
+    "Every placeholder filled from the profile; no UNCONFIRMED fields remain.",
+    "Re-read the rendered policy against the data inventory after any new processor, media type or feature.",
+    "Confirm no marketing claim exceeds what the policy states.",
+    "Confirm the legal pages use the site chrome and pass the standard.json audit."
+  ],
+
+  "provenance": {
+    "adopted": {
+      "AS": ["no dark patterns", "plain, specific copy", "audit format"],
+      "UX": ["no filler copy", "consistent system across pages"],
+      "CP": ["semantic structure", "accessibility of legal pages"],
+      "MS": ["direction and policy before shipping", "every claim backed or omitted"],
+      "IM": ["harden pass: edge cases, i18n, overflow"]
+    },
+    "rejected": [
+      { "rule": "One fixed company block reused across projects", "reason": "That is how the previous version leaked another product's address; operator details now come from the profile" },
+      { "rule": "A cookie banner on every site by default", "reason": "Only required when optional tracking exists" }
     ]
   }
 }

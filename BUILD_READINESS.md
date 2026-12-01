@@ -337,7 +337,8 @@ server; until then the app runs in local mode with the dev auth bypass.
 | Action rows wrap; button labels never break | `globals.css`, `CheckMotoApp` | Done |
 | No "₦0" where no price exists | `VerdictScreen`, `VerdictsPage` | Done |
 | Dealbreaker language replaced with "critical fault" | UI copy, `grading_engine.py` | Done; fixtures updated |
-| Design standard v2 (audience, bans, audit) | `design/standard.json`, `design/README.md` | Done |
+| Design standard v3 (portable, discovery gate) | `design/standard.json`, `design/DISCOVERY.md`, `design/projects/` | Done; `tests/test_design_profiles.py` enforces the gate |
+| CheckMoto profile (brand, voice, legal, overrides) | `design/projects/checkmoto.json` | Done; three legal fields remain open |
 | Android flow committed | `tests/android_flow.py` | Passed end to end |
 
 Details and the remaining cosmetic items are in `docs/ui-pass-2026-12-01.md`.

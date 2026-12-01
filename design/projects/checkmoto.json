@@ -1,0 +1,124 @@
+{
+  "$schema": "design-project-profile-v1",
+  "profileVersion": "1.0.0",
+  "project": {
+    "name": "CheckMoto",
+    "oneLine": "Grade a used car, price the Lagos repairs, and know what to offer before you pay.",
+    "repository": "https://github.com/OdigieDavidIdemudia/CheckMoto",
+    "profileDate": "2026-12-01"
+  },
+  "discovery": {
+    "date": "2026-12-01",
+    "confirmedBy": "product owner, working session",
+    "status": "retrospective",
+    "brief": "An offline-first PWA and API that grades a used car A+ to F, prices repairs in Lagos, and produces a fair offer for the Nigerian market.",
+    "audience": "Everyday used-car buyers in Nigeria, mostly on Android, often at a car lot with weak signal. Reading level: first-time buyer.",
+    "surfaces": [
+      { "name": "public homepage", "register": "R2" },
+      { "name": "app (checklist, evidence, verdict)", "register": "R1" },
+      { "name": "legal pages", "register": "R1" },
+      { "name": "publication (not used)", "register": "N/A" }
+    ],
+    "brandAssets": ["web/public/logo-mark.svg", "Midnight Navy #0B192C", "Signal Emerald #10B981"],
+    "proof": "No customer proof, testimonials or usage numbers. The homepage sample verdict is labelled 'Sample only'.",
+    "constraints": [
+      "Offline-first: fonts and assets cached; queue uploads in IndexedDB",
+      "Android phone first, 320px floor, tested at 390px",
+      "Media is deleted when the verdict is saved; only hashes remain",
+      "Database cap enforced at 5 GB by default",
+      "No paid history product yet"
+    ],
+    "legal": {
+      "jurisdiction": "Nigeria (Nigeria Data Protection Act 2023)",
+      "operator": "CheckMoto",
+      "privacyContact": "privacy@checkmoto.ng"
+    },
+    "outOfScope": ["Paid title and accident history", "Paystack pricing", "Public write-up page"],
+    "open": [
+      "Registered company name, RC number and address for the legal footer",
+      "Whether a Data Protection Officer is appointed",
+      "Support contact and response time"
+    ]
+  },
+  "interactionThesis": {
+    "required": true,
+    "thesis": "The buyer answers plain questions, the app asks for a photo or a recording only where it can confirm an answer, then returns one grade, one repair estimate and one offer. The signature interaction is the evidence capture that turns an unsure answer into a confirmed one.",
+    "signatureInteraction": "Per-item evidence capture with apply/dismiss, inside the checklist"
+  },
+  "brand": {
+    "palette": {
+      "ink": "#0B192C",
+      "surface": "#FFFFFF",
+      "accent": "#10B981",
+      "accentTextOnLight": "#047857",
+      "accentTextOnDark": "#34D399",
+      "semantic": { "ready": "#047857", "warning": "#B45309", "blocker": "#B91C1C" },
+      "neutrals": ["#F5F7FA", "#EEF2F6", "#CBD5E1", "#4B5563", "#A7B4C4"],
+      "rationale": "Navy is the trust and inspection register; emerald is the 'cleared' signal used by the grade and the primary action. Chosen from the logo, not from a palette library."
+    },
+    "typography": {
+      "display": "Space Grotesk",
+      "body": "Inter",
+      "numbers": "JetBrains Mono",
+      "weights": "display 500/700, body 400/500/600, mono 400/700",
+      "rationale": "Space Grotesk reads technical without costume; Inter is the plain body face; mono keeps naira amounts and grade scores aligned. Recorded override of the reflex-font ban: the pairing predates the rule and is fixed by the logo.",
+      "hosting": "self-hosted via next/font, cached by the service worker"
+    },
+    "logo": {
+      "mark": "web/public/logo-mark.svg",
+      "wordmark": "Check in ink, Moto in emerald",
+      "oneColourFallback": "ink only"
+    },
+    "radiusScale": ["8px", "10px", "12px"],
+    "separation": "border"
+  },
+  "voice": {
+    "language": "English, Nigerian spelling",
+    "readingLevel": "First-time buyer; short sentences",
+    "bannedWords": ["dealbreaker (use critical fault)", "composite (use overall score)", "hash", "receipt", "AI", "model name", "item key"],
+    "ctaLabels": {
+      "home": "Check a VIN",
+      "vin": "Check VIN",
+      "checklist": "Start inspection",
+      "evidence": "Get the verdict"
+    }
+  },
+  "content": {
+    "proofPolicy": "Every number is an estimate or a sample; price data is flagged price_source: estimate. No customer counts or testimonials.",
+    "sampleLabel": "Sample only",
+    "absenceWording": [
+      "No records found. This is not a clean bill of health.",
+      "No price benchmark for this model yet.",
+      "Unchanged since it was saved.",
+      "Your photos and audio were deleted when the verdict was saved."
+    ],
+    "retentionRules": [
+      "Audio, dashboard and VIN plate photos are deleted when the verdict is saved",
+      "Report and per-file hashes are kept with the inspection",
+      "Deleting an inspection deletes stored media"
+    ]
+  },
+  "components": {
+    "primitives": "native",
+    "notes": "React components in web/components. Dialogs and menus are simple enough to be native; if a combobox or focus-trapped dialog is added, use Radix Primitives."
+  },
+  "overrides": [
+    {
+      "rule": "ui-ux-kit: depth before borders; borders are not the primary separation device",
+      "reason": "Flat bordered cards stay legible on a phone in daylight; shadows wash out. The surface is R1 utility, which ui-ux-kit exempts for dense data."
+    },
+    {
+      "rule": "avoid-ai-design: emerald and Space Grotesk are reflex defaults",
+      "reason": "Both come from the logo and predate the rule; recorded here so the ban applies to new projects, not retroactively."
+    },
+    {
+      "rule": "anti-ai-design: add a surprise element on landing pages",
+      "reason": "The sample verdict card is the designed moment; extra motion would compete with the CTA."
+    }
+  ],
+  "decisions": [
+    { "decision": "Light default with persisted dark toggle", "reason": "Daylight at the car lot; dark for night use", "date": "2026-11-28" },
+    { "decision": "Show only the active step label on phones", "reason": "Labels were truncating at 360px", "date": "2026-12-01" },
+    { "decision": "No hashes or receipt IDs on the verdict", "reason": "Buyers need 'unchanged', not the mechanism", "date": "2026-12-01" }
+  ]
+}

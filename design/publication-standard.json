@@ -1,100 +1,100 @@
 {
-  "$schema": "checkmoto-design-standard-v2",
+  "$schema": "design-publication-standard-v3",
   "meta": {
-    "name": "CheckMoto Publication Standard",
-    "version": "2.0.0",
+    "name": "Portable Publication Standard",
+    "version": "3.0.0",
     "decided": "2026-12-01",
-    "status": "Not in use. CheckMoto has no public write-up or publication page at launch. These rules apply if one is added.",
-    "scope": "A public write-up about how CheckMoto works: a case study, a methodology note, or a launch post. It does not govern the app or the marketing homepage.",
-    "inherits": ["design/standard.json", "design/marketing-standard.json"],
-    "precedence": ["standard.json", "marketing-standard.json", "legal_standard.json", "publication-standard.json"],
+    "purpose": "Rules for a public write-up about a project: a case study, methodology note or launch post. Not the product itself and not the marketing homepage.",
+    "inherits": ["design/standard.json", "design/projects/<name>.json"],
+    "gate": "Discovery must be complete. If the piece describes real users, the profile's legal and consent answers must cover publication.",
+    "status": "Inactive until a project adds a publication surface.",
+    "precedence": ["standard.json", "projects/<name>.json", "marketing-standard.json", "legal_standard.json", "publication-standard.json"],
     "provenanceFile": "design/SOURCES.md"
   },
 
   "structure": {
-    "format": "A page with the same nav, footer, typography and theme toggle as the public site. No separate visual language.",
-    "required_sections": [
-      "Title and one-line summary of what the piece covers",
-      "The problem: what a used-car buyer cannot see",
-      "How a check runs, end to end, in the same words the app uses",
-      "What the grade means and what it does not mean",
-      "Evidence and retention: media is deleted, the seal remains",
-      "Limits: US recall data is not a Nigerian title search; no benchmark outside the index",
+    "format": "Same nav, footer, typography and theme toggle as the public site. No separate visual language.",
+    "required": [
+      "Title and one-line summary",
+      "The problem, stated concretely",
+      "How the thing works, end to end, in the product's own words",
+      "What the output means and what it does not mean",
+      "Data handling and retention",
+      "Limits and what is not covered",
       "Author and date"
     ],
-    "optional_sections": ["Field notes from real inspections, only with consent", "Changelog of model or price changes"]
+    "optional": ["Field notes, only with consent", "Changelog of method or pricing changes"]
   },
 
   "content_rules": {
-    "proof": [
-      "Every number is real or visibly labelled as a sample.",
+    "claims": [
+      "Every number is real or visibly labelled sample.",
       "No invented accuracy figures, user counts or testimonials.",
-      "If an evaluation set is described, state its size, source and that it is not field data."
+      "If an evaluation set is described, state its size, source and whether it is field data."
     ],
     "privacy": [
-      "Never publish a real buyer's VIN, plate, photo, audio, name or contact detail.",
-      "Example VINs and plates use reserved or clearly fictional values.",
-      "Describe the method, not a ready-to-run script for evading an inspection.",
-      "Community grades appear only in aggregate and only with contribution consent."
+      "Never publish a real user's identifiers, media, contact details or private data.",
+      "Examples use reserved or clearly fictional values.",
+      "Describe the method, not a ready-to-run script for abuse.",
+      "Aggregates appear only with the consent the product's policy requires."
     ],
     "language": [
-      "Plain words, same as the app. A buyer should not need a second glossary.",
-      "No 'AI magic' framing. Say what is measured and what is inferred.",
+      "Plain words, the same as the product.",
+      "No magic framing. Say what is measured and what is inferred.",
       "State uncertainty where it exists."
     ]
   },
 
-  "visual_rules": {
-    "inherits": "standard.json in full: palette, type, spacing, components, motion, accessibility and bans.",
-    "specific": [
-      "Diagrams are drawn in the product's own UI language, not stock illustration.",
-      "Code or commands, if any, are selectable text, never screenshots.",
-      "No gradient hero art, no glass panels, no emoji icons.",
-      "One primary CTA at most, pointing back to the product."
-    ]
-  },
+  "visual_rules": [
+    "Diagrams use the product's own UI language, not stock illustration.",
+    "Code or commands, if any, are selectable text, never screenshots.",
+    "No gradient hero art, glass panels or emoji icons.",
+    "At most one primary CTA, pointing back to the product."
+  ],
 
   "accessibility": {
-    "inherits": "standard.json section 8.",
+    "inherits": "standard.json 8_accessibility",
     "additional": [
-      "Heading order matches the document outline; a table of contents links to real anchors.",
+      "Heading order matches the outline; a table of contents links to real anchors.",
       "Any chart has a text summary beside it.",
       "Long-form text is capped near 70 characters per line."
     ]
   },
 
   "responsive": {
-    "inherits": "standard.json section 3.",
+    "inherits": "standard.json 3_responsive",
     "additional": [
-      "Test at 320px and 390px before desktop.",
+      "Test at 320px and the primary phone width before desktop.",
       "Tables scroll inside their own container rather than widening the page."
     ]
   },
 
   "hosting": {
-    "rule": "Do not add a canonical URL, Open Graph image URL or 'Live' link until the page is actually deployed. A canonical link that 404s is worse than none.",
+    "rule": "Do not add a canonical URL, absolute Open Graph image or 'live' link until the page is deployed. A canonical link that 404s is worse than none.",
     "metadata": ["charset, viewport, title, description", "Open Graph title and description", "favicon"],
-    "deferredUntilHosted": ["canonical URL", "absolute og:image", "sitemap entry"]
+    "deferred": ["canonical URL", "absolute og:image", "sitemap entry"]
   },
 
   "review_gate": [
-    "Re-read content_rules.privacy against the rendered page.",
+    "Re-read the privacy rules against the rendered page.",
     "Confirm every number is real or labelled sample.",
-    "Run the standard.json audit on the page at 320px and 1440px.",
-    "Confirm the page uses the site chrome, not a separate template."
+    "Run the standard.json audit at 320px and 1440px.",
+    "Confirm the page uses the site chrome, not a separate template.",
+    "Confirm the publication does not exceed the claims in the legal policy."
   ],
 
   "provenance": {
     "adopted": {
-      "AS": ["no invented proof", "no gradient text or blob art", "audit format", "one primary CTA"],
-      "UX": ["one CTA intent", "no filler copy", "at least three layout families"],
-      "AAD": ["no stock imagery", "no hover-only actions", "44px targets", "no transition: all"],
-      "CP": ["semantic landmarks", "readable without zoom", "mobile-first", "reduced motion"]
+      "AS": ["no invented proof", "no gradient art", "audit format", "one primary CTA"],
+      "UX": ["one CTA intent", "no filler copy", "three layout families"],
+      "AAD": ["no stock imagery", "no hover-only", "44px targets", "no transition: all"],
+      "CP": ["semantic landmarks", "readable without zoom", "mobile-first"],
+      "NS": ["state the limits", "no fabricated metrics", "over-correction ban"],
+      "MS": ["method before ship", "claims must be backed"]
     },
     "rejected": [
-      { "rule": "Numbered margin numerals and a technical-mono register for every publication", "reason": "That was another project's identity; CheckMoto already has one type system" },
-      { "rule": "Hard offset shadows and neobrutalist structure", "reason": "Conflicts with the calm, flat brand" }
-    ],
-    "note": "The previous version of this file described an unrelated security product (AgentIde). It was replaced because it did not describe CheckMoto."
+      { "rule": "A technical-mono register with numbered margin numerals for every write-up", "reason": "That is a project identity, not a universal rule; the profile decides the type and layout" },
+      { "rule": "Hard offset shadows and neobrutalist structure", "reason": "Conflicts with most brand systems and with the standard's calm default" }
+    ]
   }
 }

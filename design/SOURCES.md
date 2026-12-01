@@ -1,94 +1,165 @@
 # Design sources and provenance
 
-Every rule in `standard.json`, `marketing-standard.json`, `legal_standard.json` and
-`publication-standard.json` comes from one of three places: a named rule in one of the
-reference repositories below, a CheckMoto product decision, or an explicit override.
-This file records which.
+Every rule in this folder comes from one of three places: a named rule in a reference
+repository, a project brief recorded in `projects/<name>.json`, or an explicit override
+with a reason. This file records which.
 
-Retrieved: **1 Dec 2026**, from each repository's default branch (`README.md` and, where
-present, `SKILL.md`). A repository changes; re-read the source before quoting a rule as
-current.
+Retrieved **1 December 2026** from each repository's default branch (`README.md` and,
+where present, `SKILL.md`). Repositories change; re-read the source before quoting a rule
+as current.
 
 ---
 
-## 1. Repositories
+## 1. Sources
 
-| ID | Repository | What it is | What we used it for |
+| ID | Repository | Type | What it contributes |
 |---|---|---|---|
-| AS | [Vanszs/AntiSlopUI](https://github.com/Vanszs/AntiSlopUI) | Agent skill with deterministic anti-slop gates | Banned-pattern table, motion table, contrast floors, audit format |
-| UX | [arham777/ui-ux-kit](https://github.com/arham777/ui-ux-kit) | Agent skill with a routed design workflow | Hard bans, countable limits, depth-before-borders, documentation rule |
-| AAD | [huyhoangnhh98/anti-ai-design](https://github.com/huyhoangnhh98/anti-ai-design) | Agent skill for cross-platform UI | Responsive rules, utility-screen composition, interaction states |
-| CP | [debgotwired/clean-and-personal](https://github.com/debgotwired/clean-and-personal) | Site builder with a published QA checklist | Mobile-first, 320px floor, semantics, reduced motion |
-| REF-1 | [bradtraversy/design-resources-for-developers](https://github.com/bradtraversy/design-resources-for-developers) | Resource catalogue | Asset-sourcing checklist only |
-| REF-2 | [hqasmei/awesome-design-resources](https://github.com/hqasmei/awesome-design-resources) | Resource catalogue | Pattern comparison only |
-| REF-3 | [nicolesaidy/awesome-web-design](https://github.com/nicolesaidy/awesome-web-design) | Resource catalogue | Pattern comparison only |
-| REF-4 | [noahelhadedy/347-design-inspiration-sites](https://github.com/noahelhadedy/347-design-inspiration-sites) | Gallery index | Composition comparison only |
+| AS | [Vanszs/AntiSlopUI](https://github.com/Vanszs/AntiSlopUI) | agent skill | Banned-pattern gates, motion table, contrast floors, audit format |
+| UX | [arham777/ui-ux-kit](https://github.com/arham777/ui-ux-kit) | agent skill | Hard bans, countable limits, depth-before-borders, direction document |
+| AAD | [huyhoangnhh98/anti-ai-design](https://github.com/huyhoangnhh98/anti-ai-design) | agent skill | Responsive rules, utility-screen composition, interaction states |
+| CP | [debgotwired/clean-and-personal](https://github.com/debgotwired/clean-and-personal) | builder + QA checklist | Mobile-first, 320px floor, semantics, reduced motion |
+| NS | [agshinrajabov/no-slop-design](https://github.com/agshinrajabov/no-slop-design) | agent skill + linter | Register R1-R4, interaction depth, six-axis score, over-correction ban |
+| TS | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | agent skill | Classify the business, plan screens before markup, real product imagery |
+| GJ | [AThevon/genjutsu](https://github.com/AThevon/genjutsu) | agent skills | Interaction thesis approved before code, motion and design-system gates |
+| MS | [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop) | agent skill | Direction file mandatory before ship; UI/copy/code rule split |
+| AV | [funboy322/avoid-ai-design](https://github.com/funboy322/avoid-ai-design) | agent skill + scanner | Second-order defaults, 81-tell catalogue, React/Tailwind fixes |
+| IM | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | agent tooling | shape/init/document, critique/audit, polish/harden, empty states |
+| RD | [radix-ui/primitives](https://github.com/radix-ui/primitives) | component library | Accessible dialog, menu, tabs and focus behaviour |
+| RS | [adobe/react-spectrum](https://github.com/adobe/react-spectrum) | component libraries | React Aria accessibility model, adaptive components |
+| REF-1 | [bradtraversy/design-resources-for-developers](https://github.com/bradtraversy/design-resources-for-developers) | catalogue | Asset sourcing only |
+| REF-2 | [hqasmei/awesome-design-resources](https://github.com/hqasmei/awesome-design-resources) | catalogue | Pattern comparison only |
+| REF-3 | [nicolesaidy/awesome-web-design](https://github.com/nicolesaidy/awesome-web-design) | catalogue | Pattern comparison only |
+| REF-4 | [noahelhadedy/347-design-inspiration-sites](https://github.com/noahelhadedy/347-design-inspiration-sites) | catalogue | Composition comparison only |
 
-The last four are lists, not standards. Nothing in the design files is attributed to them,
-and nothing should be. They were used to check that the verdict, checklist and onboarding
-patterns read as current, not to derive rules.
+Unavailable: **html5up/html5up** returned 404 from the GitHub API on 1 Dec 2026. No rules
+are attributed to it. If it reappears, re-read it before adding anything.
 
 ---
 
-## 2. Rules adopted, with the source rule name
+## 2. Rules adopted, by source
 
 ### AntiSlopUI (AS)
 
-| Rule adopted | Source rule | Where it lives |
+| Rule | Source rule | Lives in |
 |---|---|---|
-| No gradient text or gradient headlines | H2 / T2 | `standard.json` 2_bans.visual |
-| No purple/indigo accent, no blue-cyan gradient | C1, C2 | `standard.json` 2_bans.visual |
-| Body text 4.5:1, large/UI 3:1 | C7 | `standard.json` 8_accessibility, audit A7 |
-| No repeated identical three-column grid | K1 | `standard.json` 2_bans.visual, audit A18 |
-| No `hover:scale-*` | K3 | `standard.json` 2_bans.visual |
-| No emoji as functional icons | I1 | `standard.json` 2_bans.visual |
-| Pills only when semantic | B3 | `standard.json` 5_components |
-| `prefers-reduced-motion` is P0 | MO10 | `standard.json` 7_motion, audit A8 |
+| No gradient text or headlines | H2 / T2 | `standard.json` 2_bans |
+| No purple/indigo accent, no blue-cyan gradient | C1, C2 | `standard.json` 2_bans |
+| 4.5:1 body, 3:1 large/UI | C7 | `standard.json` 8_accessibility, audit A8 |
+| No repeated identical three-column grid | K1 | `standard.json` 2_bans, audit A17 |
+| No hover scaling | K3 | `standard.json` 2_bans |
+| No emoji icons | I1 | `standard.json` 2_bans |
+| Pills only for status | B3 | `standard.json` 5_components |
+| Reduced motion is P0 | MO10 | `standard.json` 7_motion, audit A9 |
 | Hover 100-150ms, enter/exit 150-250ms, route ≤300ms | Motion table | `standard.json` 7_motion |
-| Report the audit as PASS/FAIL/N-A/UNVERIFIED with evidence | Pre-Delivery Audit | `standard.json` 9_audit |
-| Unknown proof is omitted, not invented | Copy axis | `standard.json` 1_audience, audit A13 |
+| PASS/FAIL/N-A/UNVERIFIED audit with evidence | Pre-Delivery Audit | `standard.json` 9_review_and_audit |
+| Unknown proof omitted | Copy axis | `standard.json` 6_content_and_trust |
 
 ### ui-ux-kit (UX)
 
-| Rule adopted | Source rule | Where it lives |
+| Rule | Source rule | Lives in |
 |---|---|---|
-| No low-contrast text, no body text under 16px | Hard bans | `standard.json` 3_responsive, 8_accessibility |
-| One icon family; no mixed sets | Hard bans | `standard.json` 2_bans.visual |
-| No nested elevated surfaces | Hard bans | `standard.json` 2_bans.visual, 5_components.card |
-| No static controls; every control has states | Hard bans | `standard.json` 5_components.button |
-| No clipped or truncated text at any breakpoint | Hard bans | `standard.json` 2_bans.code, audit A6 |
-| Eyebrows capped at one per three sections | Countable limits | `marketing-standard.json` |
-| One CTA label per intent; one primary CTA style | Countable limits | `marketing-standard.json` cta_rules, audit A12 |
-| At least three layout families on a long page | Countable limits | `marketing-standard.json`, audit A18 |
-| No fake-precise numbers or filler names | Countable limits | `standard.json` 1_audience |
-| Separate surfaces by depth, borders are not the default | Depth first | `standard.json` 5_components.card `override` |
-| Document the system in one place | Step 5 | This folder |
+| No sub-16px body, no low contrast | Hard bans | `standard.json` 3_responsive, 8_accessibility |
+| One icon family | Hard bans | `standard.json` 2_bans |
+| No nested surfaces | Hard bans | `standard.json` 2_bans, 5_components |
+| No static controls; states required | Hard bans | `standard.json` 5_components |
+| No clipped or truncated text | Hard bans | `standard.json` 2_bans, audit A7 |
+| Eyebrow cap, one CTA intent, one primary style | Countable limits | `marketing-standard.json` |
+| At least three layout families | Countable limits | `marketing-standard.json`, audit A17 |
+| No fake numbers | Countable limits | `standard.json` 6_content_and_trust |
+| Separate by depth, borders are not the default | Depth first | `standard.json` 5_components, override in profile |
+| Document the direction in one file | Step 5 | `standard.json` 1_audience_and_register.directionFile |
 
 ### anti-ai-design (AAD)
 
-| Rule adopted | Source rule | Where it lives |
+| Rule | Source rule | Lives in |
 |---|---|---|
-| Ban `h-screen`; use `min-h-[100dvh]` | Responsive rules | `standard.json` 2_bans.code, 3_responsive |
-| No flex percentage maths for layout | Responsive rules | `standard.json` 2_bans.code |
-| Grids collapse to one column under 640px | Responsive rules | `standard.json` 3_responsive |
-| No hover-only actions on mobile | Responsive rules | `standard.json` 2_bans.code |
-| 44x44px touch targets | Responsive rules | `standard.json` 8_accessibility, audit A4 |
-| `clamp()` fluid type | Responsive rules | `standard.json` 3_responsive |
-| Utility screens stay in normal flow; no overlapping content cards | Utility Screen Composition | `standard.json` 5_components, marketing layout |
-| List transition properties; never `transition: all` | Banned patterns | `standard.json` 2_bans.code |
-| No shadow blur above 20px | Banned patterns | `standard.json` 2_bans.visual |
-| No placeholder or stock imagery | Banned patterns | `standard.json` 2_bans.visual, marketing-standard |
+| `100dvh`, no `h-screen` | Responsive rules | `standard.json` 2_bans, 3_responsive |
+| No flex percentage layout maths | Responsive rules | `standard.json` 2_bans |
+| Grid collapse under 640px | Responsive rules | `standard.json` 3_responsive |
+| No hover-only actions | Responsive rules | `standard.json` 2_bans |
+| 44x44 targets | Responsive rules | `standard.json` 8_accessibility, audit A5 |
+| `clamp()` type | Responsive rules | `standard.json` 3_responsive |
+| Utility screens in normal flow | Utility Composition | `standard.json` 1_audience_and_register, 5_components |
+| No `transition: all` | Banned patterns | `standard.json` 2_bans |
+| No shadow blur above 20px | Banned patterns | `standard.json` 2_bans |
+| No placeholder or stock imagery | Banned patterns | `standard.json` 2_bans |
 
 ### clean-and-personal (CP)
 
-| Rule adopted | Source rule | Where it lives |
+| Rule | Source rule | Lives in |
 |---|---|---|
-| Mobile-first, test 375/768/1280 | SKILL.md guidelines | `standard.json` 3_responsive |
-| 320px floor, no horizontal scroll | QA checklist | `standard.json` 3_responsive, audit A3 |
-| Text readable without zoom | QA checklist | `standard.json` 3_responsive |
-| 44x44px targets on mobile | QA checklist | `standard.json` 8_accessibility |
-| Semantic HTML, ARIA landmarks, focus states | SKILL.md guidelines | `standard.json` 8_accessibility, audit A9 |
-| `prefers-reduced-motion` | SKILL.md guidelines | `standard.json` 7_motion |
+| Mobile-first; test 375/768/1280 plus 320 floor | SKILL.md, QA checklist | `standard.json` 3_responsive |
+| No horizontal scroll at any width | QA checklist | `standard.json` 3_responsive, audit A4 |
+| Readable without zoom | QA checklist | `standard.json` 3_responsive |
+| Semantic HTML, landmarks, focus states | SKILL.md | `standard.json` 8_accessibility, audit A10 |
+| `prefers-reduced-motion` | SKILL.md | `standard.json` 7_motion |
+
+### no-slop-design (NS)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Four registers: utility, composed, expressive, experimental | "The two axes" | `standard.json` 1_audience_and_register |
+| Every persuasive page ships one signature interaction | "Interaction depth" | `standard.json` 1_audience_and_register |
+| Ban over-corrections: text-only pages, label-value walls | "What it refuses" | `standard.json` 2_bans.overCorrections |
+| Six-axis craft score, 1-5 each | "How it judges quality" | `standard.json` 9_review_and_audit.craftReview |
+| A+ means every axis ≥4 and total ≥26 | "How it judges quality" | same |
+| ~100 tells, 64 checked mechanically | "What it refuses" | `standard.json` 2_bans, source name only |
+
+### taste-skill (TS)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Classify the business before choosing a direction | "How 2.5 works" | `0_discovery` brief and audience |
+| Plan screens before markup | same | `0_discovery`, marketing process |
+| Show real product UI or real photographs, not filler | same | `2_bans`, `6_content_and_trust` |
+| Run the checker before handover | same | `9_review_and_audit` |
+
+### genjutsu (GJ)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Approve an interaction thesis before code | "How it works" | `standard.json` 1_audience_and_register.interactionThesis, audit A1 |
+| Motion and visual identity are gates, not afterthoughts | same | `7_motion`, audit A1 |
+| Catalogue the defaults a model reaches for | Tells field guide | `2_bans.secondOrderDefaults` |
+
+### miqdad anti-slop (MS)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| A direction file is mandatory before UI ships | "UI" section | `1_audience_and_register.directionFile`, audit A0/A1 |
+| Remove slop and add direction; neither alone is the answer | "UI" before/after | `0_discovery`, `2_bans.overCorrections` |
+| Audit UI, copy, accessibility, mobile and code | section headings | `9_review_and_audit` |
+| Empty, loading and error states are part of done | rules | audit A15, `5_components.feedback` |
+
+### avoid-ai-design (AV)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Ban second-order defaults: cream/terracotta, acid green, emerald by reflex | "What it catches" | `standard.json` 2_bans.secondOrderDefaults |
+| Ban reflex fonts: Inter, Geist, Space Grotesk, Instrument Serif, Fraunces | same | same; profile may fix with a reason |
+| Ban decorative 01/02/03, fake window dots, accented headline word | same | same |
+| Ban stock section order and four-column footer by reflex | same | same, `marketing-standard.json` |
+| Ban pulsing dots, checks in tinted circles, rounded-2xl shadow-lg everywhere | same | same |
+| Scan the code before shipping | "Scan in one command" | `9_review_and_audit` |
+
+### impeccable (IM)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Shape the UX before code | 24 commands | `0_discovery`, `1_audience_and_register` |
+| A direction document exists and is maintained | `init`, `document` | `directionFile` |
+| Scored critique plus technical audit before ship | `critique`, `audit` | `9_review_and_audit` |
+| Harden edge cases, overflow, i18n | `harden` | audit A7, A15, `3_responsive` |
+| Design empty and first-run states | `onboard` | `5_components.feedback`, audit A15 |
+
+### Radix Primitives (RD) and React Aria / Spectrum (RS)
+
+| Rule | Source rule | Lives in |
+|---|---|---|
+| Use accessible primitives for dialogs, menus, tabs, comboboxes | library scope | `standard.json` 2_bans.code, 5_components.behavior |
+| Focus trap, Escape to close, return focus | Radix behaviour | audit A11 |
+| Do not hand-roll focus management | same | same |
+| Adaptive, accessible component patterns | React Aria | `5_components`, audit A10 |
 
 ---
 
@@ -96,61 +167,49 @@ patterns read as current, not to derive rules.
 
 | Source rule | Decision | Reason |
 |---|---|---|
-| AAD allows aurora/mesh gradients and glass cards as "premium" | Rejected | Illegible on a phone in daylight; conflicts with the navy/emerald brand and AS C2 |
-| AAD requires a "surprise" element on every landing page | Rejected | The sample verdict is the designed moment; extra motion competes with the CTA |
-| UX discourages borders as the default elevation device | Overridden, documented | Flat bordered cards read better outdoors than shadows; UX exempts dense data UIs, and this is a utility screen |
-| AS T1 discourages Inter for display and body | Overridden, documented | Space Grotesk is the display face; Inter is body only. The pairing is chosen, not reflexive |
-| Marketing templates put a display serif in the hero | Rejected | The brand is technical-mono; a serif reads as a generic SaaS template |
-| Optional stats and social proof as default sections | Rejected | CheckMoto has no real customer proof yet; omission is honest |
-| Publication standard: numbered margin numerals, hard offset shadows | Rejected | That was another product's identity; CheckMoto has one type system |
-
-Overrides are also listed in `standard.json` → `10_provenance.rejected`, so a machine
-reading the standard sees them without opening this file.
-
----
-
-## 4. CheckMoto rules that come from the product, not a repo
-
-- No hash, receipt ID, internal key or model name on a buyer screen.
-- "No records found" must be followed by "this is not a clean bill of health".
-- "No price benchmark" must never render as "₦0".
-- Media is deleted when the verdict is saved; only hashes remain.
-- The four critical-fault checks need two independent signals before A+.
-- Offline queue, guest demo and sample verdict labelling.
-- The grade, the fair offer and the next step come before detail.
+| AAD allows aurora/mesh gradients and glass as premium | Rejected | Illegible outdoors; conflicts with AS C2 |
+| AAD requires a surprise element on every landing page | Rejected | The signature interaction is the moment; extra motion competes |
+| UX discourages borders as the default elevation device | Overridable per profile | Flat borders read better in daylight; UX exempts dense data UIs |
+| AS T1 discourages Inter for display and body | Overridable per profile | A profile may fix a display face with a reason |
+| AV bans emerald and Space Grotesk outright | Narrowed to "by reflex" | Hue is a brand decision; the ban targets defaulting, not the colour |
+| NS/TS prescribe specific registers, palettes and layouts | Rejected | Only the process is portable; values come from the brief |
+| GJ requires a motion proof render for every page | Conditional | Required only when motion is in the interaction thesis |
+| IM's 24 commands as literal dependencies | Rejected | The gates are adopted; the tool names are not |
+| HTML5 UP templates as a visual source | Not adopted | `html5up/html5up` returned 404; nothing verifiable |
 
 ---
 
-## 5. Implementation status
+## 4. Project profiles
 
-Checked against the code on 1 Dec 2026.
+The standards contain no product values. Each project records its own in
+`projects/<name>.json`:
+
+- `discovery` — the answers from `DISCOVERY.md`, with date and confirmer.
+- `brand` — palette with rationale, type pairing, logo, radius, separation choice.
+- `voice` — language, reading level, banned words, CTA labels.
+- `content` — proof policy, sample label, absence wording, retention.
+- `overrides` — any exception to a standard rule, with a reason.
+- `decisions` — dated choices worth remembering.
+
+CheckMoto's profile is `projects/checkmoto.json`. It is an example, not part of the
+standard.
+
+---
+
+## 5. Implementation status (CheckMoto profile)
+
+Checked against the app on 1 Dec 2026.
 
 | Rule | Status | Evidence |
 |---|---|---|
-| 12px minimum visible text | Fixed this pass | `globals.css` no longer contains 10px or 11px sizes; `text-[10px]`/`text-[11px]` classes replaced with `text-xs` |
-| Phone stepper shows only the active label | Implemented | `globals.css`, verified at 360/390px |
-| Action rows wrap, labels stay on one line | Implemented | `globals.css` `.action-row` |
-| No hash on the verdict | Implemented | `VerdictScreen.tsx`, browser and Android checks |
-| No internal keys in copy | Implemented | `web/lib/labels.ts` + `app/service.py`, `tests/test_labels.py` |
-| 44px touch targets | Implemented | `.btn` min-height; measured on phone |
-| No `transition: all`, no `h-screen` | Verified absent | `grep` over `web/` |
+| Discovery recorded | Retrospective | `projects/checkmoto.json`; three legal fields remain open |
+| 12px minimum text | Implemented | `globals.css` has no 10px or 11px sizes |
+| No hash or internal key on a verdict | Implemented | `VerdictScreen.tsx`, `web/lib/labels.ts` |
+| 44px targets | Implemented | `.btn` min-height; measured on phone |
+| No clipped text at 320px | Implemented | stepper shows active label only; header chip collapses |
 | Reduced motion | Implemented | `globals.css` media query |
-| Sidebar at 1024px, tabs on phone | Implemented | verified at 390 and 1440px |
-| Sample verdict labelled | Implemented | homepage sample card says "Sample only" |
-| 320px header fits | Fixed this pass | status chip collapses to a dot under 380px; header gap measured at 8px |
-| Design standards carry provenance | Done this pass | `SOURCES.md` plus `provenance` in each JSON |
-| Legal standard matches CheckMoto | Fixed this pass | `legal_standard.json` v2 replaced AssetPulse placeholder |
-| Publication standard matches CheckMoto | Fixed this pass | `publication-standard.json` v2 replaced AgentIde placeholder |
+| Accessible primitives | N/A | no dialog, menu or combobox yet; if added, use Radix |
+| Craft review | Not run | homepage is R2; score it before launch |
+| Legal placeholders complete | Open | operator registration details unconfirmed |
 
-Not yet measured: full contrast sweep of every muted pairing in both themes, and a
-keyboard-only pass. Both are listed in `docs/ui-pass-2026-12-01.md`.
-
----
-
-## 6. How to refresh
-
-1. Re-read each `SKILL.md` or `README.md` at the default branch.
-2. If a source rule changed, update the rule in the table above and the matching entry in
-   `standard.json` → `10_provenance`.
-3. If a rule is dropped, remove it from the standard and note why.
-4. Re-run the audit in `standard.json` section 9 on the screens the rule affects.
+Not yet measured anywhere: full contrast sweep in both themes, keyboard-only pass.
