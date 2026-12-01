@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "Guided used-car inspection and price check for the Nigerian market.",
   manifest: "/manifest.webmanifest",
   applicationName: "CheckMoto",
+  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {

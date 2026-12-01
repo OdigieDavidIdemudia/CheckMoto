@@ -1413,7 +1413,7 @@ export default function CheckMotoApp() {
                     )}
                     {itemFiles[current.id] && (
                       <p className="muted mt-2 text-[11px]">
-                        Attached evidence is saved privately with the report and deleted with it.
+                        Used for this check only. It is deleted as soon as the verdict is saved.
                       </p>
                     )}
                   </>
