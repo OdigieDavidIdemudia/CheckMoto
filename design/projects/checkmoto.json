@@ -148,7 +148,8 @@
     { "decision": "Public VIN preview: decode, recalls and price benchmark only", "reason": "Visitors can test a real VIN without an account; grade, repairs and offer stay locked, and the preview cannot be downloaded", "date": "2026-12-01" },
     { "decision": "VIN input sits directly under the hero, before the problem section", "reason": "Shortens time-to-value; the hero already states the promise, so the visitor can act before reading the explanation. The bottom section links back instead of duplicating the form", "date": "2026-12-01" },
     { "decision": "VIN preview uses a body-style silhouette, never a stock photo", "reason": "A VIN cannot provide a photo of the actual car; a labelled illustration avoids misleading the buyer", "date": "2026-12-01" },
-    { "decision": "Free preview adds NHTSA crash ratings and an outbound NICB theft check", "reason": "Both are free and official; NICB blocks bots, so we link out instead of scraping. Paid NMVTIS history waits until the economics are proven", "date": "2026-12-01" }
+    { "decision": "Free preview adds NHTSA crash ratings and an outbound NICB theft check", "reason": "Both are free and official; NICB blocks bots, so we link out instead of scraping. Paid NMVTIS history waits until the economics are proven", "date": "2026-12-01" },
+    { "decision": "Marketing sections appear only before sign-in", "reason": "After login the user needs the VIN gate and their reports, not the pitch, pricing and FAQ again. CarHaki keeps the public site and the VIN tool separate in the same way", "date": "2026-12-01" }
   ],
   "craftReview": {
     "date": "2026-12-01",

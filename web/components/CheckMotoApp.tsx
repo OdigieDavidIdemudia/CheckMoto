@@ -1086,26 +1086,21 @@ export default function CheckMotoApp() {
               Continue without a VIN
             </button>
           </div>
-
-          <HomeSections />
         </section>
       )}
 
       {step === "start" && (
         <section className="flex flex-col gap-4">
-          <div className="hero">
-            <p className="eyebrow">Used-car inspection</p>
-            <h1 className="mt-2 text-3xl font-bold leading-[1.1] sm:text-4xl">
-              Don&apos;t buy blind.
+          <div>
+            <p className="eyebrow ink">Step 1 · The car</p>
+            <h1 className="mt-1 text-2xl font-bold">
+              {vinResult
+                ? `${vinResult.decoded.year ?? year} ${vinResult.decoded.make ?? ""} ${vinResult.decoded.model ?? ""}`.trim()
+                : "Confirm the car"}
             </h1>
-            <p className="mt-3 max-w-md text-sm text-white/75">
-              Grade the car, price the Lagos repairs, and walk in with a number. Works at the car lot, even without signal.
+            <p className="muted mt-1 text-sm">
+              Check the details, then start the 18-point inspection.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="hero-chip">25 popular models</span>
-              <span className="hero-chip">18-point check</span>
-              <span className="hero-chip">Audio + dashboard</span>
-            </div>
           </div>
 
           <div>

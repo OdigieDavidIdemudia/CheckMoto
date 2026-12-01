@@ -1,8 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { firebaseEnabled, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
+
+function friendlyAuthError(err: unknown): string {
+  const code = (err as { code?: string })?.code || "";
+  if (code.includes("popup-blocked")) return "Your browser blocked the Google window. Allow pop-ups, or use email below.";
+  if (code.includes("operation-not-allowed")) return "Google sign-in is not enabled for this app yet.";
+  if (code.includes("unauthorized-domain")) return "This domain is not authorised for sign-in.";
+  if (code.includes("network-request-failed")) return "Network problem. Check your connection and try again.";
+  if (code.includes("wrong-password") || code.includes("invalid-credential")) return "That email and password do not match.";
+  if (code.includes("user-not-found")) return "No account with that email. Create one instead.";
+  if (code.includes("email-already-in-use")) return "That email already has an account. Sign in instead.";
+  if (err instanceof Error) return err.message;
+  return "Sign-in failed. Try again.";
+}
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -12,14 +25,22 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const stored = sessionStorage.getItem("checkmoto.authError");
+    if (stored) {
+      setError(friendlyAuthError(stored));
+      sessionStorage.removeItem("checkmoto.authError");
+    }
+  }, []);
+
   async function google() {
     setBusy(true);
     setError(null);
     try {
-      await signInWithGoogle();
-      onSignedIn();
+      const user = await signInWithGoogle();
+      if (user) onSignedIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -34,7 +55,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       else await signInWithEmail(email, password);
       onSignedIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Email sign-in failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -64,6 +85,9 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       <button className="btn" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
         Continue with Google
       </button>
+      <p className="muted -mt-2 text-center text-xs">
+        On a phone, Google opens in this browser and returns here.
+      </p>
 
       <form className="card flex flex-col gap-3 p-4" onSubmit={emailSubmit}>
         <div className="flex gap-2">

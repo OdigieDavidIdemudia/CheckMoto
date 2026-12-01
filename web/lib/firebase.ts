@@ -59,6 +59,7 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
       import("firebase/auth"),
       getFirebaseApp(),
     ]);
+    void completeGoogleRedirect();
     return onAuthStateChanged(getAuth(app), (user) => callback(user ? mapUser(user) : null));
   } catch {
     callback(null);
@@ -66,15 +67,35 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
   }
 }
 
-export async function signInWithGoogle(): Promise<AuthUser> {
-  const [{ getAuth, GoogleAuthProvider, signInWithPopup }, app] = await Promise.all([
-    import("firebase/auth"),
-    getFirebaseApp(),
-  ]);
+async function getAuthInstance() {
+  const [{ getAuth }, app] = await Promise.all([import("firebase/auth"), getFirebaseApp()]);
+  return getAuth(app);
+}
+
+export async function signInWithGoogle(): Promise<AuthUser | null> {
+  const { GoogleAuthProvider, signInWithRedirect } = await import("firebase/auth");
+  const auth = await getAuthInstance();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const result = await signInWithPopup(getAuth(app), provider);
-  return mapUser(result.user);
+  await signInWithRedirect(auth, provider);
+  return null;
+}
+
+export async function completeGoogleRedirect(): Promise<AuthUser | null> {
+  if (!firebaseEnabled) return null;
+  try {
+    const { getRedirectResult } = await import("firebase/auth");
+    const result = await getRedirectResult(await getAuthInstance());
+    return result?.user ? mapUser(result.user) : null;
+  } catch (err) {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem(
+        "checkmoto.authError",
+        err instanceof Error ? err.message : "Google sign-in failed.",
+      );
+    }
+    return null;
+  }
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<AuthUser> {
