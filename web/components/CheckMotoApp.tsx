@@ -21,6 +21,7 @@ import { CONSENT_VERSION, loadConsent, recordConsent, type ConsentState } from "
 import { cacheChecklist, cacheVehicles, readChecklist, readVehicles, saveAudit } from "@/lib/db";
 import { firebaseEnabled, getAccessToken, watchAuth } from "@/lib/firebase";
 import { gradeLocally, marketMedian } from "@/lib/local";
+import { humanKey, humanList, statusWord } from "@/lib/labels";
 import Onboarding from "./Onboarding";
 import PublicFooter from "./PublicFooter";
 import SettingsPage from "./SettingsPage";
@@ -64,13 +65,13 @@ const STATUS_COPY: Record<Persona, Record<Status, { label: string; hint: string 
     pass: { label: "Good", hint: "No issue" },
     minor_wear: { label: "Minor wear", hint: "Fix soon" },
     fail: { label: "Faulty", hint: "Repair now" },
-    unsure: { label: "Unsure", hint: "I can't tell" },
+    unsure: { label: "Not sure", hint: "I can't tell" },
   },
   enthusiast: {
     pass: { label: "Optimal", hint: "Within spec" },
     minor_wear: { label: "Wear", hint: "Monitor" },
     fail: { label: "Faulty", hint: "Replace" },
-    unsure: { label: "Unsure", hint: "Inconclusive" },
+    unsure: { label: "Not sure", hint: "I can't tell" },
   },
 };
 
@@ -654,7 +655,7 @@ export default function CheckMotoApp() {
           verified: offlineVerified,
           unverified: offlineUnverified,
           note: offlineUnverified.length
-            ? `A+ requires media confirmation for: ${offlineUnverified.join(", ")}.`
+            ? `A+ requires media confirmation for: ${humanList(offlineUnverified)}.`
             : null,
         },
       });
@@ -1173,7 +1174,7 @@ export default function CheckMotoApp() {
                           </span>
                           <span style={{ color: row.dealbreakers ? "var(--blocker)" : "var(--ready)", whiteSpace: "nowrap" }}>
                             {row.grade} · {row.composite_score}
-                            {row.dealbreakers ? " · dealbreaker" : ""}
+                            {row.dealbreakers ? " · critical fault" : ""}
                           </span>
                         </li>
                       ))}
@@ -1383,7 +1384,7 @@ export default function CheckMotoApp() {
                     {currentSuggestion && (
                       <div className="item-suggestion">
                         <p className="text-xs">
-                          Media suggests <strong>{currentSuggestion.status.replaceAll("_", " ")}</strong> ·{" "}
+                          Media suggests <strong>{statusWord(currentSuggestion.status)}</strong> ·{" "}
                           {Math.round(currentSuggestion.confidence * 100)}%
                         </p>
                         <p className="muted mt-1 text-xs">{currentSuggestion.rationale}</p>
@@ -1434,7 +1435,7 @@ export default function CheckMotoApp() {
             <div className="flex items-center gap-2">
               {demoMode && (
                 <button type="button" className="btn btn-ghost text-xs" onClick={fillAll}>
-                  Auto-fill pass
+                  Fill demo answers
                 </button>
               )}
               <button
@@ -1456,7 +1457,7 @@ export default function CheckMotoApp() {
             <p className="eyebrow ink">Optional verification</p>
             <h1 className="mt-1 text-2xl font-bold">Back up your answers</h1>
             <p className="muted mt-1 text-sm">
-              One capture can check several answers. Without media, a passed dealbreaker caps the grade at A.
+              One capture can check several answers. Without media, a passed critical check caps the grade at A.
             </p>
           </div>
 
@@ -1517,15 +1518,15 @@ export default function CheckMotoApp() {
                         const source = item ? sources[item.id] : undefined;
                         return (
                           <li key={key} className="flex items-baseline justify-between gap-2 text-xs">
-                            <span className="muted">{item?.prompt ?? key.replaceAll("_", " ")}</span>
+                            <span className="muted">{item?.prompt ?? humanKey(key)}</span>
                             <span
                               style={{
                                 color: source && source !== "self" ? "var(--ready)" : undefined,
                                 whiteSpace: "nowrap",
                               }}
                             >
-                              {status ? status.replaceAll("_", " ") : "not answered"}
-                              {source && source !== "self" ? ` · ${source}-checked` : ""}
+                              {status ? statusWord(status) : "Not answered"}
+                              {source && source !== "self" ? ` · ${source === "audio" ? "audio" : "photo"} check` : ""}
                             </span>
                           </li>
                         );
@@ -1598,7 +1599,7 @@ export default function CheckMotoApp() {
                           </div>
                         )}
 
-                        <div className="flex items-center gap-2">
+                        <div className="action-row">
                           <button
                             className="btn"
                             type="button"
@@ -1620,9 +1621,9 @@ export default function CheckMotoApp() {
                             const item = items.find((row) => row.item_key === suggestion.item_key);
                             return (
                               <li key={suggestion.item_key} className="py-2 text-sm">
-                                <p>{item?.prompt ?? suggestion.item_key.replaceAll("_", " ")}</p>
+                                <p>{item?.prompt ?? humanKey(suggestion.item_key)}</p>
                                 <p className="muted text-xs">
-                                  {suggestion.status.replaceAll("_", " ")} ·{" "}
+                                  {statusWord(suggestion.status)} ·{" "}
                                   {Math.round(suggestion.confidence * 100)}% · {suggestion.rationale}
                                 </p>
                               </li>

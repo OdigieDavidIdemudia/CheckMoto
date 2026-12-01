@@ -19,6 +19,29 @@ PRICE_BASIS_YEAR = 2022
 
 SEVERITY_RANK = {"none": 0, "minor": 1, "moderate": 2, "severe": 3}
 
+# Plain names for buyer-facing text. Internal keys stay in the data.
+# Keep in sync with web/lib/labels.ts (tests/test_labels.py checks this).
+ITEM_LABELS = {
+    "engine_oil": "engine oil",
+    "engine_knock": "engine knock",
+    "transmission_engagement": "gear engagement",
+    "transmission_fluid": "gearbox fluid",
+    "flood_damage": "flood damage",
+    "seat_belts": "seat belts",
+    "dashboard_lights": "dashboard warning lights",
+    "cabin_electronics": "cabin electronics",
+    "exterior_lights": "exterior lights",
+    "steering": "steering",
+    "suspension_bounce": "suspension",
+    "front_end_noise": "front-end noise",
+    "tyres_brakes": "tyres and brakes",
+    "timing_chain": "timing chain",
+    "oil_leaks": "oil leaks",
+    "engine_mounts": "engine mounts",
+    "ac_cooling": "air conditioning",
+    "cv_boots": "CV boots",
+}
+
 # Audio cannot clear engine_knock until the Ofure model has been validated on real
 # phone recordings from actual cars. Flip this only after that field validation,
 # not because the lab test set scores well.
@@ -201,10 +224,11 @@ async def grade(
     elif audio_path and "engine_knock" in unverified:
         note = (
             "Audio is advisory until it is validated on real recordings; "
-            f"A+ is withheld for: {', '.join(unverified)}."
+            f"A+ is withheld for: {', '.join(ITEM_LABELS.get(key, key.replace('_', ' ')) for key in unverified)}."
         )
     else:
-        note = f"A+ is withheld until media confirms: {', '.join(unverified)}."
+        friendly = ", ".join(ITEM_LABELS.get(key, key.replace("_", " ")) for key in unverified)
+        note = f"A+ is withheld until media confirms: {friendly}."
     verification = {
         "verified": sorted(verified & passed_dealbreakers),
         "unverified": unverified,

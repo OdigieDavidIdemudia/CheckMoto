@@ -261,7 +261,7 @@ free check and the condition/price work they do not do.
 | Unsanitised upload filenames | upload handler | **Fixed**: known extension only, generated name |
 | VIN plate covered by processing consent | upload gate | Done |
 | Media receipts and report hashes | `app/main.py` (`app-integrity-v1`) | Done: sealed at write, `GET /api/inspections/{id}/verify` |
-| Receipt shown in verdict UI | `VerdictScreen` | Done: seal, hash, Verify integrity |
+| Receipt shown in verdict UI | `VerdictScreen` | Done: saved date and "Check it's unchanged"; no hash or ID shown to the buyer |
 
 ### Community VIN history — done (opt-in, redacted)
 
@@ -325,6 +325,22 @@ server; until then the app runs in local mode with the dev auth bypass.
 | Audio transcoded to 16 kHz WAV for Gemini | `app/audio_analysis.to_wav_bytes` | Done |
 | Key check CLIs (no generation tokens) | `python -m app.gemini_client --check`, `python -m app.opencode_go --check` | Done |
 | Live Gemini generation | — | **Blocked by 503/timeouts during this pass; fallback carried the test** |
+
+### Plain-language and phone pass — done (2026-12-01)
+
+| Item | Location | Status |
+|---|---|---|
+| Hash and receipt wording removed from the verdict card | `VerdictScreen` | Done, browser + Android checked |
+| No internal keys on buyer screens | `app/service.py` `ITEM_LABELS`, `web/lib/labels.ts` | Done, parity test `tests/test_labels.py` |
+| Plain status words ("Clear", "Minor wear", "Not sure") | `web/lib/labels.ts`, `CheckMotoApp` | Done |
+| Phone stepper shows only the active label | `globals.css` | Done at 360/390px |
+| Action rows wrap; button labels never break | `globals.css`, `CheckMotoApp` | Done |
+| No "₦0" where no price exists | `VerdictScreen`, `VerdictsPage` | Done |
+| Dealbreaker language replaced with "critical fault" | UI copy, `grading_engine.py` | Done; fixtures updated |
+| Design standard v2 (audience, bans, audit) | `design/standard.json`, `design/README.md` | Done |
+| Android flow committed | `tests/android_flow.py` | Passed end to end |
+
+Details and the remaining cosmetic items are in `docs/ui-pass-2026-12-01.md`.
 
 ## Open items
 

@@ -1,246 +1,190 @@
 {
-  "$schema": "personal-design-standard-v1",
+  "$schema": "checkmoto-design-standard-v2",
   "meta": {
-    "name": "Personal Design Standard",
-    "version": "1.0.0",
-    "description": "Master design specification. Pick one 'styleVariant' per project. Everything under 'core' applies no matter which variant is chosen.",
+    "name": "CheckMoto Design Standard",
+    "version": "2.0.0",
+    "audience": "Everyday car buyers in Nigeria, most on an Android phone, often at a car lot with weak signal. Not developers.",
+    "direction": "Calm, plain, trustworthy. Minimalism with one accent. The app should feel like a clear answer, not a dashboard for experts.",
+    "sources": [
+      "AntiSlopUI (Vanszs): banned-pattern filter, pre-delivery audit, 44px targets, one motion canon",
+      "ui-ux-kit (arham777): surface routing, depth over borders, a single design-system doc",
+      "anti-ai-design (huyhoangnhh98): responsive rules (100dvh, grid collapse under 640px, no hover-only actions), utility-screen composition",
+      "clean-and-personal (debgotwired): mobile-first, reduced motion, semantic structure",
+      "awesome-design-resources, awesome-web-design, design-resources-for-developers, 347-design-inspiration-sites: reference lists only; no rule is taken from them directly"
+    ],
     "howToUse": [
-      "1. Copy this file into every new project as /design/standard.json",
-      "2. Choose ONE key from styleVariants (neobrutalism | claymorphism | minimalism)",
-      "3. Merge core.* with styleVariants.<chosen>.* — the variant overrides core where they conflict",
-      "4. Pick light or dark from colorSystem.modes as the default, but both must always be implemented",
-      "5. Pick one pairing from typography.pairings based on project tone"
+      "Read sections 1 and 2 before any UI change.",
+      "Run the audit in section 9 on every screen that changes, at 390px and 1440px.",
+      "A FAIL on a P0 item blocks the change. Record other FAILs and fix them before launch."
     ]
   },
 
-  "core": {
+  "1_audience": {
     "principles": [
-      "Consistency over novelty — reuse tokens, never hand-pick one-off values",
-      "Accessible by default — never ship a contrast ratio below WCAG AA",
-      "Hierarchy through scale and weight, not just color",
-      "Every interactive element has a visible focus, hover, and active state",
-      "Whitespace is a design element, not leftover space",
-      "Dark mode is not an inverted afterthought — it is designed, not auto-generated"
+      "Say the answer first. The grade, the fair offer and the next step come before any detail.",
+      "Plain words only. No internal terms, IDs, hashes, field names or model names on a buyer-facing screen.",
+      "Numbers in naira with commas (₦6,400,000), never raw digits or variable names.",
+      "Every status pairs a word with its colour. Colour is never the only signal.",
+      "Explain absence honestly. 'No records found' is not 'clean'. 'No price benchmark for this model' is not '₦0'.",
+      "Evidence that is used once is not kept. Tell the buyer what happens to their photos and audio, in one sentence."
     ],
-
-    "spacingScale": {
-      "unit": "px",
-      "base": 4,
-      "scale": {
-        "xxs": 4,
-        "xs": 8,
-        "sm": 12,
-        "md": 16,
-        "lg": 24,
-        "xl": 32,
-        "2xl": 48,
-        "3xl": 64,
-        "4xl": 96
-      }
-    },
-
-    "grid": {
-      "columns": 12,
-      "gutter": "24px",
-      "maxContentWidth": "1200px",
-      "breakpoints": {
-        "sm": "480px",
-        "md": "768px",
-        "lg": "1024px",
-        "xl": "1440px"
-      }
-    },
-
-    "elevationPrinciple": "Elevation communicates interactivity/hierarchy, not decoration. Shadow direction and softness change per styleVariant.",
-
-    "motion": {
-      "philosophy": "Motion confirms cause and effect. Nothing animates without a reason.",
-      "durations": {
-        "instant": "80ms",
-        "fast": "150ms",
-        "base": "220ms",
-        "slow": "400ms"
-      },
-      "easing": {
-        "standard": "cubic-bezier(0.4, 0, 0.2, 1)",
-        "enter": "cubic-bezier(0, 0, 0.2, 1)",
-        "exit": "cubic-bezier(0.4, 0, 1, 1)",
-        "playful": "cubic-bezier(0.34, 1.56, 0.64, 1)"
-      }
-    },
-
-    "accessibility": {
-      "minContrastText": "4.5:1",
-      "minContrastLargeText": "3:1",
-      "minTouchTarget": "44px",
-      "focusRing": {
-        "width": "2px",
-        "offset": "2px",
-        "style": "solid"
-      },
-      "neverConveyMeaningByColorAlone": true
-    },
-
-    "namingConvention": {
-      "tokens": "kebab-case, e.g. color-accent-500, radius-lg",
-      "components": "PascalCase, e.g. PrimaryButton, CardClay",
-      "files": "kebab-case"
+    "forbiddenOnBuyerScreens": [
+      "SHA-256, hashes, fingerprints, receipts, IDs, UUIDs",
+      "Internal keys such as engine_knock, dashboard_lights, item:12",
+      "Model or engine names such as 'Ofure', 'v0 heuristic', 'deepseek', 'Gemini'",
+      "Raw numbers without currency, and '₦0' used to mean 'no price'",
+      "Jargon: 'dealbreaker' is replaced with 'critical fault', 'composite' is replaced with 'overall score'"
+    ],
+    "wordingExamples": {
+      "verifiedVerdict": "Unchanged since it was saved.",
+      "tamperedVerdict": "This verdict no longer matches what was saved. Do not rely on it. Run the inspection again.",
+      "mediaDeleted": "Your photos and audio were deleted when the verdict was saved.",
+      "noPriceBenchmark": "No price benchmark for this model yet.",
+      "noHistory": "No records found. This is not a clean bill of health."
     }
   },
 
-  "colorSystem": {
-    "structure": "neutral scale + single accent color, always shipped in both light and dark",
-    "neutralScale": {
-      "description": "10-step neutral ramp, 50 lightest to 900 darkest",
-      "50": "#FAFAFA",
-      "100": "#F1F1F1",
-      "200": "#E4E4E4",
-      "300": "#D1D1D1",
-      "400": "#A8A8A8",
-      "500": "#7A7A7A",
-      "600": "#565656",
-      "700": "#3A3A3A",
-      "800": "#242424",
-      "900": "#141414"
-    },
-    "accent": {
-      "description": "Single accent color per project — swap the hex, keep the ramp math (base ±tint/shade)",
-      "placeholderBase": "#4F46E5",
-      "usage": "Reserve accent for primary actions, key highlights, and focus states only. Never use accent for large background fills."
-    },
-    "modes": {
-      "light": {
-        "background": "neutral-50",
-        "surface": "neutral-100",
-        "surfaceRaised": "#FFFFFF",
-        "border": "neutral-300",
-        "textPrimary": "neutral-900",
-        "textSecondary": "neutral-600",
-        "accent": "accent.placeholderBase"
-      },
-      "dark": {
-        "background": "neutral-900",
-        "surface": "neutral-800",
-        "surfaceRaised": "neutral-700",
-        "border": "neutral-700",
-        "textPrimary": "neutral-50",
-        "textSecondary": "neutral-400",
-        "accent": "accent.placeholderBase (lighten 10% for AA contrast on dark)"
-      }
-    }
+  "2_bans": {
+    "description": "Hard filter. Any match on a buyer screen is a FAIL. Taken from the anti-slop repos and adapted to this product.",
+    "visual": [
+      "No gradient blobs, mesh or aurora backgrounds, or glass-on-gradient cards",
+      "No tech-blue (#0070f3, #2563eb) as the primary colour; the primary is Midnight Navy and Signal Emerald",
+      "No stock photography, placeholder images or illustration packs; the sample verdict is drawn in the UI",
+      "No emoji used as icons, logos or status marks",
+      "No mixing icon families: one stroke-icon set only (24px grid, 1.8 stroke)",
+      "No nested cards and no overlapping absolutely-positioned cards on utility screens",
+      "No decorative shadows with blur above 20px; no hard offset shadows",
+      "No text below 4.5:1 contrast on its background, including the muted grey"
+    ],
+    "copy": [
+      "No lorem ipsum, no 'Supercharge your inspection', no 'Welcome to CheckMoto' hero",
+      "No invented statistics, testimonials, 'trusted by' strips or counts of users",
+      "No exit-intent popups, countdowns or pressure copy"
+    ],
+    "code": [
+      "No transition: all. List the properties that change.",
+      "No h-screen. Use min-h-[100dvh] (iOS and Android browser bars).",
+      "No percentage flex math for page layout. Use grid; flex is for alignment inside a grid cell.",
+      "No hover-only interaction. Every action is reachable by tap.",
+      "No click targets under 44×44px on phones"
+    ]
   },
 
-  "typography": {
-    "philosophy": "Elegant by default; pick the pairing that matches project seriousness.",
-    "scale": {
-      "ratio": 1.25,
-      "base": "16px",
-      "steps": {
-        "xs": "12.8px",
-        "sm": "14.4px",
-        "base": "16px",
-        "lg": "20px",
-        "xl": "25px",
-        "2xl": "31px",
-        "3xl": "39px",
-        "4xl": "49px"
-      }
+  "3_responsive": {
+    "breakpoints": {
+      "phone": "under 640px (design and test first)",
+      "tablet": "640px to 1023px",
+      "desktop": "1024px and up (sidebar appears, bottom tabs hide)"
     },
-    "lineHeight": {
-      "tight": 1.2,
-      "body": 1.5,
-      "relaxed": 1.7
-    },
-    "pairings": {
-      "editorialElegant": {
-        "heading": "Playfair Display",
-        "body": "Inter",
-        "useWhen": "warm, editorial, high-craft feel"
-      },
-      "modernElegant": {
-        "heading": "Fraunces",
-        "body": "Söhne / Inter",
-        "useWhen": "premium product, refined minimalism"
-      },
-      "cleanNeutral": {
-        "heading": "Inter",
-        "body": "Inter",
-        "useWhen": "utility-first, dashboards, tools"
-      },
-      "technicalMono": {
-        "heading": "Space Grotesk",
-        "body": "JetBrains Mono / Inter",
-        "useWhen": "brutalist or dev-tool projects"
-      }
-    }
+    "testWidths": [360, 390, 412, 768, 1024, 1440],
+    "rules": [
+      "Phone first. Every screen is designed at 390px before desktop.",
+      "No horizontal scrolling at any test width. The page must not be wider than the viewport.",
+      "Multi-column grids collapse to one column under 640px.",
+      "Fluid type with clamp(); no jumps at breakpoints.",
+      "Step indicators show the label of the current step only on phones. Other steps show a number or a tick.",
+      "Button rows wrap. A button never breaks its label over several lines; it moves to the next row instead.",
+      "Bottom tab bar sits above the content with safe-area padding; the last item on a scroll is never hidden under it.",
+      "Long copy stays under about 70 characters per line on phones."
+    ],
+    "knownIssuesFixed": [
+      "Stepper label 'Evidence' truncated to 'Eviden…' on phones: fixed by showing only the active label.",
+      "'Check for me' squeezed onto three lines beside a wider button: fixed by an action row that wraps."
+    ]
   },
 
-  "styleVariants": {
-    "neobrutalism": {
-      "description": "Raw, high-contrast, unapologetically visible structure",
-      "border": {
-        "width": "2px–3px",
-        "color": "textPrimary (always solid, never soft grey)",
-        "radius": "4px–8px only, mostly sharp"
-      },
-      "shadow": {
-        "style": "hard offset shadow, no blur",
-        "example": "4px 4px 0px var(--text-primary)",
-        "onHover": "shadow shifts to 2px 2px 0px + element translates 2px,2px"
-      },
-      "color": "high contrast neutrals + one loud accent, large flat fills allowed",
-      "typographyWeight": "bold/black headings, medium body",
-      "components": "visible thick borders, blocky buttons, sticker-like tags"
+  "4_brand": {
+    "palette": {
+      "midnightNavy": "#0B192C",
+      "signalEmerald": "#10B981",
+      "emeraldText": "#047857 on light, #34D399 on dark",
+      "white": "#FFFFFF",
+      "neutrals": ["#F5F7FA", "#EEF2F6", "#CBD5E1", "#4B5563", "#A7B4C4"],
+      "semantic": {
+        "ready": "#047857 (grades A and above)",
+        "warning": "#B45309 (minor wear, price over the fair offer)",
+        "blocker": "#B91C1C (critical fault, walk away)"
+      }
     },
-
-    "claymorphism": {
-      "description": "Soft, tactile, inflated 3D feel",
-      "border": {
-        "width": "0px, borders implied by shadow/light not lines",
-        "radius": "24px–40px, always heavily rounded"
-      },
-      "shadow": {
-        "style": "dual shadow: soft light highlight (top-left) + soft dark shadow (bottom-right)",
-        "example": "-6px -6px 12px rgba(255,255,255,0.7), 6px 6px 16px rgba(0,0,0,0.15)",
-        "onHover": "shadow depth increases slightly, no hard edges"
-      },
-      "color": "pastel/muted fills, low-contrast gradients within same hue",
-      "typographyWeight": "medium/semibold headings, regular body, rounded font preferred",
-      "components": "pill buttons, puffy cards, no sharp corners anywhere"
+    "accentUse": "Primary button, focus ring, brand mark, links, and the one key number on a verdict. Never a large background fill except the primary button.",
+    "typography": {
+      "heading": "Space Grotesk, then system sans",
+      "body": "Inter, then system sans",
+      "numbers": "JetBrains Mono, then system mono, for naira amounts and grades",
+      "offlinePolicy": "Fonts are installed or cached by the service worker. The app must render with no network.",
+      "scale": "clamp()-based, body 16px minimum on phones, never below 12px for any visible text"
     },
-
-    "minimalism": {
-      "description": "Maximum restraint, content-first, structure via whitespace",
-      "border": {
-        "width": "1px or none",
-        "color": "neutral-200/700 hairline only",
-        "radius": "0px–6px, subtle only"
-      },
-      "shadow": {
-        "style": "near-none; use 1 soft ambient shadow max for elevation",
-        "example": "0px 1px 3px rgba(0,0,0,0.08)"
-      },
-      "color": "near-monochrome, accent used extremely sparingly (single CTA)",
-      "typographyWeight": "light/regular headings, generous line-height, type IS the hierarchy",
-      "components": "no visible containers where possible, dividers over boxes, generous whitespace over borders"
-    }
+    "logo": "web/public/logo-mark.svg for the header and PWA icon. The wordmark is 'Check' in ink and 'Moto' in emerald."
   },
 
-  "componentDefaults": {
+  "5_components": {
     "button": {
-      "paddingX": "spacing.lg",
-      "paddingY": "spacing.sm",
+      "minHeight": "44px",
       "states": ["default", "hover", "active", "focus-visible", "disabled"],
-      "disabledOpacity": 0.5
+      "primary": "one per screen",
+      "labels": "Start with a verb: 'Check VIN', 'Start inspection', 'Get the verdict'"
     },
     "card": {
-      "padding": "spacing.lg",
-      "gap": "spacing.md"
+      "radius": "8px",
+      "border": "1px solid --border",
+      "padding": "16px on phones, 24px on desktop",
+      "nesting": "Never a card inside a card"
     },
     "input": {
-      "height": "44px",
-      "paddingX": "spacing.md",
-      "errorColor": "must not rely on red alone — pair with icon/text"
+      "minHeight": "44px",
+      "label": "Visible label above the field; placeholder is an example, not the label"
+    },
+    "chip": {
+      "use": "Short facts only (for example 'Free VIN check'). Chips are not buttons."
+    },
+    "gradeBadge": {
+      "shows": "Grade letter and score, always with the verdict sentence beside it"
+    },
+    "receipt": {
+      "shows": "Saved date and one check action. Never a fingerprint, hash or internal identifier."
     }
+  },
+
+  "6_consent_and_evidence": {
+    "rules": [
+      "Audio and photos are optional, separate choices, off by default.",
+      "Each choice states what is used, that it is used for this inspection only, and that it is deleted when the verdict is saved.",
+      "The browser microphone or camera prompt appears only after the buyer accepts in the app.",
+      "A buyer who declines still gets a full grade from the checklist."
+    ]
+  },
+
+  "7_motion": {
+    "philosophy": "Motion confirms a tap or a state change. Nothing loops or decorates.",
+    "durations": { "fast": "150ms", "base": "220ms" },
+    "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+    "reducedMotion": "Respect prefers-reduced-motion: no transitions beyond opacity."
+  },
+
+  "8_accessibility": {
+    "contrast": { "text": "4.5:1", "largeText": "3:1", "uiBorders": "3:1 for focus and input borders" },
+    "focus": "2px solid --accent with 2px offset on every interactive element",
+    "touchTargets": "44px minimum",
+    "language": "English with Nigerian spelling. Short sentences. Reading level suitable for a first-time buyer.",
+    "screenReaders": "Every image has alt text that says what it shows; decorative icons are aria-hidden."
+  },
+
+  "9_audit": {
+    "description": "Run on each changed screen. Report PASS, FAIL, N-A or UNVERIFIED with evidence. Never mark an unmeasured item PASS.",
+    "items": [
+      { "id": "A1", "priority": "P0", "check": "No section 2 ban present on the screen" },
+      { "id": "A2", "priority": "P0", "check": "No hash, ID, internal key, model name or raw digits visible to the buyer" },
+      { "id": "A3", "priority": "P0", "check": "No horizontal scroll at 360px and 390px" },
+      { "id": "A4", "priority": "P0", "check": "Every interactive element is at least 44×44px on phones" },
+      { "id": "A5", "priority": "P0", "check": "Every status has a word next to its colour" },
+      { "id": "A6", "priority": "P1", "check": "Buttons never break their label across lines" },
+      { "id": "A7", "priority": "P1", "check": "Step labels show only the current step on phones" },
+      { "id": "A8", "priority": "P1", "check": "Contrast meets 4.5:1 for text, measured in both themes" },
+      { "id": "A9", "priority": "P1", "check": "Focus ring is visible on keyboard focus" },
+      { "id": "A10", "priority": "P2", "check": "Motion is 150–220ms and disabled under reduced motion" },
+      { "id": "A11", "priority": "P2", "check": "Desktop at 1440px uses the sidebar; bottom tabs are hidden" },
+      { "id": "A12", "priority": "P2", "check": "Console has no errors on load (a missing favicon counts)" }
+    ],
+    "blocking": "Any P0 FAIL or UNVERIFIED blocks the change."
   }
 }

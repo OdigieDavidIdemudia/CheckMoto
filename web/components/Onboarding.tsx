@@ -115,7 +115,7 @@ export default function Onboarding({ me, onComplete }: { me: Me; onComplete: (me
             <span>
               <span className="block text-sm font-semibold">Help improve accuracy for other buyers</span>
               <span className="muted mt-1 block text-xs leading-relaxed">
-                Shares a redacted grade for a VIN (grade, score, year, date and dealbreaker flag) so other
+                Shares a redacted grade for a VIN (grade, score, year, date and critical fault flag) so other
                 buyers can see prior CheckMoto checks. No photos, audio or account details. Optional. You can
                 withdraw this in Settings and your past checks are removed from it.
               </span>

@@ -36,7 +36,7 @@ GRADE_SCALE: list[tuple[float, str, str]] = [
     (0, "F", "Bad / Walk Away"),
 ]
 
-DEALBREAKER_HEADLINE = "Critical Dealbreaker Detected"
+DEALBREAKER_HEADLINE = "Critical fault - walk away"
 
 PRICE_BRACKETS: list[tuple[float, float, str]] = [
     (-8.0, 6.0, "Great Deal / Below Adjusted Value"),
@@ -119,7 +119,7 @@ def evaluate_vehicle_audit(
 
     dealbreakers = [item.question for item in items if item.is_dealbreaker and item.status == "fail"]
     if ai_critical_fault:
-        dealbreakers.append(f"AI Audio/Visual Alert: {ai_critical_fault}")
+        dealbreakers.append(f"Seen in your photos or audio: {ai_critical_fault}")
 
     if skip_price:
         adjusted_value = 0

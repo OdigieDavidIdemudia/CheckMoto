@@ -24,7 +24,7 @@ export const MIN_ADJUSTED_VALUE_NGN = 500_000;
 export const OFFER_ROUNDING_NGN = 50_000;
 export const OFFER_FACTOR = 0.97;
 export const DEALBREAKER_COMPOSITE_CAP = 35.0;
-export const DEALBREAKER_HEADLINE = "Critical Dealbreaker Detected";
+export const DEALBREAKER_HEADLINE = "Critical fault - walk away";
 
 export const GRADE_SCALE: ReadonlyArray<readonly [number, string, string]> = [
   [95, "A+", "Superb Condition & Great Deal"],
@@ -134,7 +134,7 @@ export function evaluateVehicleAudit(input: EvaluationInput): CorrelationReport 
     .filter((item) => item.is_dealbreaker && item.status === "fail")
     .map((item) => item.question);
   if (ai_critical_fault) {
-    dealbreakers.push(`AI Audio/Visual Alert: ${ai_critical_fault}`);
+    dealbreakers.push(`Seen in your photos or audio: ${ai_critical_fault}`);
   }
 
   const adjustedValue = skip_price

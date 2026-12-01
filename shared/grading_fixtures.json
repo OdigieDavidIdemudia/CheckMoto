@@ -92,7 +92,7 @@
       },
       "expected": {
         "grade": "F",
-        "headline": "Critical Dealbreaker Detected",
+        "headline": "Critical fault - walk away",
         "composite_score": 35.0,
         "mechanical_score": 75.0,
         "price_modifier": 2.0,
@@ -115,14 +115,14 @@
       },
       "expected": {
         "grade": "F",
-        "headline": "Critical Dealbreaker Detected",
+        "headline": "Critical fault - walk away",
         "composite_score": 35.0,
         "mechanical_score": 100.0,
         "price_modifier": 2.0,
         "total_repair_cost_ngn": 0,
         "fair_offer_price_ngn": 9700000,
         "price_variance_pct": 0.0,
-        "dealbreakers_triggered": ["AI Audio/Visual Alert: Milky oil on dipstick"]
+        "dealbreakers_triggered": ["Seen in your photos or audio: Milky oil on dipstick"]
       }
     },
     {

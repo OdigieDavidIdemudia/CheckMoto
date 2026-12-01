@@ -288,6 +288,33 @@ h3 {
   color: var(--ink);
 }
 
+@media (max-width: 639px) {
+  .stepper-item:not([data-state="active"]) .stepper-label {
+    display: none;
+  }
+
+  .stepper-label {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .action-row > .btn,
+  .action-row > button {
+    white-space: nowrap;
+  }
+
+  .action-row > .muted {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---- Hero -------------------------------------------------------------- */
 
 .hero {

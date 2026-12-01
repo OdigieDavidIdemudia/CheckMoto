@@ -11,6 +11,7 @@ import {
   type VinCheck,
 } from "@/lib/api";
 import { gradeColor } from "@/lib/local";
+import { humanList } from "@/lib/labels";
 
 export interface VerdictView {
   report: Report;
@@ -90,7 +91,7 @@ export default function VerdictScreen({
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Stat label="Repair estimate" value={naira.format(result.report.total_repair_cost_ngn)} />
+          <Stat label="Repair estimate" value={priceUnavailable ? "—" : naira.format(result.report.total_repair_cost_ngn)} />
           <Stat
             label="Fair offer"
             value={priceUnavailable ? "—" : naira.format(result.report.fair_offer_price_ngn)}
@@ -121,9 +122,9 @@ export default function VerdictScreen({
         <div className="receipt">
           <div className="receipt-head">
             <div>
-              <p className="eyebrow ink">Evidence receipt</p>
+              <p className="eyebrow ink">Saved verdict</p>
               <p className="muted mt-1 text-xs">
-                Report sealed{" "}
+                Saved{" "}
                 {new Date(seal.sealed_at).toLocaleString("en-NG", {
                   day: "numeric",
                   month: "short",
@@ -131,36 +132,28 @@ export default function VerdictScreen({
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-                .
               </p>
             </div>
             <button className="btn whitespace-nowrap text-xs" type="button" onClick={verify} disabled={checking || !result.inspectionId}>
-              {checking ? "Checking…" : "Verify integrity"}
+              {checking ? "Checking…" : "Check it's unchanged"}
             </button>
           </div>
-          <p className="receipt-hash" title={seal.report_sha256}>
-            SHA-256 {seal.report_sha256.slice(0, 12)}…{seal.report_sha256.slice(-8)}
-          </p>
 
-          {check?.available && (
-            <p className={check.ok ? "receipt-status ok" : "receipt-status bad"}>
-              {check.ok
-                ? check.media_retained === false
-                  ? "Verified. The report matches its sealed hash. The media was deleted as soon as the verdict was saved, so only its fingerprints remain."
-                  : (check.media?.length ?? 0) === 0
-                    ? "Verified. The report still matches its sealed hash. No media was attached to this check."
-                    : `Verified. The report and ${check.media?.length} media file${
-                        (check.media?.length ?? 0) === 1 ? "" : "s"
-                      } still match the sealed hashes.`
-                : `Integrity check failed. ${
-                    check.media?.find((item) => item.ok === false)
-                      ? `The ${check.media.find((item) => item.ok === false)?.kind} file does not match its receipt.`
-                      : "The report contents do not match the sealed hash."
-                  }`}
+          {check?.available && check.ok && (
+            <p className="receipt-status ok">
+              Unchanged since it was saved.
+              {check.media_retained === false
+                ? " Your photos and audio were deleted when the verdict was saved."
+                : ""}
+            </p>
+          )}
+          {check?.available && !check.ok && (
+            <p className="receipt-status bad">
+              This verdict no longer matches what was saved. Do not rely on it. Run the inspection again.
             </p>
           )}
           {check && !check.available && (
-            <p className="receipt-status bad">{check.note ?? "No integrity receipt for this inspection."}</p>
+            <p className="receipt-status bad">This older verdict has no saved check.</p>
           )}
           {checkError && <p className="receipt-status bad">{checkError}</p>}
         </div>
@@ -171,11 +164,9 @@ export default function VerdictScreen({
         result.report.dealbreakers_triggered.length === 0 && (
         <div className="notice" style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
           {result.verification.note ??
-            `Self-reported dealbreaker${
-              result.verification.unverified.length > 1 ? "s" : ""
-            }: ${result.verification.unverified.join(", ").replaceAll("_", " ")}. A+ is withheld until media confirms ${
-              result.verification.unverified.length > 1 ? "them" : "it"
-            }.`}
+            `${humanList(result.verification.unverified)} ${
+              result.verification.unverified.length > 1 ? "were" : "was"
+            } answered by the seller and not yet confirmed by a photo or audio, so the top grade stays on hold.`}
         </div>
       )}
 
