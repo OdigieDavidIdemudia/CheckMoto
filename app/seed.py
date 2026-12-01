@@ -119,6 +119,34 @@ async def seed_database() -> tuple[int, int]:
     return inserted_vehicles, inserted_items
 
 
+async def sync_checklist_copy() -> int:
+    """Update existing templates to the current reviewed wording.
+
+    Seed data only inserts when the table is empty, so a copy fix would otherwise never
+    reach an existing database. Safe and cheap to run on every boot.
+    """
+    rows = {row["item_key"]: row for row in seed_data.checklist_rows()}
+    updated = 0
+    async with Session() as session:
+        templates = (
+            await session.scalars(
+                select(ChecklistTemplate).where(ChecklistTemplate.item_key.is_not(None))
+            )
+        ).all()
+        for template in templates:
+            row = rows.get(template.item_key or "")
+            if row is None:
+                continue
+            current = (template.beginner_prompt, template.everyday_prompt, template.enthusiast_prompt)
+            wanted = (row["beginner_prompt"], row["everyday_prompt"], row["enthusiast_prompt"])
+            if current == wanted:
+                continue
+            template.beginner_prompt, template.everyday_prompt, template.enthusiast_prompt = wanted
+            updated += 1
+        await session.commit()
+    return updated
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="CheckMoto seed tool")

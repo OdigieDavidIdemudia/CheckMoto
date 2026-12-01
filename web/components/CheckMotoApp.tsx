@@ -58,9 +58,9 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 const STATUS_COPY: Record<Persona, Record<Status, { label: string; hint: string }>> = {
   beginner: {
-    pass: { label: "Yes", hint: "Looks fine" },
-    minor_wear: { label: "A little", hint: "Small issue" },
-    fail: { label: "No", hint: "Problem found" },
+    pass: { label: "Looks fine", hint: "No issue" },
+    minor_wear: { label: "Small issue", hint: "Fix soon" },
+    fail: { label: "Problem found", hint: "Repair now" },
     unsure: { label: "Not sure", hint: "I can't tell" },
   },
   everyday_driver: {

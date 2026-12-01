@@ -151,6 +151,13 @@ def main() -> None:
         enthusiast = client.get(f"/api/vehicles/{camry['id']}/checklist?persona=enthusiast").json()
         assert enthusiast["items"][0]["prompt"] != checklist["items"][0]["prompt"]
 
+        beginner = client.get(f"/api/vehicles/{camry['id']}/checklist?persona=beginner").json()
+        timing = next(item for item in beginner["items"] if item["item_key"] == "timing_chain")
+        assert timing["prompt"].startswith("At cold start"), timing
+        assert "without a rattling chain noise" in timing["prompt"], timing
+        knock = next(item for item in beginner["items"] if item["item_key"] == "engine_knock")
+        assert knock["prompt"].startswith("When the engine idles, does it sound steady"), knock
+
         short = client.get("/api/vin/SHORT")
         assert short.status_code == 200 and short.json()["valid"] is False, short.text
 

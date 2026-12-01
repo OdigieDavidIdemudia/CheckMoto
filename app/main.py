@@ -88,6 +88,9 @@ async def lifespan(app: FastAPI):
             vehicles, items = await seed.seed_database()
             print(f"Seeded {vehicles} vehicles and {items} checklist templates.")
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    updated = await seed.sync_checklist_copy()
+    if updated:
+        print(f"Updated wording for {updated} checklist templates.")
     yield
 
 
