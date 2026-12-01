@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   themeColor: "#0B192C",
 };
 
@@ -20,6 +19,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://checkmoto-api.onrender.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://checkmoto-api.onrender.com" />
         <script
           dangerouslySetInnerHTML={{
             __html:

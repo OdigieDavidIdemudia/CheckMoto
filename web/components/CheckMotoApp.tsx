@@ -193,15 +193,43 @@ export default function CheckMotoApp() {
     setTokenProvider(getAccessToken);
     let unsubscribe: () => void = () => undefined;
     let cancelled = false;
-    watchAuth((user) => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let idleId: number | null = null;
+
+    const start = () => {
       if (cancelled) return;
-      setAuthUser(user ? { uid: user.uid, email: user.email } : null);
-      setAuthReady(true);
-    }).then((fn) => {
-      unsubscribe = fn;
-    });
+      watchAuth((user) => {
+        if (cancelled) return;
+        if (user) localStorage.setItem("checkmoto.authHint", "1");
+        else localStorage.removeItem("checkmoto.authHint");
+        setAuthUser(user ? { uid: user.uid, email: user.email } : null);
+        setAuthReady(true);
+      }).then((fn) => {
+        unsubscribe = fn;
+      });
+    };
+
+    const hasHint =
+      localStorage.getItem("checkmoto.authHint") === "1" ||
+      new URLSearchParams(window.location.search).get("app") === "1";
+    const idle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (hasHint) {
+      start();
+    } else if (idle.requestIdleCallback) {
+      // Returning users have a hint, so only new visitors defer the Firebase iframe.
+      idleId = idle.requestIdleCallback(start, { timeout: 3000 });
+    } else {
+      timer = setTimeout(start, 1500);
+    }
+
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
+      if (idleId !== null) idle.cancelIdleCallback?.(idleId);
       unsubscribe();
     };
   }, []);

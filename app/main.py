@@ -12,7 +12,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select, text
@@ -459,9 +459,11 @@ def _require_vin(vin: str | None, reason: str | None, photo_url: str | None) -> 
 
 @app.get("/api/vehicles", response_model=list[VehicleOut])
 async def list_vehicles(
+    response: Response,
     q: str | None = Query(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> list[VehicleOut]:
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=86400"
     rows = list(
         (
             await session.scalars(
@@ -508,6 +510,7 @@ def _preview_allow(key: str) -> bool:
 async def preview_vin(
     vin: str,
     request: Request,
+    response: Response,
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     """Public VIN preview for the marketing page.
@@ -522,6 +525,7 @@ async def preview_vin(
         client = forwarded.split(",", 1)[0].strip() or client
     if not _preview_allow(client):
         raise HTTPException(status_code=429, detail="Too many previews. Try again in a little while.")
+    response.headers["Cache-Control"] = "no-store"
 
     try:
         result = await vin_service.lookup(session, vin)
@@ -563,16 +567,20 @@ async def preview_vin(
         else:
             adhoc = bool((vehicle.optimal_specs or {}).get("adhoc"))
 
-    history = None
-    if vehicle is not None:
+    async def _history() -> dict | None:
+        if vehicle is None:
+            return None
         try:
-            history = await history_service.lookup(session, vehicle)
+            return await history_service.lookup(session, vehicle)
         except Exception:  # noqa: BLE001 - a slow history source must not break the preview
-            history = None
+            return None
 
-    safety = None
-    if vehicle is not None and make and model and year:
-        safety = await safety_service.lookup(make, model, int(year))
+    async def _safety() -> dict | None:
+        if vehicle is None or not (make and model and year):
+            return None
+        return await safety_service.lookup(make, model, int(year))
+
+    history, safety = await asyncio.gather(_history(), _safety())
 
     prices = None
     if vehicle is not None and not adhoc and vehicle.ngn_price_local_median:
