@@ -47,6 +47,11 @@ workflow has been started once.
 GitHub's scheduler is best-effort: runs can be delayed, and schedules are disabled after 60
 days without repository activity. A dedicated uptime monitor is still the reliable option.
 
+Manual dispatch was verified on 1 Dec 2026: two runs completed with `success`. The
+five-minute schedule had not produced a `schedule` event yet at the time of writing, so
+check the Actions tab after 15–30 minutes. If there are still zero scheduled runs, use an
+uptime monitor as the primary and keep this workflow as a backup.
+
 ## Verify
 
 1. Leave the API idle for 20 minutes.
