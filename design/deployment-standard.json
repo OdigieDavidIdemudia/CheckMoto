@@ -68,6 +68,7 @@
       "Set frame-ancestors, X-Content-Type-Options, Referrer-Policy and Permissions-Policy.",
       "Camera and microphone are allowed only for self, and only if the product needs them.",
       "A canonical URL exists only after the domain resolves; never ship a canonical that 404s.",
+      "Service worker: version the cache, use network-first for navigations, and delete old caches on activate. A cache-first shell hides deploys and serves last week's app.",
       "Serve a favicon and a web manifest; a missing favicon is a console error."
     ]
   },

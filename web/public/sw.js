@@ -1,9 +1,13 @@
-const CACHE = "checkmoto-v1";
+const CACHE = "checkmoto-v2";
 const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()),
+    caches
+      .open(CACHE)
+      // Bypass the HTTP cache so a new service worker never seeds itself with stale HTML.
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -22,6 +26,21 @@ self.addEventListener("fetch", (event) => {
 
   // Never cache the API or non-GET requests.
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api")) {
+    return;
+  }
+
+  // Pages are network-first so a deploy is visible on the next navigation. Offline falls
+  // back to the cached shell.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put("/", copy));
+          return response;
+        })
+        .catch(() => caches.match("/")),
+    );
     return;
   }
 
