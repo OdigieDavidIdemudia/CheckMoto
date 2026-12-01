@@ -1,20 +1,28 @@
 name: Keep CheckMoto API warm
 
-# Render Free sleeps after ~15 minutes. This is a best-effort fallback; a dedicated
-# uptime monitor is more reliable because GitHub cron can be delayed. See docs/keep-warm.md.
+# Render Free sleeps after ~15 minutes. GitHub cron is best-effort and can be delayed,
+# so this runs every 5 minutes to leave margin. See docs/keep-warm.md.
+# A dedicated uptime monitor is still more reliable than GitHub's scheduler.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Ping health endpoint
+      - name: Poke /health until it answers
         run: |
-          curl -fsS --max-time 90 https://checkmoto-api.onrender.com/health
+          curl -fsS --max-time 120 --retry 3 --retry-delay 15 --retry-all-errors \
+            -H "User-Agent: CheckMoto-KeepWarm/1.0" \
+            https://checkmoto-api.onrender.com/health
