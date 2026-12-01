@@ -104,12 +104,13 @@ are attributed to it. If it reappears, re-read it before adding anything.
 | Six-axis craft score, 1-5 each | "How it judges quality" | `standard.json` 9_review_and_audit.craftReview |
 | A+ means every axis ≥4 and total ≥26 | "How it judges quality" | same |
 | ~100 tells, 64 checked mechanically | "What it refuses" | `standard.json` 2_bans, source name only |
+| Industry/category tone classification | "ten-industry test" | `standard.json` 1_audience_and_register.projectTheme, audit A19 |
 
 ### taste-skill (TS)
 
 | Rule | Source rule | Lives in |
 |---|---|---|
-| Classify the business before choosing a direction | "How 2.5 works" | `0_discovery` brief and audience |
+| Classify the business before choosing a direction | "How 2.5 works" | `0_discovery` brief, audience and theme |
 | Plan screens before markup | same | `0_discovery`, marketing process |
 | Show real product UI or real photographs, not filler | same | `2_bans`, `6_content_and_trust` |
 | Run the checker before handover | same | `9_review_and_audit` |

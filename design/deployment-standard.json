@@ -1,0 +1,203 @@
+{
+  "$schema": "design-deployment-standard-v1",
+  "meta": {
+    "name": "Portable Cloud Deployment Standard",
+    "version": "1.0.0",
+    "decided": "2026-12-01",
+    "purpose": "Rules for taking a project from local to production on a managed cloud: environments, secrets, hosting, API, database, headers, observability, release and rollback. Provider-agnostic, with a Firebase Hosting + Render + Neon reference.",
+    "inherits": "design/standard.json",
+    "referenceStack": {
+      "web": "Firebase Hosting, static export or SSR",
+      "api": "Render web service, Docker",
+      "database": "Neon PostgreSQL",
+      "auth": "Firebase Authentication",
+      "files": "private app storage or a mounted disk; never a public static mount"
+    },
+    "projectValues": "Hosts, project ids, regions and env var names live in projects/<name>.json > deployment.",
+    "provenanceFile": "design/SOURCES.md"
+  },
+
+  "1_environments": {
+    "required": ["local", "production"],
+    "recommended": ["preview per pull request", "staging"],
+    "rules": [
+      "Each environment has its own database and its own credentials. Never point staging at production data.",
+      "Production secrets are not present on developer machines.",
+      "A preview deploy may use a seeded throwaway database, never production.",
+      "The environment name is visible in logs and in a health response.",
+      "Feature flags, not branches, decide what users see in production."
+    ]
+  },
+
+  "2_secrets_and_config": {
+    "rules": [
+      "All configuration is environment variables. No secrets in the repository, the client bundle or an image layer.",
+      "Commit a .env.example with every key and no values.",
+      "The API reads secrets at runtime, not build time.",
+      "Rotate any secret that appears in chat, a screenshot, a log or a support ticket.",
+      "Least privilege: a service account gets only the roles it needs.",
+      "Client-exposed keys are public by definition. A secret key never reaches the browser.",
+      "Log the key name, never the value."
+    ],
+    "requiredKeys": [
+      "database URL with TLS",
+      "auth project id and service account",
+      "allowed web origins (exact, comma-separated)",
+      "third-party API keys",
+      "database size cap or budget guard"
+    ]
+  },
+
+  "3_build": {
+    "rules": [
+      "Pin the runtime version; build from a lockfile.",
+      "Build once, deploy the same artifact to every environment.",
+      "The container starts with one command and binds to the injected port.",
+      "Static builds do not embed environment-specific secrets.",
+      "The build fails on a type error, a failing test or a missing env var, not at runtime.",
+      "Keep the image small; do not ship test data, local databases or uploads."
+    ]
+  },
+
+  "4_web_hosting": {
+    "rules": [
+      "HTTPS only, HSTS on the apex after the domain is stable.",
+      "HTML is no-cache; fingerprinted assets are immutable for a year.",
+      "SPA rewrites only for real client routes; unknown paths return a real 404 where possible.",
+      "Set a Content-Security-Policy that names the API and auth origins exactly; no wildcard connect-src.",
+      "Set frame-ancestors, X-Content-Type-Options, Referrer-Policy and Permissions-Policy.",
+      "Camera and microphone are allowed only for self, and only if the product needs them.",
+      "A canonical URL exists only after the domain resolves; never ship a canonical that 404s.",
+      "Serve a favicon and a web manifest; a missing favicon is a console error."
+    ]
+  },
+
+  "5_api": {
+    "rules": [
+      "Health endpoint returns 200 without touching a paid dependency.",
+      "Bind to the platform-injected port; do not hardcode 8000 in production.",
+      "Timeouts on every outbound call; retries only for idempotent requests.",
+      "CORS lists exact origins, never * with credentials.",
+      "Auth is verified server-side on every protected route.",
+      "Uploads are validated by type and size, stored outside the web root, and served only by an authorised endpoint.",
+      "Rate-limit expensive endpoints (model calls, lookups, previews) per user or client.",
+      "Startup must not run a long migration or seed on every boot; make it idempotent."
+    ]
+  },
+
+  "6_database": {
+    "rules": [
+      "Managed Postgres with TLS; pooled connections in serverless or container hosts.",
+      "Schema changes use migrations, not implicit create-all, once real data exists.",
+      "Back up before a destructive migration; know the restore window.",
+      "Set a storage cap and an alert well before the plan limit.",
+      "Indexes for every lookup used on a hot path; verify with a query plan.",
+      "Deleting a user or record deletes the related rows and media the policy promises.",
+      "No production data in local or preview databases."
+    ]
+  },
+
+  "7_security_headers_and_cors": {
+    "checklist": [
+      "CSP connect-src names the API origin exactly",
+      "CSP frame-src names the auth origin",
+      "frame-ancestors is none unless embedding is a feature",
+      "Permissions-Policy allows camera and microphone only when needed",
+      "Strict-Transport-Security after HTTPS is stable",
+      "CORS allows only the real web origins, including the apex and the hosting domain",
+      "Auth authorised domains include every host that serves the app"
+    ]
+  },
+
+  "8_observability": {
+    "rules": [
+      "Capture errors with a request id; never log tokens, passwords, card data or media content.",
+      "Redact VINs, emails and phone numbers from URL and query logs where they are personal data.",
+      "Uptime check on the health endpoint and one real read path.",
+      "Alert on error rate, p95 latency, database size and spend.",
+      "A cost alarm exists before the first paid API key is enabled.",
+      "Keep logs long enough to debug a release, short enough to respect the privacy policy."
+    ]
+  },
+
+  "9_release_and_rollback": {
+    "order": [
+      "Run tests and the design audit on the changed screens",
+      "Build the artifact",
+      "Back up or branch the database if a migration is included",
+      "Run migrations forward only",
+      "Deploy the API",
+      "Smoke-test health, one read, one write",
+      "Deploy the web app",
+      "Smoke-test sign-in, the core task and one error path",
+      "Watch errors and latency for the first hour"
+    ],
+    "rollback": [
+      "Every deploy is reversible to the previous image without a rebuild.",
+      "A migration rollback plan exists before the migration runs.",
+      "The web app can be rolled back independently of the API.",
+      "A rollback does not delete user data written by the newer version."
+    ],
+    "smokeTest": [
+      "GET /health returns ok",
+      "The public read path returns seeded data",
+      "Sign-in works for one real account",
+      "The core task completes end to end",
+      "A protected route rejects an anonymous request",
+      "CORS rejects an unknown origin"
+    ]
+  },
+
+  "10_disaster_recovery": {
+    "rules": [
+      "State RTO and RPO in the project profile.",
+      "Restore a backup into a scratch database at least once before launch.",
+      "Export user-owned data on request; deletion is verifiable.",
+      "Media retention matches the privacy policy, including immediate deletion rules.",
+      "If the host loses a disk, the product either recovers the file or says it is gone. No silent data loss."
+    ]
+  },
+
+  "11_audit": {
+    "items": [
+      { "id": "D1", "priority": "P0", "check": "No secret in the repo, client bundle, image or logs" },
+      { "id": "D2", "priority": "P0", "check": "CORS and CSP name the real origins, not a placeholder or wildcard" },
+      { "id": "D3", "priority": "P0", "check": "Auth verified server-side on every protected route" },
+      { "id": "D4", "priority": "P0", "check": "Database backed up and a restore has been tested" },
+      { "id": "D5", "priority": "P0", "check": "Uploads are private and served only by an authorised endpoint" },
+      { "id": "D6", "priority": "P0", "check": "Health check is independent of paid dependencies" },
+      { "id": "D7", "priority": "P0", "check": "HTTPS, HSTS and secure headers are live" },
+      { "id": "D8", "priority": "P0", "check": "A rollback to the previous deploy is possible" },
+      { "id": "D9", "priority": "P1", "check": "Every environment has separate credentials and data" },
+      { "id": "D10", "priority": "P1", "check": "Expensive endpoints are rate limited" },
+      { "id": "D11", "priority": "P1", "check": "Migrations are versioned and forward-only" },
+      { "id": "D12", "priority": "P1", "check": "Storage cap and spend alarm are configured" },
+      { "id": "D13", "priority": "P1", "check": "Logs are redacted and retained per policy" },
+      { "id": "D14", "priority": "P2", "check": "Preview deploys exist for pull requests" },
+      { "id": "D15", "priority": "P2", "check": "A restore drill is recorded with date and result" }
+    ],
+    "blocking": "Any P0 FAIL or UNVERIFIED blocks production."
+  },
+
+  "12_reference_commands": {
+    "note": "Illustrative for the reference stack. The project profile records the exact commands.",
+    "webDeploy": ["npm ci", "npm run build", "npx firebase-tools deploy --only hosting"],
+    "apiDeploy": ["docker build -t project-api .", "deploy the image or connect the repository to the platform"],
+    "checks": ["curl https://api.example.com/health", "curl -H 'Origin: https://evil.example' -i https://api.example.com/api/health"]
+  },
+
+  "provenance": {
+    "productDecisions": [
+      "Firebase Hosting for the static PWA, Render for the API, Neon for Postgres",
+      "Media deleted when the verdict is saved; only hashes remain",
+      "Database cap enforced in the app, default 5 GB",
+      "No public uploads mount"
+    ],
+    "sources": [
+      "Firebase Hosting and Authentication documentation for headers, rewrites and authorised domains",
+      "Render documentation for Docker services, health checks, disks and env vars",
+      "Neon documentation for pooled connections and TLS",
+      "The project's own incident history: placeholder CSP, ephemeral disk, exposed secrets"
+    ]
+  }
+}

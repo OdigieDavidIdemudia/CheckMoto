@@ -11,7 +11,18 @@ import json
 from pathlib import Path
 
 PROJECTS = Path(__file__).resolve().parents[1] / "design" / "projects"
-REQUIRED_TOP = {"project", "discovery", "brand", "voice", "content", "overrides"}
+REQUIRED_TOP = {"project", "discovery", "theme", "brand", "voice", "content", "overrides"}
+THEMES = {
+    "beauty_fashion",
+    "security_infrastructure",
+    "productivity_tools",
+    "finance_legal_insurance",
+    "commerce_marketplace",
+    "health_care_education",
+    "culture_hospitality_events",
+    "industrial_automotive_logistics",
+}
+EMOTIONAL_JOBS = {"reassure", "excite", "explain", "get out of the way"}
 REQUIRED_DISCOVERY = {
     "date",
     "confirmedBy",
@@ -72,9 +83,19 @@ def test_brand_choices_have_reasons() -> None:
         assert brand["separation"] in {"border", "shadow", "background contrast"}
 
 
+def test_theme_is_recorded() -> None:
+    for path in profiles():
+        theme = json.loads(path.read_text(encoding="utf-8"))["theme"]
+        assert theme["primary"] in THEMES, f"{path.name}: theme {theme['primary']!r}"
+        assert theme["tone"].strip(), f"{path.name}: theme tone"
+        assert theme["emotionalJob"] in EMOTIONAL_JOBS, f"{path.name}: emotional job"
+        assert theme["avoid"], f"{path.name}: theme avoid list"
+
+
 if __name__ == "__main__":
     test_every_profile_has_required_sections()
     test_discovery_record_is_complete()
     test_surfaces_have_a_valid_register()
     test_brand_choices_have_reasons()
+    test_theme_is_recorded()
     print("design profile tests passed")

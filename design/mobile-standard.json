@@ -1,0 +1,178 @@
+{
+  "$schema": "design-mobile-standard-v1",
+  "meta": {
+    "name": "Portable Mobile Standard",
+    "version": "1.0.0",
+    "decided": "2026-12-01",
+    "purpose": "Rules for any phone-first product: touch ergonomics, safe areas, forms, media capture, offline behaviour, low-end performance and device testing. It extends standard.json; it does not replace it.",
+    "inherits": "design/standard.json",
+    "appliesTo": ["PWA", "mobile web", "React Native or native shells where the same ergonomics apply"],
+    "precedence": "standard.json rules win. This file adds mobile-specific requirements. Project values come from projects/<name>.json.",
+    "provenanceFile": "design/SOURCES.md"
+  },
+
+  "1_devices": {
+    "primaryWidths": [360, 390, 412],
+    "floor": 320,
+    "targetHardware": "A 2-3 GB Android phone on a 60 Hz screen, two to four years old, on 3G or a weak 4G signal.",
+    "matrix": [
+      { "class": "small Android", "width": "320-360", "mustTest": true },
+      { "class": "common Android", "width": "390-412", "mustTest": true },
+      { "class": "large phone / foldable", "width": "430-480", "mustTest": true },
+      { "class": "tablet", "width": "768-1024", "mustTest": true },
+      { "class": "iOS Safari", "width": "390", "mustTest": "when an iOS build is in scope" }
+    ],
+    "conditions": ["bright daylight", "one hand", "weak or no signal", "battery saver", "dark mode", "200% text zoom"]
+  },
+
+  "2_touch": {
+    "rules": [
+      "Every target is at least 44x44px; 48px for primary actions.",
+      "Primary actions sit in the lower third where a thumb reaches, not only at the top.",
+      "Keep 8px of dead space between adjacent targets.",
+      "Destructive actions are separated from routine ones and never auto-focused.",
+      "No hover-only affordance; pressed, disabled and loading states are visible.",
+      "Swipe actions always have a visible button alternative.",
+      "Do not place the only copy of an action under a fixed bar or the keyboard."
+    ],
+    "gestures": ["Tap is the default", "Swipe must be reversible or confirmed", "Long-press must not be the only path", "Pull-to-refresh must not destroy unsaved input"]
+  },
+
+  "3_layout": {
+    "rules": [
+      "Use min-h-[100dvh], never h-screen.",
+      "Respect safe-area insets on the bottom bar and any fixed action.",
+      "One column for forms; multi-column only for short facts.",
+      "Body text 16px minimum; visible labels 12px minimum.",
+      "Bottom navigation: 3-5 items, icon plus label, active state with a word or shape, not colour alone.",
+      "A sticky action must leave the last input reachable when the keyboard is open.",
+      "Long copy stays under about 70 characters per line.",
+      "No horizontal scrolling at any tested width.",
+      "Avoid full-screen overlays for anything the user may need to read behind."
+    ],
+    "keyboard": ["Inputs scroll into view when focused", "Submit is not hidden behind the keyboard", "The layout does not jump when the keyboard opens", "Enter submits where the field is single-line"]
+  },
+
+  "4_forms": {
+    "rules": [
+      "Visible label above each field; the placeholder is an example, never the label.",
+      "Use the right keyboard: inputmode numeric for prices, email and tel types where relevant.",
+      "Set autocomplete and autofill hints.",
+      "One column, 44px minimum height, 16px input text to avoid iOS zoom.",
+      "Validate on blur and on submit, not on every keystroke.",
+      "Errors sit beside the field, are announced, and explain how to fix the value.",
+      "Never clear a form on a failed submit.",
+      "Show progress for anything longer than about a second."
+    ]
+  },
+
+  "5_media_capture": {
+    "rules": [
+      "Ask for consent in the app before triggering the OS camera or microphone prompt.",
+      "Offer retake, preview and remove before upload.",
+      "Compress on device; cap long recordings and show the limit before recording.",
+      "Never lose a captured file on navigation or a network failure.",
+      "Queue uploads offline and show a clear 'not synced' state.",
+      "State what happens to the media after the task, in one sentence.",
+      "Provide upload as an alternative when the camera or mic is unavailable."
+    ]
+  },
+
+  "6_offline_and_pwa": {
+    "rules": [
+      "The core task must work with no network, or the screen must say it cannot.",
+      "Cache the app shell, fonts and the last useful data; never cache a page that shows another user's data.",
+      "Show online/offline state with a word, not only a dot.",
+      "Queue writes and retry with backoff; resolve conflicts explicitly, never silently.",
+      "The install prompt appears after a useful action, not on first load.",
+      "An update must not reload the page while the user is mid-task.",
+      "Every queued item has a visible pending, synced or failed state."
+    ]
+  },
+
+  "7_performance": {
+    "budgets": {
+      "lcp": "2.5s or less on a throttled 4G profile",
+      "inp": "200ms or less",
+      "cls": "0.1 or less",
+      "js": "keep the initial route under 200KB gzipped where possible",
+      "images": "serve modern formats, explicit dimensions, lazy-load below the fold"
+    },
+    "rules": [
+      "Test with CPU throttling 4x and network throttling, not only on a fast desktop.",
+      "No layout shift from late fonts; use font-display and size-adjust or a local face.",
+      "Do not block first paint on analytics, maps or chat widgets.",
+      "Stop animation and video when the tab is hidden.",
+      "Respect Save-Data and prefers-reduced-motion."
+    ]
+  },
+
+  "8_platform_behaviour": {
+    "rules": [
+      "Android back closes the current sheet before leaving the screen.",
+      "iOS safe areas are respected in the top bar and bottom actions.",
+      "External links open in the browser, not inside the app shell.",
+      "Phone, email and address use tel:, mailto: and map links where relevant.",
+      "Use the native share sheet when sharing is offered.",
+      "Handle rotation without losing state.",
+      "Do not hijack scroll or disable zoom."
+    ]
+  },
+
+  "9_accessibility": {
+    "rules": [
+      "Screen-reader order matches visual order; test with TalkBack at least once.",
+      "Text scales to 200% without clipping or overlap.",
+      "Focus moves to the new heading or error after navigation and submit.",
+      "Colour is never the only signal.",
+      "Motion follows standard.json 7_motion; haptics are optional and never the only feedback."
+    ]
+  },
+
+  "10_test_and_ship": {
+    "mustPass": [
+      "320px, 360px and the primary width, light and dark",
+      "One real Android device pass",
+      "Camera and microphone capture on a real device",
+      "Offline: load, act, reconnect, sync",
+      "Keyboard open on the longest form",
+      "Rotation during a form and during media capture",
+      "200% text zoom",
+      "Install and launch from the home screen"
+    ],
+    "audit": [
+      { "id": "M1", "priority": "P0", "check": "No horizontal scroll at 320px and 390px" },
+      { "id": "M2", "priority": "P0", "check": "Every target is at least 44x44px; primary 48px" },
+      { "id": "M3", "priority": "P0", "check": "Safe areas respected; no action under the keyboard or home bar" },
+      { "id": "M4", "priority": "P0", "check": "Body 16px; labels 12px minimum; 200% zoom does not clip" },
+      { "id": "M5", "priority": "P0", "check": "Core task works offline or says it cannot" },
+      { "id": "M6", "priority": "P0", "check": "Consent precedes camera and microphone prompts" },
+      { "id": "M7", "priority": "P0", "check": "Captured media survives navigation and failed uploads" },
+      { "id": "M8", "priority": "P1", "check": "Queued writes show pending, synced and failed states" },
+      { "id": "M9", "priority": "P1", "check": "LCP under 2.5s on a throttled profile" },
+      { "id": "M10", "priority": "P1", "check": "Forms validate on blur and submit; errors are announced" },
+      { "id": "M11", "priority": "P1", "check": "Bottom navigation has 3-5 labelled items and a non-colour active state" },
+      { "id": "M12", "priority": "P2", "check": "Android back closes sheets before exiting" },
+      { "id": "M13", "priority": "P2", "check": "Install prompt follows a useful action" },
+      { "id": "M14", "priority": "P2", "check": "Rotation and dark mode preserve state" },
+      { "id": "M15", "priority": "P2", "check": "TalkBack pass recorded" }
+    ],
+    "blocking": "Any P0 FAIL or UNVERIFIED blocks release."
+  },
+
+  "provenance": {
+    "adopted": {
+      "AAD": ["100dvh", "no flex percentage layout", "grid collapse under 640", "no hover-only", "44px targets", "clamp type"],
+      "CP": ["mobile-first", "320px floor", "readable without zoom", "semantic landmarks", "focus states", "reduced motion"],
+      "AS": ["motion range", "contrast floors", "reduced motion P0", "audit format"],
+      "UX": ["no clipped text", "16px body floor", "control states", "no nested surfaces"],
+      "GJ": ["media and motion gates approved before code"]
+    },
+    "productDecisions": [
+      "Consent before the OS camera prompt",
+      "Media deleted when the verdict is saved, stated in the capture UI",
+      "Offline queue for evidence uploads",
+      "Bottom tabs on phone, sidebar from 1024px"
+    ]
+  }
+}

@@ -45,6 +45,18 @@
     "thesis": "The buyer answers plain questions, the app asks for a photo or a recording only where it can confirm an answer, then returns one grade, one repair estimate and one offer. The signature interaction is the evidence capture that turns an unsure answer into a confirmed one.",
     "signatureInteraction": "Per-item evidence capture with apply/dismiss, inside the checklist"
   },
+  "theme": {
+    "primary": "industrial_automotive_logistics",
+    "secondary": "productivity_tools",
+    "tone": "calm, plain-spoken, technical only where it helps",
+    "emotionalJob": "reassure",
+    "avoid": [
+      "racing stripes, speedometers and chrome gradients",
+      "dealer hype and exclamation marks",
+      "gendered car framing",
+      "purple SaaS gradients or generic dashboard chrome"
+    ]
+  },
   "brand": {
     "palette": {
       "ink": "#0B192C",
@@ -101,6 +113,17 @@
   "components": {
     "primitives": "native",
     "notes": "React components in web/components. Dialogs and menus are simple enough to be native; if a combobox or focus-trapped dialog is added, use Radix Primitives."
+  },
+  "deployment": {
+    "web": "Firebase Hosting at https://checkmoto.web.app",
+    "api": "Render Docker service at https://checkmoto-api.onrender.com",
+    "database": "Neon PostgreSQL, pooled asyncpg URL",
+    "auth": "Firebase Authentication",
+    "region": "Oregon",
+    "databaseCapGb": 5,
+    "healthCheck": "/health",
+    "cors": ["https://checkmoto.web.app", "https://checkmoto.firebaseapp.com"],
+    "status": "API service not created yet; Hosting not deployed"
   },
   "overrides": [
     {

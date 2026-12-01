@@ -855,6 +855,10 @@ h3 {
   color: var(--ink);
 }
 
+section[id] {
+  scroll-margin-top: 84px;
+}
+
 .vin-preview-form {
   display: flex;
   gap: 8px;

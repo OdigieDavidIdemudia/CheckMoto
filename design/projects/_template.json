@@ -26,6 +26,13 @@
     "thesis": "",
     "signatureInteraction": ""
   },
+  "theme": {
+    "primary": "beauty_fashion | security_infrastructure | productivity_tools | finance_legal_insurance | commerce_marketplace | health_care_education | culture_hospitality_events | industrial_automotive_logistics",
+    "secondary": "",
+    "tone": "",
+    "emotionalJob": "reassure | excite | explain | get out of the way",
+    "avoid": []
+  },
   "brand": {
     "palette": {
       "ink": "",

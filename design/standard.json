@@ -2,7 +2,7 @@
   "$schema": "design-standard-v3",
   "meta": {
     "name": "Portable Design Standard",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "decided": "2026-12-01",
     "purpose": "A reusable design standard for any new project. It defines the process, the questions that must be asked, the bans, the responsive and accessibility floors, and the review gates. It contains no product-specific colours, copy, legal details or brand assets; those live in a project profile.",
     "reuse": [
@@ -49,6 +49,8 @@
       "What exists today: brand assets, logo, colours, fonts, copy, data, screenshots?",
       "Which surfaces are in scope: marketing, app, admin, publication, legal?",
       "What register fits the product: utility, composed, expressive or experimental?",
+      "Which category does the product sit in (beauty, security, productivity, finance, commerce, care, culture, industrial), and what tone does that audience expect?",
+      "What is the emotional job: reassure, excite, explain, or get out of the way?",
       "What must never appear: banned words, competitor claims, regulated claims, imagery?",
       "What proof exists today, and what must be labelled sample or omitted?",
       "What are the technical constraints: framework, hosting, offline, languages, integrations?",
@@ -69,6 +71,117 @@
 
   "1_audience_and_register": {
     "audienceRule": "Write for the person who will use the screen, not for the person commissioning it. Name them in the profile: role, device, environment, reading level. A screen that addresses everyone addresses no one.",
+    "projectTheme": {
+      "required": true,
+      "why": "The category sets the tone before any colour is chosen. A makeup store and a security console should not share a default theme just because both use a card grid. Record the category and tone in the profile; no-slop's industry test and taste-skill's business classification are the model.",
+      "rules": [
+        "Record one primary category and, if useful, one secondary category in projects/<name>.json > theme.",
+        "The category is a starting point, not a costume. Take the tone and the reader's expectations, not the clichés.",
+        "Audience beats category. A security product for first-time buyers is calm and plain, not a hacker terminal.",
+        "Tone follows the job and the audience, never gender. No pink-for-women, blue-for-men, dark-for-security defaults.",
+        "If the product crosses categories, state which one wins for colour and which for type.",
+        "Every category has an 'avoid' list. A match is a FAIL unless the profile records an override."
+      ],
+      "categories": [
+        {
+          "id": "beauty_fashion",
+          "name": "Beauty, fashion, lifestyle",
+          "examples": ["makeup", "skincare", "clothing", "jewellery", "wellness"],
+          "tone": "warm, sensory, confident, editorial",
+          "palette": "warm neutrals, skin-adjacent tones, one saturated accent; light mode leads",
+          "type": "elegant display face with a clean body face; generous line height",
+          "imagery": "real product and texture photography; close crops; no stock faces",
+          "motion": "reveal on scroll, slow image transitions, no bounce",
+          "copy": "short, sensory, specific; describe the product, not the customer's insecurity",
+          "avoid": ["pink-washed 'feminine' default", "thin luxury serif everywhere", "stock model photos", "countdown urgency", "before/after shame copy"]
+        },
+        {
+          "id": "security_infrastructure",
+          "name": "Security, compliance, infrastructure",
+          "examples": ["security tooling", "audit", "monitoring", "identity", "infrastructure"],
+          "tone": "calm, precise, evidence-led",
+          "palette": "high-contrast neutrals, one signal colour reserved for state; dark mode is a choice, not a costume",
+          "type": "grotesque or technical sans; mono only for literal values",
+          "imagery": "real product UI, diagrams, logs; no hooded figures or padlock clip-art",
+          "motion": "minimal, 100-200ms; no ambient scanning lines",
+          "copy": "state the fact and the next action; no fear marketing",
+          "avoid": ["matrix-green terminal cosplay", "padlock and shield clip-art", "fake terminal output", "red everywhere", "'military-grade' claims"]
+        },
+        {
+          "id": "productivity_tools",
+          "name": "Productivity, developer tools, operations",
+          "examples": ["dashboards", "editors", "project tools", "automation"],
+          "tone": "quiet, fast, respectful of focus",
+          "palette": "neutral surfaces, one accent for action; density over decoration",
+          "type": "clear grotesque; mono for code and numbers",
+          "imagery": "product UI and keyboard hints; no abstract 3D blobs",
+          "motion": "state feedback only; nothing loops",
+          "copy": "verb-first labels; no hype; empty states explain the next step",
+          "avoid": ["purple SaaS gradient", "identical three-card feature grid", "gamified confetti", "fake productivity metrics"]
+        },
+        {
+          "id": "finance_legal_insurance",
+          "name": "Finance, legal, insurance",
+          "examples": ["banking", "payments", "legal services", "insurance", "tax"],
+          "tone": "sober, clear, unhurried",
+          "palette": "deep neutral plus a restrained accent; avoid alarm red as decoration",
+          "type": "serif or high-quality grotesque for headings; plain body",
+          "imagery": "real documents, people at work, product UI; no gavels or coin stacks",
+          "motion": "minimal; numbers may count only if the value is real",
+          "copy": "plain terms, explicit fees, no urgency; define jargon",
+          "avoid": ["fake authority crests", "stock handshake photos", "hidden fees", "green=profit clichés"]
+        },
+        {
+          "id": "commerce_marketplace",
+          "name": "Commerce and marketplaces",
+          "examples": ["shops", "classifieds", "booking", "delivery"],
+          "tone": "clear, product-led, trustworthy",
+          "palette": "neutral base; let product imagery carry colour",
+          "type": "readable sans; price and availability are visually dominant",
+          "imagery": "real listings, consistent aspect ratios, honest condition",
+          "motion": "fast feedback; no fake stock tickers",
+          "copy": "price, availability and delivery stated plainly; no false scarcity",
+          "avoid": ["countdown timers", "fake 'only 2 left'", "crossed-out fake prices", "stock smiling shoppers"]
+        },
+        {
+          "id": "health_care_education",
+          "name": "Health, care, education",
+          "examples": ["clinics", "therapy", "learning", "children's products"],
+          "tone": "calm, human, non-judgemental",
+          "palette": "soft neutrals, one clear accent; strong contrast for readability",
+          "type": "friendly but plain; large body text",
+          "imagery": "real settings and people with consent; no medical clip-art",
+          "motion": "gentle, optional, never flashing",
+          "copy": "plain language, no shame, no guarantees; state uncertainty",
+          "avoid": ["baby-blue clichés", "stock doctor pointing", "wellness miracle claims", "infantilising tone"]
+        },
+        {
+          "id": "culture_hospitality_events",
+          "name": "Culture, hospitality, events",
+          "examples": ["restaurants", "hotels", "festivals", "museums", "portfolios"],
+          "tone": "expressive, atmospheric, confident",
+          "palette": "art-directed; colour can carry the brand",
+          "type": "distinctive display face; body stays readable",
+          "imagery": "real photography, full-bleed where it earns it",
+          "motion": "one signature moment; parallax or reveal is allowed if it does not block",
+          "copy": "evocative but concrete; menus, dates and prices stay literal",
+          "avoid": ["generic 'luxury' serif template", "unsplash placeholders", "auto-playing video with sound", "fake awards"]
+        },
+        {
+          "id": "industrial_automotive_logistics",
+          "name": "Industrial, automotive, logistics",
+          "examples": ["vehicles", "parts", "fleet", "shipping", "field service"],
+          "tone": "durable, technical, plain-spoken",
+          "palette": "neutral or dark base, one utility accent; high contrast outdoors",
+          "type": "sturdy grotesque; mono for specs and numbers",
+          "imagery": "real vehicles, parts, maps and product UI; no chrome or racing clichés",
+          "motion": "minimal; no speed lines",
+          "copy": "specs, condition and cost; no horsepower poetry",
+          "avoid": ["racing stripes and speedometers", "chrome gradients", "dealer hype", "gendered 'family car' or 'man's car' framing"]
+        }
+      ],
+      "record": "projects/<name>.json > theme: { primary, secondary, tone, emotionalJob, avoid }"
+    },
     "register": {
       "description": "Pick one register before layout. It decides how loud the page can be and stops unrelated products from looking the same. Record the choice and the reason in the profile.",
       "levels": [
@@ -281,7 +394,8 @@
       { "id": "A15", "priority": "P1", "check": "Empty, loading and error states exist for every list and form", "source": "MS, IM" },
       { "id": "A16", "priority": "P2", "check": "Motion is within 100-300ms and nothing loops", "source": "AS" },
       { "id": "A17", "priority": "P2", "check": "A long page uses at least three section layout families", "source": "UX, TS" },
-      { "id": "A18", "priority": "P2", "check": "Console has no errors on load", "source": "AS" }
+      { "id": "A18", "priority": "P2", "check": "Console has no errors on load", "source": "AS" },
+      { "id": "A19", "priority": "P1", "check": "Project theme (category, tone, emotional job) is recorded and applied; no category cliché or gender stereotype", "source": "NS industry test, TS classification" }
     ],
     "craftReview": {
       "when": "Required for R2-R4 surfaces and any marketing page; advisory for R1 utility screens.",
@@ -300,9 +414,8 @@
       "UX": ["16px body floor", "one icon family", "no nested surfaces", "control states", "no clipped text", "countable limits", "one CTA intent", "three layout families", "direction document"],
       "AAD": ["100dvh", "no flex % layout", "grid collapse under 640", "no hover-only", "44px targets", "clamp type", "utility composition", "explicit transitions", "shadow limits"],
       "CP": ["mobile-first", "320px floor", "readable without zoom", "semantic landmarks", "focus states", "reduced motion"],
-      "NS": ["registers R1-R4", "interaction depth", "signature interaction", "over-correction ban", "six-axis score", "A+ threshold"],
-      "TS": ["classify the business", "plan screens before markup", "real product imagery", "check before handover"],
-      "GJ": ["interaction thesis approved before code", "design-system gate", "tells field guide"],
+      "NS": ["registers R1-R4", "industry/tone test", "interaction depth", "signature interaction", "over-correction ban", "six-axis score", "A+ threshold"],
+      "TS": ["classify the business", "plan screens before markup", "real product imagery", "check before handover"],      "GJ": ["interaction thesis approved before code", "design-system gate", "tells field guide"],
       "MS": ["direction file mandatory before ship", "UI/copy/code split"],
       "AV": ["second-order default bans", "cream/terracotta and acid-green bans", "reflex font ban", "pulsing dots and tinted checks ban", "stock section order ban"],
       "IM": ["shape before code", "init and document direction files", "critique and audit passes", "harden edge cases", "onboard empty states"],

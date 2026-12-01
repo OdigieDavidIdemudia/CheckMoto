@@ -1,6 +1,6 @@
 # Design standard
 
-Status: **version 3.0.0**, 1 December 2026. Portable: copy this folder into any new
+Status: **version 3.1.0**, 1 December 2026. Portable: copy this folder into any new
 project and it works unchanged.
 
 This folder defines how a product is designed: the questions to ask first, the bans, the
@@ -40,13 +40,15 @@ This is not ceremony. The source repos converge on it:
 
 | File | Version | What it governs |
 |---|---|---|
-| `standard.json` | 3.0.0 | Process, discovery gate, registers, bans, responsive, brand requirements, components, trust content, motion, accessibility, audit, provenance |
+| `standard.json` | 3.1.0 | Process, discovery gate, registers, project theme, bans, responsive, brand requirements, components, trust content, motion, accessibility, audit, provenance |
 | `DISCOVERY.md` | — | The question set and recording format. The working copy of the gate |
 | `projects/_template.json` | 1.0.0 | Empty profile to copy |
 | `projects/<name>.json` | 1.0.0 | A project's answers, tokens, voice, legal operator, overrides |
 | `marketing-standard.json` | 3.0.0 | Public site structure, proof, CTA and marketing bans |
 | `legal_standard.json` | 3.0.0 | Terms, privacy, cookies, consent. Draft until counsel review |
 | `publication-standard.json` | 3.0.0 | Public write-ups. Inactive unless a project adds one |
+| `mobile-standard.json` | 1.0.0 | Phone ergonomics, safe areas, forms, capture, offline, low-end performance, device matrix and M1-M15 audit |
+| `deployment-standard.json` | 1.0.0 | Environments, secrets, hosting, API, database, headers, observability, release, rollback and D1-D15 audit |
 | `SOURCES.md` | — | Every rule traced to a repository, with adopted and rejected lists |
 | `README.md` | — | This file |
 
@@ -54,6 +56,10 @@ This is not ceremony. The source repos converge on it:
 
 `standard.json` → `projects/<name>.json` → `marketing-standard.json` →
 `legal_standard.json` → `publication-standard.json`.
+
+`mobile-standard.json` and `deployment-standard.json` apply alongside `standard.json`
+whenever the work touches a phone or a production deploy. They add requirements; they do
+not relax anything in `standard.json`.
 
 The standard's rules cannot be waived. The profile supplies values and may record an
 override with a reason. A profile cannot mark a P0 audit item as passed without evidence.
@@ -65,6 +71,7 @@ override with a reason. A profile cannot mark a P0 audit item as passed without 
 | Process and discovery questions | The answers |
 | Bans and floors | Palette, type, logo |
 | Registers R1-R4 | Which register each surface uses |
+| Project theme categories and clichés | The chosen category, tone, emotional job and avoid list |
 | Component behaviour | CTA labels and voice |
 | Audit and craft score | Overrides with reasons |
 | Legal document structure | Operator, jurisdiction, processors |
@@ -78,6 +85,20 @@ Radix Primitives and React Aria/Spectrum. Four resource catalogues are marked re
 `html5up/html5up` returned 404 on 1 Dec 2026 and contributes nothing.
 
 Every adopted rule, rejected rule and the retrieval date is in `SOURCES.md`.
+
+## What changed in 3.1
+
+- Added **project theme**: one primary category and an optional secondary, with tone,
+  emotional job and an avoid list. Eight categories: beauty/fashion,
+  security/infrastructure, productivity, finance/legal, commerce, care/education,
+  culture/hospitality and industrial/automotive.
+- The theme decides colour temperature, type, imagery, motion and copy before any token is
+  picked. It is not a costume: each category carries a cliché list, and gender stereotypes
+  are explicitly banned.
+- Discovery now asks for the category, tone, emotional job and clichés to avoid.
+- Profile validation fails without a recorded theme (audit A19).
+- Added `mobile-standard.json` (M1-M15) and `deployment-standard.json` (D1-D15). Both are
+  reusable and applied alongside `standard.json`.
 
 ## What changed in 3.0
 
@@ -101,6 +122,8 @@ Every adopted rule, rejected rule and the retrieval date is in `SOURCES.md`.
 2. Audit in `standard.json` section 9 on every changed screen.
 3. 320px, primary phone width and 1440px, light and dark.
 4. Craft review for R2-R4 and marketing surfaces.
-5. Project-specific tests (labels, fixtures, Android flow) where the project has them.
-6. `python tests/test_design_profiles.py` — fails a profile that skips discovery or has an
+5. `mobile-standard.json` M1-M15 for any phone change.
+6. `deployment-standard.json` D1-D15 before a production deploy.
+7. Project-specific tests (labels, fixtures, Android flow) where the project has them.
+8. `python tests/test_design_profiles.py` — fails a profile that skips discovery or has an
    unconfirmed "confirmed" status.

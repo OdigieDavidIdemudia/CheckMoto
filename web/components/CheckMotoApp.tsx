@@ -23,6 +23,7 @@ import { cacheChecklist, cacheVehicles, readChecklist, readVehicles, saveAudit }
 import { firebaseEnabled, getAccessToken, watchAuth } from "@/lib/firebase";
 import { gradeLocally, marketMedian } from "@/lib/local";
 import { humanKey, humanList, statusWord } from "@/lib/labels";
+import { VERDICT_PACKAGES } from "@/lib/pricing";
 import Onboarding from "./Onboarding";
 import PublicFooter from "./PublicFooter";
 import SettingsPage from "./SettingsPage";
@@ -1854,6 +1855,7 @@ function PublicLanding({
           <a href="#problem">Why CheckMoto</a>
           <a href="#how">How it works</a>
           <a href="#what-you-get">What you get</a>
+          <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </nav>
 
@@ -2034,6 +2036,62 @@ function VinPreview({ onStart }: { onStart: () => void }) {
   );
 }
 
+function PricingSection() {
+  return (
+    <section id="pricing" className="home-band">
+      <p className="eyebrow ink">Pricing</p>
+      <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Pay once per verdict.</h2>
+      <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
+        The inspection and the grade are free. You pay only when you unlock the final verdict:
+        the grade, the repair breakdown, the fair offer and the words to use with the seller.
+      </p>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-3">
+        {VERDICT_PACKAGES.map((pkg) => (
+          <div
+            key={pkg.id}
+            className="card flex flex-col p-5"
+            style={
+              pkg.bestValue
+                ? { borderColor: "var(--accent)", borderWidth: 2, background: "var(--surface)" }
+                : undefined
+            }
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-bold">{pkg.name}</p>
+              {pkg.bestValue && (
+                <span className="chip" style={{ color: "var(--ready)", whiteSpace: "nowrap" }}>
+                  Best value
+                </span>
+              )}
+            </div>
+            <p className="mt-3 font-mono text-2xl font-bold">{naira.format(pkg.priceNgn)}</p>
+            <p className="muted mt-1 text-xs">{naira.format(pkg.perVerdictNgn)} per verdict</p>
+            {pkg.savingNgn > 0 && (
+              <p className="mt-1 text-xs" style={{ color: "var(--ready)" }}>
+                Save {naira.format(pkg.savingNgn)} · {pkg.discountLabel}
+              </p>
+            )}
+            <p className="muted mt-2 text-xs leading-relaxed">{pkg.note}</p>
+            <p className="muted mt-3 text-xs leading-relaxed">
+              Grade, repair breakdown, fair offer and the seller script.
+            </p>
+            <div className="flex-1" />
+            <a className="btn btn-primary mt-4 w-full" href="#vin-preview">
+              Start with a VIN
+            </a>
+          </div>
+        ))}
+      </div>
+
+      <p className="muted mt-3 text-xs leading-relaxed">
+        One-time payment, no subscription. A verdict covers one car and stays open for you. Paid
+        verdicts will include a downloadable report and a share link when payments open in the app.
+      </p>
+    </section>
+  );
+}
+
 function HomeSections({ onStart }: { onStart?: () => void }) {
   const focusVin = () => {
     const input = document.getElementById("vin-input") as HTMLInputElement | null;
@@ -2153,6 +2211,8 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
           </div>
         </div>
       </section>
+
+      <PricingSection />
 
       <section id="faq">
         <p className="eyebrow ink">FAQ</p>

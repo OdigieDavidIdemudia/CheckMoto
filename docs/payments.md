@@ -96,11 +96,27 @@ Inspection
 | `dev-inately/paystack-events` | Reference for webhook signature checking and `charge.success` handling | Express middleware; FastAPI needs the same logic written directly |
 | `habibjutt/nextjs_boilerplate` | Webhook idempotency, receipt and entitlement patterns | Stripe subscriptions, the opposite billing model; not adopted |
 
+## Decisions (1 Dec 2026)
+
+| Decision | Choice |
+|---|---|
+| Paid item | The **final verdict**: grade, repair breakdown, fair offer, seller script, sealed report |
+| Single price | **₦2,000** per verdict |
+| 5-pack | **₦7,000** (30% off, ₦1,400 per verdict) — **best value** |
+| 10-pack | **₦16,000** (20% off, ₦1,600 per verdict) |
+| Subscriptions | None |
+| Download | **Yes for paid verdicts**: downloadable report plus a share link. The free VIN preview stays non-downloadable |
+| Dealer pack | The 10-pack is the dealer pack; no separate tier at launch |
+
+The 5-pack is deliberately the best price per verdict, so it is the one highlighted on the
+pricing page. The 10-pack saves more in absolute terms but costs more per verdict.
+
+Implementation status: pricing is on the marketing page (`web/lib/pricing.ts`,
+`PricingSection`). Checkout is **not built**. The API must own these prices at checkout;
+the client must never send an amount.
+
 ## Open decisions
 
-1. Is the full report the paid item, or is the fair offer alone enough to sell?
-2. Launch price: ₦1,000, ₦1,500, ₦2,000 or ₦2,500?
-3. Add a 3-pack for dealers at launch, or wait?
-4. Should a paid report include a PDF download and a share link? (Recommended yes; the free
-   preview stays non-downloadable.)
-5. Refund policy wording for a digital report.
+1. Refund wording for a digital report that has already been unlocked.
+2. Whether the launch price stays ₦2,000 after the first cohort.
+3. Whether a paid verdict's share link is public or view-only with a token.

@@ -31,10 +31,15 @@ Rules:
 - [ ] What language and reading level?
 - [ ] Who is the secondary user, if any?
 
-## 3. Surfaces and register
+## 3. Surfaces, register and theme
 
 - [ ] Which surfaces are in scope: marketing, app, admin, publication, legal?
 - [ ] For each surface, which register fits: R1 utility, R2 composed, R3 expressive, R4 experimental?
+- [ ] Which category does the product sit in: beauty/fashion, security/infrastructure, productivity, finance/legal, commerce, health/care/education, culture/hospitality, industrial/automotive?
+- [ ] What tone does that audience expect: reassure, excite, explain, or get out of the way?
+- [ ] What is the emotional job on the main screen?
+- [ ] Which category clichés must we avoid (for example pink-washed beauty, matrix-green security, purple SaaS gradients)?
+- [ ] Is there a second category that should influence type or colour, and which one wins?
 - [ ] Is there a persuasive page? If so, what is its one signature interaction?
 - [ ] Is there motion beyond hover and state feedback? If so, approve an interaction thesis before code.
 
