@@ -305,9 +305,9 @@ export default function CheckMotoApp() {
       setVehicle(resolved.vehicle);
       setVinAdhoc(resolved.adhoc);
       setVinUnavailable(false);
-      setYear(resolved.vehicle.year_end);
-      const suggested =
-        condition === "tokunbo" ? resolved.vehicle.ngn_price_tokunbo_median : resolved.vehicle.ngn_price_local_median;
+      const decodedYear = resolved.decoded.year ?? resolved.vehicle.year_end;
+      setYear(decodedYear);
+      const suggested = marketMedian(resolved.vehicle, condition, decodedYear);
       setAsking(suggested ? Math.round(suggested / 100000) * 100000 : 0);
       setHistory(null);
       setCommunity(null);
@@ -1153,7 +1153,7 @@ export default function CheckMotoApp() {
                 <p className="mt-1 text-xs" style={{ color: vinAdhoc ? "var(--warning)" : "var(--ready)" }}>
                   {vinAdhoc
                     ? "Outside our 25-model price index — this grade will have no price benchmark."
-                    : "VIN verified against the selected car."}
+                    : "VIN decoded. Check the year, condition and asking price below."}
                 </p>
                 {history && (
                   <div className="mt-2 text-xs">
@@ -1203,7 +1203,7 @@ export default function CheckMotoApp() {
             )
           )}
 
-          {!vinAdhoc && (
+          {!vinAdhoc && !vinResult && (
           <div className="card p-4">
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="text-sm font-bold">Which car?</h2>
