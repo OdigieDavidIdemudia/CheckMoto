@@ -150,7 +150,8 @@
     { "decision": "VIN preview uses a body-style silhouette, never a stock photo", "reason": "A VIN cannot provide a photo of the actual car; a labelled illustration avoids misleading the buyer", "date": "2026-12-01" },
     { "decision": "Free preview adds NHTSA crash ratings and an outbound NICB theft check", "reason": "Both are free and official; NICB blocks bots, so we link out instead of scraping. Paid NMVTIS history waits until the economics are proven", "date": "2026-12-01" },
     { "decision": "Marketing sections appear only before sign-in", "reason": "After login the user needs the VIN gate and their reports, not the pitch, pricing and FAQ again. CarHaki keeps the public site and the VIN tool separate in the same way", "date": "2026-12-01" },
-    { "decision": "Beginner answers are condition labels, not Yes/No", "reason": "Yes/No inverted on negatively phrased checks. The options are now Looks fine / Small issue / Problem found / Not sure, and negative prompts were rewritten to positive framing", "date": "2026-12-01" }
+    { "decision": "Beginner answers are condition labels, not Yes/No", "reason": "Yes/No inverted on negatively phrased checks. The options are now Looks fine / Small issue / Problem found / Not sure, and negative prompts were rewritten to positive framing", "date": "2026-12-01" },
+    { "decision": "Launch promo: first verdict free for new accounts, cap 100, no counter", "reason": "A free first verdict is truthful, shippable before the checkout UI, and gives new buyers a complete result. A fake '58 of 100' was rejected as misleading urgency", "date": "2026-12-02" }
   ],
   "craftReview": {
     "date": "2026-12-01",

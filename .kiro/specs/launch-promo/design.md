@@ -1,53 +1,38 @@
 # Launch promo — design
 
-## Data
-Add `GET /api/promo` (public, no auth) to `app/main.py`:
-
-```json
-{
-  "active": true,
-  "cap": 100,
-  "claimed": 42,
-  "remaining": 58,
-  "ends_at": "2026-12-15T23:59:59+01:00"
-}
-```
-
-- `CHECKMOTO_PROMO_START` and `CHECKMOTO_PROMO_END` are ISO timestamps in env.
-- `active` is true only between them.
-- `claimed` = `select count(distinct Inspection.firebase_uid)` where
-  `Inspection.created_at >= start` and `< end`.
-- `remaining = max(0, cap - claimed)`.
-- Cache for 60 seconds; no personal data.
-
-If the endpoint is unavailable, the frontend shows variant B (static + deadline) or nothing.
-It must never invent a number.
+## Backend
+- `app/models.py`: new `PromoGrant` model (`firebase_uid` PK, `inspection_id` unique,
+  `granted_at`, `source`). New table, so `create_all` is enough; do not alter existing tables.
+- `app/config.py`: `promo_start` (ISO string or None), `promo_cap` (default 100).
+- `app/main.py`: helper `_maybe_grant_free_verdict(session, uid, inspection_id)`.
+  - Return early if no start date, user missing, `user.created_at < start`, or a grant
+    already exists.
+  - Count `PromoGrant`; return early at the cap.
+  - Create `PromoGrant` and a `ReportEntitlement` with `payment_id=None`.
+  - Idempotent on `inspection_id`.
+- Call the helper immediately after the inspection is persisted and before the response is
+  built, so the response already has `paid=True`.
+- `GET /api/promo`: public, returns `active`, `cap`, `granted`, `remaining`. Cache 60s.
+  `active` is true only when a start date exists and `granted < cap`.
+- Tests: new user after start gets one; second inspection does not; old user does not; cap
+  blocks; repeated save is idempotent.
 
 ## Frontend
-Create `web/components/PromoBanner.tsx`:
-
-- Fetch `/api/promo` once on mount.
-- If inactive or fetch fails, render nothing.
-- `sessionStorage` key `checkmoto.promoDismissed=1`.
-- Layout: full-width strip, navy background, emerald progress, white text, dismiss icon.
-- Max height 56px on phones; text wraps to two lines maximum.
-- Link to `#vin-preview`.
-
-Mount it in `PublicLanding` between the nav and `MarketingHero`.
-
-## Progress bar
-- Width `remaining / cap` percent (remaining, not claimed).
-- Static width by default; 400ms width transition only if reduced motion is not set.
-- `role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={cap}`, `aria-valuenow={remaining}`.
+- Add `api.promo()` and a small `usePromo` fetch in the public page.
+- Show “First verdict free” in the hero kicker and the pricing note **only when
+  `active` is true**. Do not render `remaining`.
+- Verdict screen: when `paid` is true and the entitlement source is the promo, show a quiet
+  “Launch offer · free verdict” label. Do not show a countdown.
+- No banner, no carousel, no progress bar, no animation beyond the approved motion spec.
+- If `/api/promo` fails, hide the free-first copy. Never fall back to a number.
 
 ## Files
-- `app/main.py` (endpoint only), `app/config.py` (promo window), `web/lib/api.ts`,
-  `web/components/PromoBanner.tsx`, `web/components/CheckMotoApp.tsx` (mount),
-  `web/app/globals.css` (strip styles).
-- No new dependency, no new table.
+- `app/models.py`, `app/config.py`, `app/main.py`, `tests/test_promo.py`
+- `web/lib/api.ts`, `web/components/CheckMotoApp.tsx`, `web/app/globals.css`
+- `.env.example`, `docs/payments.md`
 
-## Test
-- Active window returns 200 with numbers that match the DB.
-- Outside the window returns `active: false`.
-- Frontend hides when inactive or the request fails.
-- No hardcoded 58 anywhere.
+## Constraints
+- No new dependency.
+- No change to Paystack checkout.
+- Do not display a fake or hardcoded number anywhere.
+- Keep the existing “free VIN preview, free grade” copy intact.

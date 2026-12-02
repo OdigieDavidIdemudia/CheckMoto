@@ -1,61 +1,63 @@
-# Launch promo — requirements
+# Launch promo — free first verdict
 
-## Goal
-Announce a launch offer — free checks for the first 100 buyers — with honest urgency.
+## Decision (2 Dec 2026)
+- **Free first verdict** for a **new account**, full report: grade, repair breakdown, fair
+  offer, seller script.
+- **100 accounts** total.
+- Only accounts created **on or after the promo start**.
+- **No card, no checkout** for the free verdict.
+- **No fabricated counter, no “58 left”, no countdown.** The number is a backend cap, not a
+  marketing device.
+- After the free verdict, the normal prices apply: ₦2,000 / ₦7,000 / ₦16,000.
 
-## Non-negotiable
-- **No fabricated numbers.** A hardcoded “58 of 100” is not allowed. The displayed count must
-  come from real recorded activity, or the number must be omitted.
-- No countdown that resets, no fake “only 2 left”, no auto-rotating urgency carousel.
-- If the offer is not active, the banner is absent, not shown disabled.
+## Why
+The checkout UI is not built yet. A free first verdict is truthful, shippable now, and gives
+new buyers a complete result they can judge. Charging for the first verdict would require
+the full Paystack UI first.
 
-## Three acceptable variants
-
-### A. Real counter (recommended if the offer is live)
-- Cap: 100.
-- Claimed: number of **distinct users who completed an inspection** since the promo start.
-- Remaining: `max(0, cap - claimed)`.
-- Display: “58 of 100 free checks left” only when the data actually says 58.
-- Data source: `GET /api/promo` returning
-  `{ "active": true, "cap": 100, "claimed": 42, "remaining": 58, "ends_at": "..." }`.
-- Backend counts `distinct Inspection.firebase_uid` created after `CHECKMOTO_PROMO_START`.
-- No new table required.
-
-### B. Static offer with a real deadline
-- “Free checks for the first 100 buyers. Ends 15 December.”
-- No number. The deadline is real and enforced by the same promo window.
-- Use when the backend counter is not ready.
-
-### C. 58 of 100, truthfully
-- Only if 42 real buyers have already claimed a free check and that is recorded.
-- Distribute 42 real promo invites/codes to actual people first, then show the true count.
-- Never seed fake rows to reach 42.
-
-## Placement and behaviour
-- A single strip below the sticky nav, above the hero. It must not cover the nav or push
-  the hero down after load (reserve its height or render server-side).
-- Dismiss button stores dismissal in `sessionStorage`; it returns next session.
-- One message only. Do **not** build an auto-rotating slider. If multiple messages are
-  required later, use manual previous/next controls, no autoplay.
-- The VIN input stays visible without scrolling on a 390px screen where possible.
-- Links go to `#vin-preview`, not a new page.
+## Rules
+1. One free verdict per Firebase UID, ever.
+2. The free verdict is granted automatically when the first inspection is saved. No “claim”
+   button and no payment step.
+3. It must be a **complete** verdict. Do not withhold the fair offer or script; a teaser
+   would feel dishonest.
+4. Cap at 100 granted accounts. When the cap is reached, stop granting; do not show a fake
+   number or a resettable countdown.
+5. Eligibility: `User.created_at >= CHECKMOTO_PROMO_START` (ISO timestamp) and no existing
+   grant.
+6. The grant is idempotent. Re-saving or re-opening the same inspection never grants twice.
+7. Media analysis remains optional and governed by the existing consent rules. The free
+   verdict does not force photos or audio.
 
 ## Copy
-- A: “58 of 100 free checks left. Start with your VIN.”
-- B: “Free checks for the first 100 buyers. Ends 15 Dec.”
-- Avoid “Hurry!”, “Last chance”, exclamation marks and fake urgency.
+- Hero kicker: “Free VIN check · First verdict free”
+- Pricing note: “First verdict free for new accounts. Then ₦2,000 per car.”
+- No “only X left”, no “hurry”, no exclamation marks.
+- If the cap is reached, hide the free-first copy rather than saying “sold out”.
 
-## Accessibility
-- `role="status"` is not appropriate for a persistent banner; use a normal region with
-  `aria-label="Launch offer"`.
-- Dismiss button 44×44px with `aria-label="Dismiss offer"`.
-- Progress bar: `role="progressbar"` with `aria-valuemin/max/now`; visible text states the
-  same numbers.
-- Reduced motion: no animated progress fill; render the bar at its value.
+## Data
+New table `promo_grants`:
+
+```text
+firebase_uid (PK, FK users)
+inspection_id (unique, FK inspections)
+granted_at
+source = "launch_free"
+```
+
+`GET /api/promo` (public) returns:
+```json
+{ "active": true, "cap": 100, "granted": 42, "remaining": 58 }
+```
+The frontend uses only `active` to show or hide the copy. It must **not** display
+`remaining`, so there is no fake urgency and no stale number.
 
 ## Acceptance
-- `grep -R "58" web/` finds no hardcoded promo number.
-- Removing `/api/promo` or setting it inactive hides the banner.
-- No layout shift from the banner; measure CLS.
-- Works at 320/390/1440, light and dark.
+- A new account after the start date gets a paid/free entitlement on its first saved
+  inspection.
+- The same account does not get a second free verdict.
+- An account created before the start date gets nothing.
+- Grant 101 is refused when the cap is 100.
+- `paid` is true for the free verdict and the UI labels it “Launch offer”.
+- No promo number is hardcoded in `web/`.
 - No new dependency.

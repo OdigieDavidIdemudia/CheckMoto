@@ -22,9 +22,11 @@ Stop after the tasks; do not refactor anything else.
 Then, in a second run:
 
 ```text
-Implement .kiro/specs/launch-promo only. If the backend counter is not approved, implement
-variant B (static offer + real deadline) and do not display any number. Follow the tasks,
-run the checks, and report the real claimed/remaining values from the test DB.
+Implement .kiro/specs/launch-promo only. It is the free-first-verdict offer, not a counter
+and not a discount. Follow requirements.md, design.md and tasks.md. Do not add a fake
+number, countdown or carousel. Run the backend promo test, tsc and npm run build, then
+report the real granted/remaining values from the test DB and anything you could not verify.
+Stop after the tasks.
 ```
 
 ## Why this saves credits

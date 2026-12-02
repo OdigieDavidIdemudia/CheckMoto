@@ -146,6 +146,9 @@ Inspection
 | Subscriptions | None |
 | Download | **Yes for paid verdicts**: downloadable report plus a share link. The free VIN preview stays non-downloadable |
 | Dealer pack | The 10-pack is the dealer pack; no separate tier at launch |
+| Launch promo | **First verdict free** for new accounts, full report, capped at 100 accounts, no fake counter |
+| Promo eligibility | Accounts created on/after `CHECKMOTO_PROMO_START`; one per Firebase UID; no card |
+| After the promo | Normal prices; the checkout UI is still pending |
 
 The 5-pack is deliberately the best price per verdict, so it is the one highlighted on the
 pricing page. The 10-pack saves more in absolute terms but costs more per verdict.
