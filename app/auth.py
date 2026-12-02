@@ -41,7 +41,11 @@ def current_user(authorization: str | None = Header(default=None)) -> AuthUser:
     """Verify the Firebase ID token. In local mode, a bearer-less request is allowed."""
     settings = get_settings()
     if settings.allow_insecure_auth:
-        return AuthUser(uid=settings.debug_uid, email=f"{settings.debug_uid}@checkmoto.local", name="Local dev")
+        return AuthUser(
+            uid=settings.debug_uid,
+            email=settings.debug_email or f"{settings.debug_uid}@checkmoto.local",
+            name="Local dev",
+        )
 
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Sign in with a Firebase account.")

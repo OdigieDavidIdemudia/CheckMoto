@@ -32,6 +32,7 @@ class Settings:
     cors_origins: list[str] = field(default_factory=lambda: ["http://localhost:5173", "http://localhost:3000"])
     allow_insecure_auth: bool = False
     debug_uid: str = "dev-user"
+    debug_email: str | None = None
     firebase_project_id: str | None = None
     gemini_api_keys: list[str] = field(default_factory=list)
     gemini_model: str = "gemini-3.8-flash"
@@ -105,6 +106,7 @@ def get_settings() -> Settings:
         cors_origins=_csv(os.getenv("CHECKMOTO_CORS_ORIGINS")) or ["http://localhost:5173", "http://localhost:3000"],
         allow_insecure_auth=_bool(os.getenv("CHECKMOTO_ALLOW_INSECURE_AUTH"), environment == "local"),
         debug_uid=os.getenv("CHECKMOTO_DEBUG_UID") or "dev-user",
+        debug_email=os.getenv("CHECKMOTO_DEBUG_EMAIL"),
         firebase_project_id=os.getenv("GOOGLE_CLOUD_PROJECT") or os.getenv("GCLOUD_PROJECT"),
         gemini_api_keys=_keys(os.getenv("GEMINI_API_KEY"), os.getenv("GEMINI_API_KEYS")),
         gemini_model=os.getenv("CHECKMOTO_GEMINI_MODEL") or "gemini-3.8-flash",

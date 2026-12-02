@@ -21,6 +21,10 @@ exists so the choice is recorded before code.
 - `GET /api/admin/stats`: users, inspections, paid verdicts, payments, revenue, outstanding
   credits and recent payments. Requires `CHECKMOTO_ADMIN_UIDS`.
 
+A real Paystack **test** payment was completed on 1 Dec 2026: ₦2,000 test card, callback
+returned to the app, `verify` marked it paid, granted **1 credit**, and a second verify did
+not double-credit. Checkout UI and the server-side verdict gate are still pending.
+
 Not built yet: the checkout button and redirect handling in the verdict screen, server-side
 redaction of an unpaid verdict, PDF generation, and the share link. The on-screen verdict is
 still free until the UI gate lands. Offline local grading cannot be paywalled; that is a
