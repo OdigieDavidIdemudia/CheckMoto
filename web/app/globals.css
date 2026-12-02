@@ -1463,3 +1463,13 @@ section[id] {
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ---- Verdict paywall (.kiro/specs/verdict-paywall) ----------------------- */
+
+.unlock-panel {
+  border-color: var(--accent);
+}
+
+.unlock-panel .receipt-status {
+  margin-top: 12px;
+}

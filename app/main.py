@@ -547,6 +547,8 @@ async def payment_initialize(
         record = await session.get(Inspection, payload.inspection_id)
         if not record or record.firebase_uid != user.uid:
             raise HTTPException(status_code=404, detail="Inspection not found")
+        if await payment_service.has_entitlement(session, user.uid, payload.inspection_id):
+            raise HTTPException(status_code=409, detail="This verdict is already unlocked.")
     await _load_me(session, user)
     account = await session.get(User, user.uid)
     if account is None:
@@ -992,21 +994,7 @@ async def grade_inspection(
         persona,
         vin_check=vin_check,
     )
-    return GradeResponse(
-        report=prepared.report,
-        ai=_ai_out(prepared.ai, prepared.audio),
-        ai_summary=prepared.ai_summary,
-        negotiation_script=prepared.negotiation_script,
-        inspection_id=record.id,
-        market_median_ngn=prepared.market_median_ngn,
-        asking_price_ngn=payload.asking_price_ngn,
-        vehicle_label=prepared.vehicle_label,
-        vin_check=vin_check,
-        verification=prepared.verification,
-        integrity=record.answers.get("integrity"),
-        paid=await payment_service.has_entitlement(session, user.uid, record.id),
-        launch_offer=await _is_launch_offer(session, user.uid, record.id),
-    )
+    return await _grade_response(session, user, record, prepared, payload.asking_price_ngn, vin_check)
 
 
 async def _persist(
@@ -1140,6 +1128,109 @@ async def _maybe_grant_free_verdict(session: AsyncSession, uid: str, inspection_
 async def _is_launch_offer(session: AsyncSession, uid: str, inspection_id: str) -> bool:
     grant = await session.scalar(select(PromoGrant).where(PromoGrant.inspection_id == inspection_id))
     return bool(grant and grant.firebase_uid == uid)
+
+
+# ---- Verdict paywall: the server decides what an unpaid verdict shows ------
+
+LOCKED_FIELDS = ["fair_offer", "findings", "script", "download"]
+LOCKED_PRICE_LABEL = "Unlock to see the fair offer"
+PRICE_UNAVAILABLE = "Price unavailable"
+
+
+def _locked_summary(report: dict) -> str:
+    """Summary for an unpaid verdict. Uses only free fields; never the offer or the gap."""
+    repairs = f"₦{int(report.get('total_repair_cost_ngn') or 0):,.0f}"
+    # No benchmark means there is no offer to promise, so do not advertise one.
+    has_benchmark = report.get("price_label") != PRICE_UNAVAILABLE
+    dealbreakers = report.get("dealbreakers_triggered") or []
+    if dealbreakers:
+        fault = str(dealbreakers[0]).rstrip(". ")
+        offer_part = "the fair offer, " if has_benchmark else ""
+        return (
+            f"A critical problem was found: {fault}. Repair exposure is about {repairs}. "
+            f"Unlock the verdict for {offer_part}the repair breakdown and the words to use with the seller."
+        )
+    offer_part = "the fair offer, " if has_benchmark else ""
+    return (
+        f"It scored {report.get('composite_score')}/100 ({report.get('grade')}: {report.get('headline')}). "
+        f"Repair exposure is about {repairs}. Unlock the verdict to see {offer_part}"
+        "the repair breakdown and the words to use with the seller."
+    )
+
+
+def _apply_paywall(payload: dict, paid: bool) -> dict:
+    """Redact the locked fields of a verdict response unless the inspection is entitled.
+
+    `payload` holds the response fields: report, ai_summary, negotiation_script,
+    market_median_ngn and, for saved verdicts, findings. Used by every verdict response.
+    """
+    payload["paid"] = paid
+    if paid:
+        payload["locked_fields"] = []
+        return payload
+    report = dict(payload["report"])
+    no_benchmark = report.get("price_label") == PRICE_UNAVAILABLE
+    report["fair_offer_price_ngn"] = 0
+    report["price_variance_pct"] = 0.0
+    # Without a benchmark there is no offer to unlock; keep that label truthful.
+    report["price_label"] = PRICE_UNAVAILABLE if no_benchmark else LOCKED_PRICE_LABEL
+    payload["report"] = report
+    # The generated summary quotes the offer, and offer = f(median, repairs), so both go.
+    payload["ai_summary"] = _locked_summary(report)
+    payload["negotiation_script"] = ""
+    payload["market_median_ngn"] = None
+    if "findings" in payload:
+        payload["findings"] = []
+    payload["locked_fields"] = list(LOCKED_FIELDS)
+    return payload
+
+
+async def _entitled_ids(session: AsyncSession, uid: str, inspection_ids: list[str]) -> set[str]:
+    if not inspection_ids:
+        return set()
+    rows = await session.scalars(
+        select(ReportEntitlement.inspection_id).where(
+            ReportEntitlement.firebase_uid == uid,
+            ReportEntitlement.inspection_id.in_(inspection_ids),
+        )
+    )
+    return set(rows.all())
+
+
+async def _grade_response(
+    session: AsyncSession,
+    user: AuthUser,
+    record: Inspection,
+    prepared,
+    asking_price_ngn: int,
+    vin_check: dict | None,
+) -> GradeResponse:
+    paid = await payment_service.has_entitlement(session, user.uid, record.id)
+    payload = _apply_paywall(
+        {
+            "report": asdict(prepared.report),
+            "ai_summary": prepared.ai_summary,
+            "negotiation_script": prepared.negotiation_script,
+            "market_median_ngn": prepared.market_median_ngn,
+        },
+        paid,
+    )
+    return GradeResponse(
+        report=payload["report"],  # type: ignore[arg-type]
+        ai=_ai_out(prepared.ai, prepared.audio),
+        ai_summary=payload["ai_summary"],
+        negotiation_script=payload["negotiation_script"],
+        inspection_id=record.id,
+        market_median_ngn=payload["market_median_ngn"] or 0,
+        asking_price_ngn=asking_price_ngn,
+        vehicle_label=prepared.vehicle_label,
+        vin_check=vin_check,
+        verification=prepared.verification,
+        integrity=record.answers.get("integrity"),
+        paid=paid,
+        launch_offer=await _is_launch_offer(session, user.uid, record.id),
+        locked_fields=payload["locked_fields"],
+    )
 
 
 @app.get("/api/promo")
@@ -1358,27 +1449,16 @@ async def grade_with_uploads(
         media_receipts=media_receipts,
         item_evidence=item_evidence,
     )
-    return GradeResponse(
-        report=prepared.report,
-        ai=_ai_out(prepared.ai, prepared.audio),
-        ai_summary=prepared.ai_summary,
-        negotiation_script=prepared.negotiation_script,
-        inspection_id=record.id,
-        market_median_ngn=prepared.market_median_ngn,
-        asking_price_ngn=asking_price_ngn,
-        vehicle_label=prepared.vehicle_label,
-        vin_check=vin_check,
-        verification=prepared.verification,
-        integrity=record.answers.get("integrity"),
-        paid=await payment_service.has_entitlement(session, user.uid, record.id),
-        launch_offer=await _is_launch_offer(session, user.uid, record.id),
-    )
+    return await _grade_response(session, user, record, prepared, asking_price_ngn, vin_check)
 
 
-def _inspection_out(record: Inspection, vehicle: Vehicle | None = None) -> InspectionOut:
+def _inspection_out(record: Inspection, vehicle: Vehicle | None = None, paid: bool = False) -> InspectionOut:
     data = record.answers or {}
     year = int(data.get("model_year", 0))
     report = data.get("report") or {}
+    price_label = report.get("price_label")
+    if not paid and price_label != PRICE_UNAVAILABLE:
+        price_label = LOCKED_PRICE_LABEL
     return InspectionOut(
         id=record.id,
         vehicle_id=record.vehicle_id,
@@ -1391,10 +1471,11 @@ def _inspection_out(record: Inspection, vehicle: Vehicle | None = None) -> Inspe
         composite_score=record.composite_score,
         mechanical_score=record.mechanical_score,
         total_repair_cost_ngn=record.total_repair_cost_ngn,
-        fair_offer_price_ngn=record.fair_offer_price_ngn,
+        fair_offer_price_ngn=record.fair_offer_price_ngn if paid else 0,
         headline=report.get("headline"),
-        price_label=report.get("price_label"),
+        price_label=price_label,
         created_at=record.created_at.isoformat() if isinstance(record.created_at, datetime) else str(record.created_at),
+        paid=paid,
     )
 
 
@@ -1420,7 +1501,8 @@ async def my_inspections(
             for record, vehicle in rows
             if needle in f"{vehicle.make} {vehicle.model}".lower()
         ]
-    return [_inspection_out(record, vehicle) for record, vehicle in rows]
+    entitled = await _entitled_ids(session, user.uid, [record.id for record, _ in rows])
+    return [_inspection_out(record, vehicle, record.id in entitled) for record, vehicle in rows]
 
 
 @app.get("/api/inspections/{inspection_id}", response_model=PersistedGrade)
@@ -1466,19 +1548,31 @@ async def get_inspection(
                 }
             )
 
+    paid = await payment_service.has_entitlement(session, user.uid, inspection_id)
+    payload = _apply_paywall(
+        {
+            "report": report,
+            "ai_summary": data.get("ai_summary") or record.ai_summary or "",
+            "negotiation_script": data.get("negotiation_script") or record.negotiation_script or "",
+            "findings": findings,
+            "market_median_ngn": data.get("market_median_ngn"),
+        },
+        paid,
+    )
     return PersistedGrade(
-        inspection=_inspection_out(record, vehicle),
-        report=report,  # type: ignore[arg-type]
-        ai_summary=data.get("ai_summary") or record.ai_summary or "",
-        negotiation_script=data.get("negotiation_script") or record.negotiation_script or "",
-        findings=findings,
-        market_median_ngn=data.get("market_median_ngn"),
+        inspection=_inspection_out(record, vehicle, paid),
+        report=payload["report"],  # type: ignore[arg-type]
+        ai_summary=payload["ai_summary"],
+        negotiation_script=payload["negotiation_script"],
+        findings=payload["findings"],
+        market_median_ngn=payload["market_median_ngn"],
         vin_check=data.get("vin_check"),
         verification=data.get("verification"),
         integrity=data.get("integrity"),
         item_evidence=data.get("item_evidence") or [],
-        paid=await payment_service.has_entitlement(session, user.uid, inspection_id),
+        paid=paid,
         launch_offer=await _is_launch_offer(session, user.uid, inspection_id),
+        locked_fields=payload["locked_fields"],
         credits=await payment_service.credit_balance(session, user.uid),
     )
 

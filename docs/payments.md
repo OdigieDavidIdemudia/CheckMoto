@@ -1,7 +1,7 @@
 # Payments: pay once, no subscription
 
-Status: **backend implemented, checkout UI pending.** Decision recorded below. This note
-exists so the choice is recorded before code.
+Status: **verdict gate and redirect checkout implemented (2 Dec 2026); PDF and share link
+pending.** Decision recorded below.
 
 ## Implemented (1 Dec 2026)
 
@@ -23,12 +23,43 @@ exists so the choice is recorded before code.
 
 A real Paystack **test** payment was completed on 1 Dec 2026: ₦2,000 test card, callback
 returned to the app, `verify` marked it paid, granted **1 credit**, and a second verify did
-not double-credit. Checkout UI and the server-side verdict gate are still pending.
+not double-credit.
 
-Not built yet: the checkout button and redirect handling in the verdict screen, server-side
-redaction of an unpaid verdict, PDF generation, and the share link. The on-screen verdict is
-still free until the UI gate lands. Offline local grading cannot be paywalled; that is a
-product constraint to state in the paid copy.
+## Verdict gate (implemented 2 Dec 2026)
+
+- The server redacts every unpaid verdict in `_apply_paywall` (`app/main.py`), used by
+  `POST /api/grade`, `POST /api/grade/upload` and `GET /api/inspections/{id}`. Without a
+  `ReportEntitlement`: `paid=false`, `fair_offer_price_ngn=0`, `price_variance_pct=0`,
+  `price_label="Unlock to see the fair offer"`, `findings=[]`, `negotiation_script=""`,
+  `locked_fields=["fair_offer","findings","script","download"]`.
+- Also withheld when unpaid, because they reveal the offer: the generated `ai_summary`
+  (it quotes the offer; replaced with a grade-and-repairs summary) and `market_median_ngn`
+  (offer = f(median, repairs)). `GET /api/inspections` returns `fair_offer_price_ngn=0` and
+  `paid=false` per unpaid row.
+- Free: grade, headline, scores, repair total, the answered checks, VIN/history warnings,
+  integrity check. A car with no price benchmark keeps the "Price unavailable" label.
+- A client-sent `paid` flag is ignored; entitlement is read from the database only.
+- Checkout is redirect-only. Single: `initialize {package:"single", inspection_id}` from
+  the verdict; the return `/?payment=<reference>` is verified after sign-in, the query is
+  cleared, and the verdict reopens unlocked. Packs: Settings → Buy 5 / Buy 10; the return
+  shows the new balance and the verdict offers "Use 1 credit". A failed verify keeps the
+  reference in the URL and shows retry and support.
+- Mock checkout (`CHECKMOTO_PAYMENTS_MOCK`) is local only. Its redirect goes to
+  `CHECKMOTO_FRONTEND_URL`, so set that to the local web origin when testing mock checkout.
+- Test: `python tests/test_paywall.py`.
+- Mock return checked in a headless browser on 2 Dec 2026 against a local mock API: the
+  unpaid verdict showed `Locked` with no findings or script; `/?payment=<reference>`
+  verified, cleared the query and reopened the verdict with the offer and script; a pack
+  return showed "Or use 1 credit (5 left)" and unlocked the verdict, leaving 4 credits.
+
+Known limits:
+- Offline verdicts are graded on the phone and cannot be paywalled. They are labelled
+  "Offline verdict computed on this phone" and are not marked paid.
+- The offer formula and the price benchmark are public (the free VIN preview and the
+  offline grader), so a determined user can estimate the offer. The gate protects the
+  computed verdict, the per-item breakdown and the script, not the formula.
+
+Not built yet: PDF generation and the share link.
 
 ## Launch promo: first verdict free (implemented 2 Dec 2026)
 
@@ -166,14 +197,14 @@ Inspection
 | Dealer pack | The 10-pack is the dealer pack; no separate tier at launch |
 | Launch promo | **First verdict free** for new accounts, full report, capped at 100 accounts, no fake counter |
 | Promo eligibility | Accounts created on/after `CHECKMOTO_PROMO_START`; one per Firebase UID; no card |
-| After the promo | Normal prices; the checkout UI is still pending |
+| After the promo | Normal prices; later verdicts are locked until paid or a credit is spent |
 
 The 5-pack is deliberately the best price per verdict, so it is the one highlighted on the
 pricing page. The 10-pack saves more in absolute terms but costs more per verdict.
 
 Implementation status: pricing is on the marketing page (`web/lib/pricing.ts`,
-`PricingSection`). Checkout is **not built**. The API must own these prices at checkout;
-the client must never send an amount.
+`PricingSection`). Checkout is redirect-only through `initialize`/`verify`. The API owns
+these prices; the client never sends an amount.
 
 ## Open decisions
 

@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { api, type Me, type Persona } from "@/lib/api";
+import { api, PENDING_UNLOCK_KEY, type Me, type Persona } from "@/lib/api";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { clearLocalData } from "@/lib/db";
 import { firebaseEnabled, signOutFirebase } from "@/lib/firebase";
+import { VERDICT_PACKAGES } from "@/lib/pricing";
+
+const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+const PACKS = VERDICT_PACKAGES.filter((pkg) => pkg.verdicts > 1);
 
 const CITIES = ["Lagos", "Abuja", "Port Harcourt", "Other"];
 const PERSONAS: { id: Persona; label: string }[] = [
@@ -27,6 +31,38 @@ export default function SettingsPage({
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!online) return;
+    let cancelled = false;
+    api
+      .paymentMe()
+      .then((wallet) => {
+        if (!cancelled) setCredits(wallet.credits);
+      })
+      .catch(() => {
+        if (!cancelled) setCredits(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [online]);
+
+  async function buy(packageId: string) {
+    setBuying(packageId);
+    setMessage(null);
+    try {
+      const { authorization_url } = await api.initializePayment(packageId);
+      if (!authorization_url) throw new Error("no checkout url");
+      sessionStorage.removeItem(PENDING_UNLOCK_KEY); // a pack unlocks nothing by itself
+      window.location.assign(authorization_url);
+    } catch {
+      setMessage("Could not start the payment. Check your connection and try again.");
+      setBuying(null);
+    }
+  }
 
   async function update(patch: { persona?: Persona; city?: string }) {
     setBusy(true);
@@ -90,6 +126,31 @@ export default function SettingsPage({
             Sign out
           </button>
         )}
+      </div>
+
+      <div className="card p-4">
+        <h2 className="text-sm font-bold">Verdict credits</h2>
+        <p className="muted mt-1 text-sm">
+          {credits === null
+            ? online
+              ? "Checking your balance…"
+              : "Connect to see your balance."
+            : `${credits} ${credits === 1 ? "credit" : "credits"} available. One credit unlocks one verdict.`}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {PACKS.map((pkg) => (
+            <button
+              key={pkg.id}
+              className="btn"
+              type="button"
+              disabled={!online || buying !== null}
+              onClick={() => void buy(pkg.id)}
+            >
+              {buying === pkg.id ? "Opening checkout…" : `Buy ${pkg.verdicts} for ${naira.format(pkg.priceNgn)}`}
+            </button>
+          ))}
+        </div>
+        <p className="muted mt-2 text-xs">One-time payment through Paystack. CheckMoto never sees your card.</p>
       </div>
 
       <div className="card p-4">

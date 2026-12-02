@@ -202,7 +202,20 @@ export interface InspectionRow {
   headline?: string | null;
   price_label?: string | null;
   created_at: string;
+  paid?: boolean;
 }
+
+/** Fields the server withholds from an unpaid verdict. Set by the server only. */
+export type LockedField = "fair_offer" | "findings" | "script" | "download";
+
+/** sessionStorage key set before a single-verdict checkout so the return can reopen it. */
+export const PENDING_UNLOCK_KEY = "checkmoto.pendingUnlock";
+
+const SUPPORT_WHATSAPP = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || "").replace(/\D/g, "");
+/** Support link for payment problems: WhatsApp when configured, else the contact email. */
+export const SUPPORT_HREF = SUPPORT_WHATSAPP
+  ? `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent("Hi CheckMoto, I need help with a verdict payment.")}`
+  : "mailto:privacy@checkmoto.ng";
 
 export interface Finding {
   prompt: string;
@@ -256,6 +269,8 @@ export interface InspectionDetail {
   item_evidence?: ItemEvidence[];
   paid?: boolean;
   launch_offer?: boolean;
+  locked_fields?: LockedField[];
+  credits?: number;
 }
 
 export interface GradeResponse {
@@ -280,6 +295,7 @@ export interface GradeResponse {
   integrity?: IntegritySeal | null;
   paid?: boolean;
   launch_offer?: boolean;
+  locked_fields?: LockedField[];
 }
 
 /** Public launch-promo state. The UI reads only `active`; it never shows a count. */
@@ -353,6 +369,10 @@ export const api = {
       `/api/payments/verify/${encodeURIComponent(reference)}`,
     ),
   paymentMe: () => request<{ credits: number }>("/api/payments/me"),
+  unlockInspection: (inspectionId: string) =>
+    request<{ paid: boolean; credits: number }>(`/api/inspections/${encodeURIComponent(inspectionId)}/unlock`, {
+      method: "POST",
+    }),
   adminStats: () =>
     request<{
       users: number;

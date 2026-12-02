@@ -122,6 +122,7 @@ class GradeResponse(BaseModel):
     integrity: dict | None = None
     paid: bool = False
     launch_offer: bool = False
+    locked_fields: list[str] = []
 
 
 class VinOut(BaseModel):
@@ -160,6 +161,7 @@ class InspectionOut(BaseModel):
     headline: str | None = None
     price_label: str | None = None
     created_at: str
+    paid: bool = False
 
 
 class PersistedGrade(BaseModel):
@@ -175,4 +177,5 @@ class PersistedGrade(BaseModel):
     item_evidence: list[dict] = []
     paid: bool = False
     launch_offer: bool = False
+    locked_fields: list[str] = []
     credits: int = 0

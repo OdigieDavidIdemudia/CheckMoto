@@ -12,7 +12,7 @@ import {
 } from "@/lib/api";
 import { deleteAudit, listAudits, updateAudit, type LocalAudit } from "@/lib/db";
 import { gradeColor } from "@/lib/local";
-import VerdictScreen, { type VerdictView } from "./VerdictScreen";
+import VerdictScreen, { viewFromDetail, type VerdictView } from "./VerdictScreen";
 
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
 
@@ -27,13 +27,28 @@ interface Row {
   score: number;
   headline: string;
   offer: number;
+  noBenchmark: boolean;
+  locked: boolean;
   savedAt: number;
   synced: boolean;
   queuedMedia?: boolean;
   local?: LocalAudit;
 }
 
-export default function VerdictsPage({ online, onInspect }: { online: boolean; onInspect: () => void }) {
+export default function VerdictsPage({
+  online,
+  onInspect,
+  openId,
+  onOpened,
+  onBuyCredits,
+}: {
+  online: boolean;
+  onInspect: () => void;
+  /** Saved verdict to open on arrival, e.g. after a checkout return. */
+  openId?: string | null;
+  onOpened?: () => void;
+  onBuyCredits?: () => void;
+}) {
   const [server, setServer] = useState<InspectionRow[]>([]);
   const [local, setLocal] = useState<LocalAudit[]>([]);
   const [query, setQuery] = useState("");
@@ -138,6 +153,8 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
         score: (audit.report as Report).composite_score,
         headline: (audit.report as Report).headline,
         offer: (audit.report as Report).fair_offer_price_ngn,
+        noBenchmark: (audit.report as Report).price_label === "Price unavailable",
+        locked: false, // computed on this phone; cannot be gated
         savedAt: audit.savedAt,
         synced: false,
         queuedMedia: Boolean(
@@ -155,6 +172,8 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
         score: row.composite_score,
         headline: row.headline ?? "",
         offer: row.fair_offer_price_ngn,
+        noBenchmark: row.price_label === "Price unavailable",
+        locked: row.paid === false,
         savedAt: new Date(row.created_at).getTime(),
         synced: true,
       })),
@@ -182,28 +201,24 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
       });
       return;
     }
+    await openServer(row.id);
+  }
+
+  async function openServer(id: string) {
     try {
-      const payload: InspectionDetail = await api.inspection(row.id);
-      setDetail({
-        view: {
-          report: payload.report,
-          summary: payload.ai_summary,
-          script: payload.negotiation_script,
-          label: `${payload.inspection.model_year} ${payload.inspection.make ?? ""} ${payload.inspection.model ?? ""}`.trim(),
-          median: payload.market_median_ngn ?? 0,
-          offline: false,
-          vinCheck: payload.vin_check ?? null,
-          verification: payload.verification ?? null,
-          integrity: payload.integrity ?? null,
-          inspectionId: row.id,
-          launchOffer: payload.paid === true && payload.launch_offer === true,
-        },
-        findings: payload.findings ?? [],
-      });
+      const payload: InspectionDetail = await api.inspection(id);
+      setDetail({ view: viewFromDetail(payload, id), findings: payload.findings ?? [] });
     } catch {
       setError("That verdict could not be opened.");
     }
   }
+
+  // Open a specific saved verdict once, e.g. after returning from checkout.
+  useEffect(() => {
+    if (!openId || !online) return;
+    void openServer(openId).finally(() => onOpened?.());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, online]);
 
   async function share(row: Row) {
     try {
@@ -239,7 +254,14 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
       <VerdictScreen
         result={detail.view}
         findings={detail.findings}
-        onBack={() => setDetail(null)}
+        onBack={() => {
+          setDetail(null);
+          void load();
+        }}
+        onUnlocked={async () => {
+          if (detail.view.inspectionId) await openServer(detail.view.inspectionId);
+        }}
+        onBuyCredits={onBuyCredits}
       />
     );
   }
@@ -286,7 +308,12 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
             <p className="truncate text-sm font-semibold">{row.label}</p>
             <p className="muted truncate text-xs">{row.headline || "Saved verdict"}</p>
             <p className="muted mt-1 text-xs">
-              {row.offer > 0 ? `${naira.format(row.offer)} offer` : "No price benchmark"} ·{" "}
+              {row.noBenchmark
+                ? "No price benchmark"
+                : row.locked
+                  ? "Offer locked"
+                  : `${naira.format(row.offer)} offer`}{" "}
+              ·{" "}
               {new Date(row.savedAt).toLocaleDateString("en-NG", { day: "2-digit", month: "short" })}
             </p>
           </div>
@@ -297,19 +324,21 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
               </span>
             )}
             <div className="flex gap-1">
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={`Share ${row.label}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void share(row);
-                }}
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
+              {!row.locked && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={`Share ${row.label}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void share(row);
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              )}
               <button
                 type="button"
                 className="icon-btn"

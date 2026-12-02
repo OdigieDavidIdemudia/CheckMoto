@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 
 import {
   api,
+  PENDING_UNLOCK_KEY,
+  SUPPORT_HREF,
   setTokenProvider,
   type ChecklistItemOut,
   type CommunityHistory,
@@ -113,6 +115,8 @@ interface ResultView {
   integrity?: import("@/lib/api").IntegritySeal | null;
   inspectionId?: string | null;
   launchOffer?: boolean;
+  paid?: boolean;
+  lockedFields?: import("@/lib/api").LockedField[];
 }
 
 function localScript(report: Report, label: string, asking: number): { summary: string; script: string } {
@@ -139,6 +143,11 @@ export default function CheckMotoApp() {
   const [tab, setTab] = useState<Tab>("inspect");
   const [step, setStep] = useState<Step>("vin");
   const [authReady, setAuthReady] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState<{ kind: "pending" | "ok" | "error"; text: string } | null>(
+    null,
+  );
+  const [paymentOpenId, setPaymentOpenId] = useState<string | null>(null);
+  const [paymentAttempt, setPaymentAttempt] = useState(0);
   const [authUser, setAuthUser] = useState<{ uid: string; email: string | null } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [meLoading, setMeLoading] = useState(true);
@@ -228,9 +237,9 @@ export default function CheckMotoApp() {
       });
     };
 
+    const params = new URLSearchParams(window.location.search);
     const hasHint =
-      localStorage.getItem("checkmoto.authHint") === "1" ||
-      new URLSearchParams(window.location.search).get("app") === "1";
+      localStorage.getItem("checkmoto.authHint") === "1" || params.get("app") === "1" || params.has("payment");
 
     if (hasHint) {
       start();
@@ -270,6 +279,47 @@ export default function CheckMotoApp() {
     void loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, authUser]);
+
+  // Checkout return: /?payment=<reference>. The server verifies; the client never decides.
+  useEffect(() => {
+    if (!authReady) return;
+    const reference = new URLSearchParams(window.location.search).get("payment");
+    if (!reference) return;
+    if (firebaseEnabled && !authUser) return; // wait for sign-in; the reference stays in the URL
+    if (!firebaseEnabled) setShowApp(true);
+    let cancelled = false;
+    setPaymentNotice({ kind: "pending", text: "Confirming your payment…" });
+    api
+      .verifyPayment(reference)
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.paid) throw new Error("not paid");
+        window.history.replaceState({}, "", window.location.pathname);
+        // The server's record of the payment decides which verdict opens, not the browser.
+        sessionStorage.removeItem(PENDING_UNLOCK_KEY);
+        const inspectionId = result.entitled ? result.inspection_id : null;
+        if (inspectionId) {
+          setPaymentNotice({ kind: "ok", text: "Payment confirmed. Your verdict is unlocked." });
+          setPaymentOpenId(inspectionId);
+          setTab("verdicts");
+        } else {
+          setPaymentNotice({
+            kind: "ok",
+            text: `Payment confirmed. You have ${result.credits} ${result.credits === 1 ? "credit" : "credits"}.`,
+          });
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPaymentNotice({
+          kind: "error",
+          text: "We could not confirm that payment yet. If you were charged, do not pay again.",
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, authUser, paymentAttempt]);
 
   useEffect(() => {
     setConsent(loadConsent());
@@ -668,6 +718,8 @@ export default function CheckMotoApp() {
         integrity: response.integrity ?? null,
         inspectionId: response.inspection_id,
         launchOffer: response.paid === true && response.launch_offer === true,
+        paid: response.paid === true,
+        lockedFields: response.locked_fields ?? [],
       });
       await saveAudit({
         vehicleId: vehicle.id,
@@ -996,8 +1048,45 @@ export default function CheckMotoApp() {
         </div>
       </header>
 
+      {paymentNotice && (
+        <div
+          className="notice mb-4"
+          role={paymentNotice.kind === "error" ? "alert" : "status"}
+          style={
+            paymentNotice.kind === "error"
+              ? { borderColor: "var(--blocker)", color: "var(--blocker)" }
+              : paymentNotice.kind === "ok"
+                ? { borderColor: "var(--ready)", color: "var(--ready)" }
+                : undefined
+          }
+        >
+          <p>{paymentNotice.text}</p>
+          {paymentNotice.kind === "error" && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button className="btn" type="button" onClick={() => setPaymentAttempt((n) => n + 1)}>
+                Try again
+              </button>
+              <a className="btn" href={SUPPORT_HREF} target="_blank" rel="noreferrer noopener">
+                Contact support
+              </a>
+            </div>
+          )}
+          {paymentNotice.kind === "ok" && (
+            <button className="btn mt-2" type="button" onClick={() => setPaymentNotice(null)}>
+              Dismiss
+            </button>
+          )}
+        </div>
+      )}
+
       {tab === "verdicts" ? (
-        <VerdictsPage online={online} onInspect={() => setTab("inspect")} />
+        <VerdictsPage
+          online={online}
+          onInspect={() => setTab("inspect")}
+          openId={paymentOpenId}
+          onOpened={() => setPaymentOpenId(null)}
+          onBuyCredits={() => setTab("settings")}
+        />
       ) : tab === "settings" ? (
         <SettingsPage
           online={online}
@@ -1747,6 +1836,13 @@ export default function CheckMotoApp() {
             repair_cost_ngn: item.repair_cost_ngn,
           }))}
           onNew={restart}
+          onUnlocked={async () => {
+            if (!result.inspectionId) return;
+            const id = result.inspectionId;
+            const [{ viewFromDetail }, detail] = await Promise.all([import("./VerdictScreen"), api.inspection(id)]);
+            setResult(viewFromDetail(detail, id));
+          }}
+          onBuyCredits={() => setTab("settings")}
           saved
         />
       )}
