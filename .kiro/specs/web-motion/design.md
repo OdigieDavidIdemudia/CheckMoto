@@ -60,9 +60,11 @@ The grade already re-renders on toggle. Add a `key={evidence ? "with" : "without
 
 ## Constraints
 - Only `web/components/CheckMotoApp.tsx`, `web/components/Reveal.tsx`, `web/app/globals.css`.
-- No `framer-motion`, no GSAP, no Lottie.
+- No `framer-motion`, no GSAP, no Lottie, no Three.js, no Animate.css, no AOS.
 - Do not touch backend, payments, auth or app screens.
 - Respect `prefers-reduced-motion` in every rule.
+- The library matrix in `docs/animation-libraries.md` decides what may be proposed later.
+  Kiro must not install anything unapproved.
 
 ## Verification
 - `npm exec tsc -- --noEmit` and `npm run build`.

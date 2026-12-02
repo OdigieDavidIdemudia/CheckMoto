@@ -38,5 +38,16 @@ finished without looking AI-generated or slowing it down. Scope: the public home
 - Works at 390px and 1440px, light and dark.
 - Keyboard focus shows the same state as hover on pricing cards.
 
+## Library policy
+- This pass uses **no animation library**. CSS plus one IntersectionObserver hook only.
+- `docs/animation-libraries.md` is binding. GSAP, Motion, Anime.js, AutoAnimate, Lenis,
+  AOS, Animate.css, Lottie, Three.js, MagicUI, React Bits and Unizoy are not installed.
+- If a task cannot be done cleanly in CSS, stop and submit the library proposal in that
+  document. Do not install first.
+- Future candidates, not this pass: Motion for app layout transitions; AutoAnimate for the
+  Verdicts list; Lottie for one lazy-loaded illustration; GSAP only on a separate campaign
+  page.
+
 ## Out of scope
-App screens, evidence capture, verdict screen, admin, payment UI.
+App screens, evidence capture, verdict screen, admin, payment UI, scroll hijacking,
+autoplay carousels and any new npm package.

@@ -25,6 +25,15 @@ not developers.
 - 44px targets, 16px body, no horizontal scroll at 320/390px.
 - Do not refactor unrelated components. Keep diffs small and reviewable.
 
+## Animation libraries
+- Default: CSS transitions plus the `Reveal` IntersectionObserver hook. No library.
+- Do not install GSAP, Motion, Anime.js, AutoAnimate, Lenis, AOS, Animate.css, Lottie,
+  Three.js, MagicUI, React Bits or Unizoy on your own.
+- If a task seems to need one, stop and submit the library proposal in
+  `docs/animation-libraries.md` (name, measured size, why CSS is insufficient,
+  reduced-motion behaviour, cleanup, licence, fallback). Wait for approval.
+- The full decision matrix is `docs/animation-libraries.md`. It is binding.
+
 ## Homepage files
 - `web/components/CheckMotoApp.tsx`: `MarketingHero`, `VinPreview`, `PricingSection`,
   `HomeSections`, `PublicLanding`.

@@ -36,6 +36,8 @@ Stop after the tasks.
 - The stop conditions prevent “while I was here” refactors.
 - Acceptance commands are included, so verification happens in the same run.
 - The promo spec forbids a fake number, so Kiro will not invent one to satisfy the copy.
+- The animation library matrix (`docs/animation-libraries.md`) stops Kiro from installing
+  GSAP/Motion/Lottie “to be safe”. A library needs a written proposal and approval.
 
 ## Review checklist
 
