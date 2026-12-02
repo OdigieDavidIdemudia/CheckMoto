@@ -151,6 +151,8 @@ async def health(session: AsyncSession = Depends(get_session)) -> dict:
         "llm_fallback": bool(settings.opencode_go_api_key),
         "auth_insecure": settings.allow_insecure_auth,
         "vehicles": vehicle_count,
+        # Render injects the deployed commit, so a deploy can be verified from outside.
+        "commit": (os.getenv("RENDER_GIT_COMMIT") or "local")[:7],
     }
 
 
