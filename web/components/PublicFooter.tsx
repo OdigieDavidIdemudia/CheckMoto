@@ -26,6 +26,7 @@ export default function PublicFooter() {
           <p className="text-xs font-bold uppercase tracking-wide">Legal</p>
           <div className="mt-2 flex flex-col gap-2 text-sm">
             <a className="muted" href="/privacy">Privacy</a>
+            <a className="muted" href="/terms">Terms</a>
             {whatsapp ? (
               <a
                 className="muted"

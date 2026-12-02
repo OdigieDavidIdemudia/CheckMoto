@@ -1015,6 +1015,13 @@ export default function CheckMotoApp() {
             </svg>
             Privacy
           </a>
+          <a href="/terms" className="sidebar-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M7 3h7l4 4v14H7z" strokeLinejoin="round" />
+              <path d="M14 3v5h5M10 12h5M10 16h5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Terms
+          </a>
         </div>
       </aside>
 
@@ -2340,7 +2347,7 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
       <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Pay once per verdict.</h2>
       <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
         The inspection and the grade are free. You pay only when you unlock the final verdict:
-        the grade, the repair breakdown, the fair offer and the words to use with the seller.
+        the repair breakdown, the fair offer and the words to use with the seller.
       </p>
       {promoActive && (
         <p className="mt-2 max-w-2xl text-sm font-semibold">
@@ -2387,8 +2394,11 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
       </div>
 
       <p className="muted mt-3 text-xs leading-relaxed">
-        One-time payment, no subscription. A verdict covers one car and stays open for you. Paid
-        verdicts will include a downloadable report and a share link when payments open in the app.
+        One-time payment, no subscription. A verdict covers one car and stays open for you.{" "}
+        <a className="link" href="/terms#refunds">
+          Read the terms and refund policy
+        </a>
+        .
       </p>
     </section>
   );
@@ -2403,9 +2413,21 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
   const start = onStart ?? focusVin;
 
   const faqs = [
+    ...(promoActive
+      ? [
+          {
+            q: "Is the first verdict really free?",
+            a: "For a new account created during the launch offer, yes. Your first saved verdict includes the full repair breakdown, fair offer and seller script. One per account, up to 100 accounts. Later verdicts are paid.",
+          },
+        ]
+      : []),
     {
       q: "Is the VIN check free?",
       a: "Yes. VIN validation, factory decode and free NHTSA recalls cost nothing. You only need an account to save inspections and media.",
+    },
+    {
+      q: "How much does a verdict cost?",
+      a: "₦2,000 for one verdict, ₦7,000 for five, or ₦16,000 for ten. It is a one-time payment, not a subscription. Credits stay on your account until you use them.",
     },
     {
       q: "Do I need a scanner?",

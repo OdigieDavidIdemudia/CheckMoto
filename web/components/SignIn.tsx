@@ -145,6 +145,10 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </button>
         <p className="muted text-xs">
           By continuing you agree to the{" "}
+          <a className="link" href="/terms">
+            terms of use
+          </a>{" "}
+          and the{" "}
           <a className="link" href="/privacy">
             privacy notice
           </a>

@@ -36,7 +36,7 @@ export default function PrivacyPage() {
 
       <div className="mx-auto max-w-2xl">
         <h1 className="mt-4 text-3xl font-bold">Privacy and consent</h1>
-        <p className="muted mt-2 text-sm">Version 2026-11-29</p>
+        <p className="muted mt-2 text-sm">Version 2026-12-02</p>
 
         <section className="mt-8 space-y-6 text-sm leading-relaxed">
         <div>
@@ -45,7 +45,13 @@ export default function PrivacyPage() {
             <li>Your VIN and inspection answers, plus the asking price you enter.</li>
             <li>Optional engine audio, and optional photos of the engine bay, dashboard, interior and wheels.</li>
             <li>A VIN plate or engine-number photo, only if the VIN cannot be read.</li>
-            <li>Your account identifier from Firebase Authentication.</li>
+            <li>Your account identifier and email from Firebase Authentication.</li>
+            <li>
+              Payment records from Paystack: reference, package, amount, status and date. We do not receive
+              your card number, CVV or bank credentials.
+            </li>
+            <li>Your credit balance, unlocked verdicts and, if you use the launch offer, its one-per-account grant.</li>
+            <li>Support messages you send us.</li>
           </ul>
         </div>
 
@@ -53,7 +59,9 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-bold">Why we collect it</h2>
           <p className="mt-2">
             To grade the car, estimate Lagos repair costs, and write a negotiation script. Media is used only to
-            check the answers you choose to verify. Nothing is used for advertising, and we do not sell data.
+            check the answers you choose to verify. Payment data is used to unlock the verdict you bought,
+            maintain your credit balance, prevent duplicate charges and support you. Nothing is used for
+            advertising, and we do not sell data.
           </p>
         </div>
 
@@ -75,10 +83,12 @@ export default function PrivacyPage() {
         <div>
           <h2 className="text-lg font-bold">Where it is stored</h2>
           <p className="mt-2">
-            Structured data is stored in a private PostgreSQL database. Media is stored in private object
-            storage and is never served from a public URL; only you can fetch it through the authenticated API.
-            Audio and photos are sent to Google Gemini only when cloud analysis is enabled, for the purpose of
-            grading that inspection. Deleting an inspection deletes its audio, dashboard photo and VIN plate photo.
+            Structured data is stored in a private PostgreSQL database. Media is stored on a private server
+            disk and is never served from a public URL; only you can fetch it through the authenticated API.
+            Card payments are processed by Paystack under its own privacy terms; CheckMoto stores only the
+            transaction reference and the payment details needed to reconcile the purchase. Audio and photos
+            are sent to Google Gemini only when cloud analysis is enabled, for the purpose of grading that
+            inspection.
           </p>
         </div>
 
@@ -87,8 +97,10 @@ export default function PrivacyPage() {
           <p className="mt-2">
             Audio, photos and VIN plate pictures are deleted as soon as the verdict is saved. We keep only
             the report, the grade, and a cryptographic fingerprint (SHA-256) of each file so you can show
-            the report was not altered. Reports stay until you delete them. Consent records are kept with
-            the inspection so we can show what you agreed to and when.
+            the report was not altered. Reports stay until you delete them. Payment, credit and launch-offer
+            records stay while your account is active and for as long as we need them for accounting,
+            disputes, fraud prevention or a legal obligation. Consent records are kept with the inspection
+            so we can show what you agreed to and when.
           </p>
         </div>
 
@@ -98,20 +110,26 @@ export default function PrivacyPage() {
             Under the Nigeria Data Protection Act 2023 you can access, correct, or delete your data, withdraw
             consent at any time, and complain to the Nigeria Data Protection Commission. Withdrawing processing
             consent stops future media analysis; it does not change inspections already completed. Withdrawing
-            contribution consent also removes your inspections from community results.
+            contribution consent also removes your inspections from community results. Some payment records may
+            be kept after a deletion request where the law requires it, for example for tax, accounting or
+            dispute records.
           </p>
         </div>
 
         <div>
           <h2 className="text-lg font-bold">Contact</h2>
           <p className="mt-2">
-            Privacy requests: <span className="font-mono">privacy@checkmoto.ng</span>
+            Privacy requests and payment support: <span className="font-mono">privacy@checkmoto.ng</span>.
+          </p>
+          <p className="mt-2">
+            Read the <a className="link" href="/terms">terms of use</a> for the paid verdict, credit and launch-offer
+            rules.
           </p>
         </div>
 
         <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
-          This page is a product draft and not legal advice. Have counsel review it, and publish the registered
-          company name and address, before launch.
+          This page is a product draft and not legal advice. Counsel should review it, and the registered
+          operator name, RC/BN and address should be published here before paid launch.
         </p>
       </section>
         <PublicFooter />
