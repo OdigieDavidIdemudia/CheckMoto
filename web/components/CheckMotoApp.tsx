@@ -824,17 +824,6 @@ export default function CheckMotoApp() {
     )
     .map((item) => item.item_key as string);
 
-  if (!authReady) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4">
-        <div className="text-center">
-          <img src="/logo-mark.svg" alt="CheckMoto" width={52} height={52} className="brand-mark mx-auto rounded-xl" />
-          <p className="muted mt-3 text-sm">Loading CheckMoto…</p>
-        </div>
-      </main>
-    );
-  }
-
   if (!authUser && !showApp) {
     if (showAuth && firebaseEnabled) {
       return (
@@ -858,6 +847,17 @@ export default function CheckMotoApp() {
             else setShowApp(true);
           }}
         />
+      </main>
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4">
+        <div className="text-center">
+          <img src="/logo-mark.svg" alt="CheckMoto" width={52} height={52} className="brand-mark mx-auto rounded-xl" />
+          <p className="muted mt-3 text-sm">Loading CheckMoto…</p>
+        </div>
       </main>
     );
   }

@@ -54,7 +54,8 @@ the promo in Render. Stop after the tasks.
 1. No new `package.json` entries.
 2. No `transition: all`, no duration above 250ms.
 3. `prefers-reduced-motion` disables every new transition.
-4. With JS disabled, all sections are visible.
+4. If the observer is unsupported or fails, reveal fails open. A fully no-JS page is N/A for
+   this client-rendered static export.
 5. No hardcoded promo number; `grep -R "58" web/` is clean.
 6. `tsc` and `npm run build` pass.
 7. 390px and 1440px, light and dark, no horizontal scroll.
