@@ -59,7 +59,9 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
       import("firebase/auth"),
       getFirebaseApp(),
     ]);
-    void completeGoogleRedirect();
+    // Deliver a redirect sign-in result even if the listener misses its first event.
+    const redirected = await completeGoogleRedirect();
+    if (redirected) callback(redirected);
     return onAuthStateChanged(getAuth(app), (user) => callback(user ? mapUser(user) : null));
   } catch {
     callback(null);
@@ -79,6 +81,15 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   provider.setCustomParameters({ prompt: "select_account" });
   await signInWithRedirect(auth, provider);
   return null;
+}
+
+export async function signInWithGooglePopup(): Promise<AuthUser | null> {
+  const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
+  const auth = await getAuthInstance();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const result = await signInWithPopup(auth, provider);
+  return result.user ? mapUser(result.user) : null;
 }
 
 export async function completeGoogleRedirect(): Promise<AuthUser | null> {

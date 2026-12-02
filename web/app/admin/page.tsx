@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 
 import { api, setTokenProvider } from "@/lib/api";
-import { firebaseEnabled, getAccessToken, signInWithGoogle, signOutFirebase, watchAuth } from "@/lib/firebase";
+import {
+  firebaseEnabled,
+  getAccessToken,
+  signInWithGoogle,
+  signInWithGooglePopup,
+  signOutFirebase,
+  watchAuth,
+} from "@/lib/firebase";
 
 type Stats = Awaited<ReturnType<typeof api.adminStats>>;
 
@@ -30,6 +37,15 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
+    // A redirect sign-in error is kept in sessionStorage by the auth helper.
+    const authError = sessionStorage.getItem("checkmoto.authError");
+    if (authError) {
+      setError(authError);
+      sessionStorage.removeItem("checkmoto.authError");
+    }
+  }, []);
+
+  useEffect(() => {
     if (!user) {
       setStats(null);
       return;
@@ -51,6 +67,19 @@ export default function AdminPage() {
       if (next) setUser({ uid: next.uid, email: next.email });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function googlePopup() {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await signInWithGooglePopup();
+      if (next) setUser({ uid: next.uid, email: next.email });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google popup sign-in failed.");
     } finally {
       setBusy(false);
     }
@@ -90,12 +119,31 @@ export default function AdminPage() {
           <button className="btn btn-primary mt-4" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
             {busy ? "Opening Google…" : "Continue with Google"}
           </button>
+          <button className="btn mt-2" type="button" onClick={googlePopup} disabled={busy || !firebaseEnabled}>
+            {busy ? "Opening Google…" : "Use a popup instead"}
+          </button>
+          <p className="muted mt-3 text-xs">
+            If Google returns here without signing you in, use the popup and allow it in your browser.
+          </p>
         </div>
+      )}
+
+      {user && (
+        <p className="muted mt-4 text-xs">
+          Signed in as {user.email ?? "no email"} · UID <span className="font-mono">{user.uid}</span>
+        </p>
       )}
 
       {error && (
         <div className="notice mt-4" style={{ borderColor: "var(--blocker)", color: "var(--blocker)" }}>
-          {error}
+          <p>{error}</p>
+          {user && error.toLowerCase().includes("admin") && (
+            <p className="mt-2 text-xs">
+              This account’s UID is <span className="font-mono">{user.uid}</span>. Add it to{" "}
+              <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span> in Render, save, and wait for the service to
+              restart.
+            </p>
+          )}
         </div>
       )}
 
