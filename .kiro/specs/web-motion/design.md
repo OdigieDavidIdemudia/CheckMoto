@@ -37,7 +37,8 @@ CSS in `web/app/globals.css`:
 ```
 
 Important: `.reveal` is visible by default. `opacity: 0` only applies after JS sets
-`data-reveal`, so no-JS shows content.
+`data-reveal`. If the observer never fires, the element must still be made visible; the
+static export is client-rendered, so a fully no-JS page is N/A.
 
 Wrap: the four `HomeSections` blocks (problem, how, what you get, pricing) and the FAQ
 block. Do not wrap the hero or the VIN input; they must paint immediately.

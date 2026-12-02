@@ -29,7 +29,9 @@ finished without looking AI-generated or slowing it down. Scope: the public home
 - Any new npm package.
 
 ## Acceptance criteria
-- With JavaScript disabled or the observer unsupported, all content is visible.
+- If `IntersectionObserver` is unsupported, or the observer never fires, the reveal must
+  fail open: content becomes visible. The static export is client-rendered, so a fully
+  JavaScript-disabled page is **N/A** for this architecture; do not treat it as a blocker.
 - With `prefers-reduced-motion: reduce`, no transform or opacity transition runs.
 - Cumulative Layout Shift caused by these effects is effectively zero; elements keep their
   space before reveal.
