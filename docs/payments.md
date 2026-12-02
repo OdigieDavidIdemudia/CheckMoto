@@ -1,7 +1,7 @@
 # Payments: pay once, no subscription
 
-Status: **verdict gate and redirect checkout implemented (2 Dec 2026); PDF and share link
-pending.** Decision recorded below.
+Status: **verdict gate and redirect checkout live in production (2 Dec 2026, API commit
+`b0be16b`); PDF and share link pending.** Decision recorded below.
 
 ## Implemented (1 Dec 2026)
 
@@ -51,6 +51,10 @@ not double-credit.
   unpaid verdict showed `Locked` with no findings or script; `/?payment=<reference>`
   verified, cleared the query and reopened the verdict with the offer and script; a pack
   return showed "Or use 1 credit (5 left)" and unlocked the verdict, leaving 4 credits.
+- Live production check on 2 Dec 2026: `/health` reported API commit `b0be16b`; a signed-in
+  grade returned `paid=false`, `fair_offer_price_ngn=0`, empty findings and script, and the
+  same redaction on direct detail and list access. The test inspection and auth user were
+  deleted. `/api/promo` remained `active:false`; the promo is **not** enabled in Render.
 
 Known limits:
 - Offline verdicts are graded on the phone and cannot be paywalled. They are labelled
