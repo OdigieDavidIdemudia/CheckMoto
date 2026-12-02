@@ -29,6 +29,16 @@ report the real granted/remaining values from the test DB and anything you could
 Stop after the tasks.
 ```
 
+Then a third run:
+
+```text
+Implement .kiro/specs/verdict-paywall only. The server must redact unpaid verdicts; the UI
+must never be the gate. Follow requirements.md, design.md and tasks.md. Use the existing
+Paystack initialize/verify endpoints and redirect, no new SDK. Run test_paywall, test_promo,
+test_api, tsc and npm run build, then test the mock checkout return end to end. Do not enable
+the promo in Render. Stop after the tasks.
+```
+
 ## Why this saves credits
 
 - One spec per run. Kiro does not need to read the whole repo.

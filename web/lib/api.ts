@@ -352,6 +352,7 @@ export const api = {
     request<{ paid: boolean; credits: number; inspection_id: string | null; entitled: boolean }>(
       `/api/payments/verify/${encodeURIComponent(reference)}`,
     ),
+  paymentMe: () => request<{ credits: number }>("/api/payments/me"),
   adminStats: () =>
     request<{
       users: number;
