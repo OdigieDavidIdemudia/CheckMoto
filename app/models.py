@@ -164,6 +164,19 @@ class ReportEntitlement(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class PromoGrant(Base):
+    """Launch offer: one free verdict per account, ever. Capped by CHECKMOTO_PROMO_CAP."""
+
+    __tablename__ = "promo_grants"
+
+    firebase_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), primary_key=True)
+    inspection_id: Mapped[str | None] = mapped_column(
+        ForeignKey("inspections.id", ondelete="SET NULL"), unique=True, nullable=True
+    )
+    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    source: Mapped[str] = mapped_column(String(32), default="launch_free")
+
+
 class VehicleHistory(Base):
     """Cached NHTSA recalls/complaints for a make/model/year."""
 

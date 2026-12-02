@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import AuthUser, current_user
@@ -27,8 +28,11 @@ from app.models import (
     ConditionType,
     ConsentEvent,
     Inspection,
+    Payment,
     Persona,
     PriceSource,
+    PromoGrant,
+    ReportEntitlement,
     User,
     UserSettings,
     Vehicle,
@@ -1000,6 +1004,8 @@ async def grade_inspection(
         vin_check=vin_check,
         verification=prepared.verification,
         integrity=record.answers.get("integrity"),
+        paid=await payment_service.has_entitlement(session, user.uid, record.id),
+        launch_offer=await _is_launch_offer(session, user.uid, record.id),
     )
 
 
@@ -1068,9 +1074,86 @@ async def _persist(
     )
     session.add(record)
     await session.commit()
+    # Grant before the response is built, so it already reports paid=True.
+    await _maybe_grant_free_verdict(session, user.uid, record.id)
     await session.refresh(record)
     _discard_media(record)
     return record
+
+
+# ---- Launch promo: first verdict free --------------------------------------
+
+_PROMO_LOCK_KEY = 74_201_226  # pg advisory lock id; serialises the cap check
+
+
+def _as_utc(value: datetime) -> datetime:
+    # SQLite returns naive datetimes; they were written as UTC.
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def _promo_start() -> datetime | None:
+    raw = get_settings().promo_start
+    if not raw:
+        return None
+    try:
+        return _as_utc(datetime.fromisoformat(raw.replace("Z", "+00:00")))
+    except ValueError:
+        return None
+
+
+async def _promo_granted(session: AsyncSession) -> int:
+    return int(await session.scalar(select(func.count()).select_from(PromoGrant)) or 0)
+
+
+async def _maybe_grant_free_verdict(session: AsyncSession, uid: str, inspection_id: str) -> bool:
+    """Grant one free, complete verdict to a new account. Idempotent and capped."""
+    start = _promo_start()
+    if start is None:
+        return False
+    if get_settings().database_url.startswith("postgresql"):
+        # Held until commit, so two concurrent saves cannot both take grant 100.
+        await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _PROMO_LOCK_KEY})
+    eligible = True
+    if await session.get(PromoGrant, uid) is not None:
+        eligible = False  # one per account, ever
+    else:
+        user = await session.get(User, uid)
+        if user is None or user.created_at is None or _as_utc(user.created_at) < start:
+            eligible = False
+        elif await session.get(ReportEntitlement, inspection_id) is not None:
+            eligible = False  # already paid; do not spend the grant
+        elif await _promo_granted(session) >= get_settings().promo_cap:
+            eligible = False
+    if not eligible:
+        await session.commit()  # nothing pending; releases the lock without expiring objects
+        return False
+    session.add(PromoGrant(firebase_uid=uid, inspection_id=inspection_id, source="launch_free"))
+    session.add(ReportEntitlement(inspection_id=inspection_id, firebase_uid=uid, payment_id=None))
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        return False
+    return True
+
+
+async def _is_launch_offer(session: AsyncSession, uid: str, inspection_id: str) -> bool:
+    grant = await session.scalar(select(PromoGrant).where(PromoGrant.inspection_id == inspection_id))
+    return bool(grant and grant.firebase_uid == uid)
+
+
+@app.get("/api/promo")
+async def promo_status(response: Response, session: AsyncSession = Depends(get_session)) -> dict:
+    """Public, no PII. The web client uses only `active`; it never displays a count."""
+    response.headers["Cache-Control"] = "public, max-age=60"
+    cap = get_settings().promo_cap
+    granted = await _promo_granted(session)
+    return {
+        "active": _promo_start() is not None and granted < cap,
+        "cap": cap,
+        "granted": granted,
+        "remaining": max(cap - granted, 0),
+    }
 
 
 async def _ensure_user(session: AsyncSession, user: AuthUser, persona: Persona) -> None:
@@ -1287,6 +1370,8 @@ async def grade_with_uploads(
         vin_check=vin_check,
         verification=prepared.verification,
         integrity=record.answers.get("integrity"),
+        paid=await payment_service.has_entitlement(session, user.uid, record.id),
+        launch_offer=await _is_launch_offer(session, user.uid, record.id),
     )
 
 
@@ -1393,6 +1478,7 @@ async def get_inspection(
         integrity=data.get("integrity"),
         item_evidence=data.get("item_evidence") or [],
         paid=await payment_service.has_entitlement(session, user.uid, inspection_id),
+        launch_offer=await _is_launch_offer(session, user.uid, inspection_id),
         credits=await payment_service.credit_balance(session, user.uid),
     )
 
@@ -1493,6 +1579,22 @@ async def delete_inspection(
         path = _media_path(entry.get("url"))
         if path and path.exists():
             path.unlink()
+
+    # Paid/free verdict rows reference the inspection. Release them before the delete so
+    # Postgres foreign keys do not reject it. Keep the promo grant for the cap and the
+    # one-free-per-account rule; only detach its inspection.
+    entitlement = await session.get(ReportEntitlement, inspection_id)
+    if entitlement is not None:
+        await session.delete(entitlement)
+    grant = await session.get(PromoGrant, user.uid)
+    if grant is not None and grant.inspection_id == inspection_id:
+        grant.inspection_id = None
+    payments = (
+        await session.scalars(select(Payment).where(Payment.inspection_id == inspection_id))
+    ).all()
+    for payment in payments:
+        payment.inspection_id = None
+    await session.flush()
 
     await session.delete(record)
     await session.commit()

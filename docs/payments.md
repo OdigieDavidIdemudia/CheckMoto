@@ -30,6 +30,24 @@ redaction of an unpaid verdict, PDF generation, and the share link. The on-scree
 still free until the UI gate lands. Offline local grading cannot be paywalled; that is a
 product constraint to state in the paid copy.
 
+## Launch promo: first verdict free (implemented 2 Dec 2026)
+
+- `promo_grants` table (new, `create_all`): `firebase_uid` PK, `inspection_id` unique,
+  `granted_at`, `source = "launch_free"`.
+- Config: `CHECKMOTO_PROMO_START` (ISO timestamp; unset = off) and `CHECKMOTO_PROMO_CAP`
+  (default 100).
+- On save, `_maybe_grant_free_verdict` runs right after the inspection is persisted. It
+  grants once per Firebase UID when `User.created_at >= start`, the inspection is not
+  already paid, and fewer than `cap` grants exist. It writes the `PromoGrant` and a
+  `ReportEntitlement` with `payment_id = NULL`. On Postgres an advisory transaction lock
+  serialises the cap check. No card, no checkout, no claim button.
+- `POST /api/grade`, `POST /api/grade/upload` and `GET /api/inspections/{id}` return
+  `paid` and `launch_offer`. The verdict screen shows "Launch offer · free verdict".
+- `GET /api/promo` (public, cached 60s, no PII) returns `active`, `cap`, `granted`,
+  `remaining`. The web client reads only `active` to show or hide the free-first copy and
+  never renders a count. If the call fails, the copy is hidden.
+- Test: `python tests/test_promo.py`.
+
 ## Admin
 
 `/admin` is a Firebase-authenticated page that calls `/api/admin/stats`. Only UIDs in

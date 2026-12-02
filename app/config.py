@@ -15,6 +15,13 @@ def _bool(value: str | None, default: bool) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _int(value: str | None, default: int) -> int:
+    try:
+        return int(value or default)
+    except (TypeError, ValueError):
+        return default
+
+
 def _load_env() -> None:
     try:
         from dotenv import load_dotenv
@@ -46,6 +53,9 @@ class Settings:
     payments_mock: bool = False
     frontend_url: str = "https://checkmoto.web.app"
     admin_uids: list[str] = field(default_factory=list)
+    # Launch promo: first verdict free for accounts created on/after promo_start (ISO).
+    promo_start: str | None = None
+    promo_cap: int = 100
     ai_penalty_bands: dict[str, float] = field(
         default_factory=lambda: {"none": 0.0, "minor": 5.0, "moderate": 10.0, "severe": 20.0}
     )
@@ -121,4 +131,6 @@ def get_settings() -> Settings:
         payments_mock=_bool(os.getenv("CHECKMOTO_PAYMENTS_MOCK"), environment == "local"),
         frontend_url=os.getenv("CHECKMOTO_FRONTEND_URL") or "https://checkmoto.web.app",
         admin_uids=_csv(os.getenv("CHECKMOTO_ADMIN_UIDS")),
+        promo_start=(os.getenv("CHECKMOTO_PROMO_START") or "").strip() or None,
+        promo_cap=_int(os.getenv("CHECKMOTO_PROMO_CAP"), 100),
     )

@@ -120,6 +120,8 @@ class GradeResponse(BaseModel):
     vin_check: dict | None = None
     verification: dict | None = None
     integrity: dict | None = None
+    paid: bool = False
+    launch_offer: bool = False
 
 
 class VinOut(BaseModel):
@@ -172,4 +174,5 @@ class PersistedGrade(BaseModel):
     integrity: dict | None = None
     item_evidence: list[dict] = []
     paid: bool = False
+    launch_offer: bool = False
     credits: int = 0

@@ -254,6 +254,8 @@ export interface InspectionDetail {
   verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
   integrity?: IntegritySeal | null;
   item_evidence?: ItemEvidence[];
+  paid?: boolean;
+  launch_offer?: boolean;
 }
 
 export interface GradeResponse {
@@ -276,6 +278,16 @@ export interface GradeResponse {
   vin_check?: VinCheck | null;
   verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
   integrity?: IntegritySeal | null;
+  paid?: boolean;
+  launch_offer?: boolean;
+}
+
+/** Public launch-promo state. The UI reads only `active`; it never shows a count. */
+export interface PromoStatus {
+  active: boolean;
+  cap: number;
+  granted: number;
+  remaining: number;
 }
 
 let tokenProvider: (() => Promise<string | null>) | null = null;
@@ -320,6 +332,7 @@ export const api = {
       `/api/vehicles/${vehicleId}/checklist?persona=${persona}`,
     ),
   me: () => request<Me>("/api/me"),
+  promo: () => request<PromoStatus>("/api/promo"),
   vin: (vin: string) => request<VinResult>(`/api/vin/${encodeURIComponent(vin)}`),
   preview: (vin: string) => request<VinPreview>(`/api/preview/${encodeURIComponent(vin)}`),
   resolveVin: (vin: string) =>

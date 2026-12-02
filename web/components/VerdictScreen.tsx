@@ -24,6 +24,7 @@ export interface VerdictView {
   verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
   integrity?: IntegritySeal | null;
   inspectionId?: string | null;
+  launchOffer?: boolean;
 }
 
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
@@ -73,6 +74,8 @@ export default function VerdictScreen({
           Offline verdict computed on this phone. It is saved and matches the server grading.
         </div>
       )}
+
+      {result.launchOffer && <p className="launch-offer-label">Launch offer · free verdict</p>}
 
       <div className="card verdict p-5">
         <div className="flex items-start justify-between gap-4">

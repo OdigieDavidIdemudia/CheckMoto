@@ -196,6 +196,7 @@ export default function VerdictsPage({ online, onInspect }: { online: boolean; o
           verification: payload.verification ?? null,
           integrity: payload.integrity ?? null,
           inspectionId: row.id,
+          launchOffer: payload.paid === true && payload.launch_offer === true,
         },
         findings: payload.findings ?? [],
       });

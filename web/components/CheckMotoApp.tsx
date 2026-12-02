@@ -24,8 +24,9 @@ import { cacheChecklist, cacheVehicles, readChecklist, readVehicles, saveAudit }
 import { firebaseEnabled, getAccessToken, watchAuth } from "@/lib/firebase";
 import { gradeLocally, marketMedian } from "@/lib/local";
 import { humanKey, humanList, statusWord } from "@/lib/labels";
-import { VERDICT_PACKAGES } from "@/lib/pricing";
+import { SINGLE_VERDICT_NGN, VERDICT_PACKAGES } from "@/lib/pricing";
 import PublicFooter from "./PublicFooter";
+import Reveal from "./Reveal";
 import ThemeToggle from "./ThemeToggle";
 
 // Secondary screens are loaded on demand so the public page and VIN gate stay light.
@@ -111,6 +112,7 @@ interface ResultView {
   verification?: { verified: string[]; unverified: string[]; note?: string | null } | null;
   integrity?: import("@/lib/api").IntegritySeal | null;
   inspectionId?: string | null;
+  launchOffer?: boolean;
 }
 
 function localScript(report: Report, label: string, asking: number): { summary: string; script: string } {
@@ -665,6 +667,7 @@ export default function CheckMotoApp() {
         verification: response.verification ?? null,
         integrity: response.integrity ?? null,
         inspectionId: response.inspection_id,
+        launchOffer: response.paid === true && response.launch_offer === true,
       });
       await saveAudit({
         vehicleId: vehicle.id,
@@ -1776,12 +1779,34 @@ export default function CheckMotoApp() {
   );
 }
 
-function MarketingHero() {
+// Launch promo: true only when the API says the offer is open. Any failure hides the copy.
+function usePromo(): boolean {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .promo()
+      .then((promo) => {
+        if (!cancelled) setActive(promo.active === true);
+      })
+      .catch(() => {
+        if (!cancelled) setActive(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return active;
+}
+
+function MarketingHero({ promoActive }: { promoActive: boolean }) {
   const [evidence, setEvidence] = useState(false);
   return (
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
-        <span className="hero-kicker">Free VIN check · No scanner</span>
+        <span className="hero-kicker">
+          {promoActive ? "Free VIN check · First verdict free" : "Free VIN check · No scanner"}
+        </span>
         <h1>
           Know the car.
           <br />
@@ -1814,7 +1839,7 @@ function MarketingHero() {
               <p className="vp-car">2015 Toyota Camry</p>
               <p className="vp-meta">Tokunbo · Lagos</p>
             </div>
-            <div className="vp-grade">
+            <div key={evidence ? "with" : "without"} className="vp-grade sample-swap">
               <span>{evidence ? "A+" : "A"}</span>
               <span>{evidence ? "97" : "94"}</span>
             </div>
@@ -1858,7 +1883,7 @@ function MarketingHero() {
             </div>
           </div>
 
-          <p className="vp-footer">
+          <p key={evidence ? "with" : "without"} className="vp-footer sample-swap">
             {evidence
               ? "A+ confirmed by the engine recording and dashboard photos. Asking ₦6.9m · ₦500k under the fair offer."
               : "A+ is on hold until media confirms engine knock and dashboard lights. Asking ₦6.9m · ₦500k under the fair offer."}
@@ -1876,6 +1901,7 @@ function PublicLanding({
   onStart: () => void;
   onLogin: () => void;
 }) {
+  const promoActive = usePromo();
   return (
     <section className="flex flex-col gap-4">
       <header className="public-nav">
@@ -1908,7 +1934,7 @@ function PublicLanding({
         </div>
       </header>
 
-      <MarketingHero />
+      <MarketingHero promoActive={promoActive} />
 
       <div className="hero-facts">
         <div>
@@ -1929,7 +1955,7 @@ function PublicLanding({
         </div>
       </div>
 
-      <HomeSections onStart={onStart} />
+      <HomeSections onStart={onStart} promoActive={promoActive} />
     </section>
   );
 }
@@ -2088,7 +2114,7 @@ function VinPreview({ onStart }: { onStart: () => void }) {
       )}
 
       {data && (
-        <div className="card mx-auto mt-3 max-w-xl p-4 text-left">
+        <div key={data.vin} className="card result-enter mx-auto mt-3 max-w-xl p-4 text-left">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="eyebrow ink">VIN preview</p>
@@ -2211,7 +2237,7 @@ function VinPreview({ onStart }: { onStart: () => void }) {
   );
 }
 
-function PricingSection() {
+function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
   return (
     <section id="pricing" className="home-band">
       <p className="eyebrow ink">Pricing</p>
@@ -2220,12 +2246,17 @@ function PricingSection() {
         The inspection and the grade are free. You pay only when you unlock the final verdict:
         the grade, the repair breakdown, the fair offer and the words to use with the seller.
       </p>
+      {promoActive && (
+        <p className="mt-2 max-w-2xl text-sm font-semibold">
+          First verdict free for new accounts. Then {naira.format(SINGLE_VERDICT_NGN)} per car.
+        </p>
+      )}
 
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {VERDICT_PACKAGES.map((pkg) => (
           <div
             key={pkg.id}
-            className="card flex flex-col p-5"
+            className="card pricing-card flex flex-col p-5"
             style={
               pkg.bestValue
                 ? { borderColor: "var(--accent)", borderWidth: 2, background: "var(--surface)" }
@@ -2267,7 +2298,7 @@ function PricingSection() {
   );
 }
 
-function HomeSections({ onStart }: { onStart?: () => void }) {
+function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; promoActive?: boolean }) {
   const focusVin = () => {
     const input = document.getElementById("vin-input") as HTMLInputElement | null;
     input?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2309,6 +2340,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
         <VinPreview onStart={start} />
       </section>
 
+      <Reveal>
       <section id="problem" className="home-band">
         <p className="eyebrow ink">The problem</p>
         <h2 className="mt-1 max-w-3xl text-2xl font-bold sm:text-3xl">
@@ -2343,7 +2375,9 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
           then we say what we have not checked.
         </p>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section id="how" className="home-band">
         <p className="eyebrow ink">How it works</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Three steps, about ten minutes.</h2>
@@ -2365,7 +2399,9 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
           ))}
         </ol>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section id="what-you-get" className="home-band">
         <p className="eyebrow ink">What you get</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">History is half the story.</h2>
@@ -2395,9 +2431,13 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
           </div>
         </div>
       </section>
+      </Reveal>
 
-      <PricingSection />
+      <Reveal>
+        <PricingSection promoActive={promoActive} />
+      </Reveal>
 
+      <Reveal>
       <section id="faq">
         <p className="eyebrow ink">FAQ</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Questions buyers ask.</h2>
@@ -2410,6 +2450,7 @@ function HomeSections({ onStart }: { onStart?: () => void }) {
           ))}
         </div>
       </section>
+      </Reveal>
 
       <section className="card p-5" style={{ background: "var(--surface-muted)" }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
