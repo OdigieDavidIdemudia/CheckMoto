@@ -60,11 +60,9 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
       import("firebase/auth"),
       getAuthInstance(),
     ]);
-    // Deliver a redirect sign-in result even if the listener misses its first event.
-    // Do not wait for it before subscribing: the listener must be live immediately.
-    completeGoogleRedirect().then((redirected) => {
-      if (redirected) callback(redirected);
-    });
+    // Let Firebase's auth-state listener consume the redirect result. Do not
+    // deliver the result separately: a late null event would sign the user out.
+    void completeGoogleRedirect();
     return onAuthStateChanged(auth, (user) => callback(user ? mapUser(user) : null));
   } catch {
     callback(null);
@@ -88,9 +86,6 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   const auth = await getAuthInstance();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  // Let the app start auth immediately when Google returns, instead of waiting
-  // for the new-visitor delay to expire.
-  localStorage.setItem("checkmoto.authHint", "1");
   await signInWithRedirect(auth, provider);
   return null;
 }

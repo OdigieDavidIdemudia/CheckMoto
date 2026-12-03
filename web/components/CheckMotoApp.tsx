@@ -239,10 +239,7 @@ export default function CheckMotoApp() {
 
     const params = new URLSearchParams(window.location.search);
     const hasHint =
-      localStorage.getItem("checkmoto.authHint") === "1" ||
-      params.get("app") === "1" ||
-      params.has("payment") ||
-      Boolean(sessionStorage.getItem("checkmoto.authError"));
+      localStorage.getItem("checkmoto.authHint") === "1" || params.get("app") === "1" || params.has("payment");
 
     if (hasHint) {
       start();

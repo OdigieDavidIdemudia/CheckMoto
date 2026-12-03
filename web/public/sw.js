@@ -1,4 +1,4 @@
-const CACHE = "checkmoto-v3";
+const CACHE = "checkmoto-v4";
 const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg"];
 
 self.addEventListener("install", (event) => {
