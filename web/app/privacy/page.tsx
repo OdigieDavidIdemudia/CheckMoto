@@ -36,9 +36,20 @@ export default function PrivacyPage() {
 
       <div className="mx-auto max-w-2xl">
         <h1 className="mt-4 text-3xl font-bold">Privacy and consent</h1>
-        <p className="muted mt-2 text-sm">Version 2026-12-02</p>
+        <p className="muted mt-2 text-sm">Version 2026-12-03</p>
 
         <section className="mt-8 space-y-6 text-sm leading-relaxed">
+        <div>
+          <h2 className="text-lg font-bold">Who we are</h2>
+          <p className="mt-2">
+            CheckMoto is a trading name of <strong>David Odigie</strong>, a sole trader in Lagos State,
+            Nigeria. Contact us at <span className="font-mono">privacy@checkmoto.ng</span> or{" "}
+            <a className="link" href="tel:+2349013274980">
+              0901 327 4980
+            </a>
+            .
+          </p>
+        </div>
         <div>
           <h2 className="text-lg font-bold">What we collect</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -93,6 +104,34 @@ export default function PrivacyPage() {
         </div>
 
         <div>
+          <h2 className="text-lg font-bold">Admin access</h2>
+          <p className="mt-2">
+            Only allowlisted admin accounts can open the internal admin page. Access requires a verified
+            admin email or a Firebase UID set on the server. The admin view shows aggregate counts and recent
+            payment references; it does not show buyer photos, audio or inspection notes.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Cookies and analytics</h2>
+          <p className="mt-2">
+            We use only the storage needed to keep you signed in, save offline inspections, remember your
+            theme and consent choices, and complete the payment flow. We do not use advertising pixels,
+            marketing cookies or third-party analytics.
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold">Who processes it</h2>
+          <p className="mt-2">
+            Firebase Authentication handles sign-in, Paystack handles card payments, Neon stores the
+            database, Render runs the API, Firebase Hosting serves the site, and Google Gemini processes
+            optional media for grading. VIN facts come from NHTSA vPIC and NHTSA recall data. These providers
+            process data under their own terms.
+          </p>
+        </div>
+
+        <div>
           <h2 className="text-lg font-bold">How long we keep it</h2>
           <p className="mt-2">
             Audio, photos and VIN plate pictures are deleted as soon as the verdict is saved. We keep only
@@ -128,8 +167,7 @@ export default function PrivacyPage() {
         </div>
 
         <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
-          This page is a product draft and not legal advice. Counsel should review it, and the registered
-          operator name, RC/BN and address should be published here before paid launch.
+          Last updated 3 December 2026.
         </p>
       </section>
         <PublicFooter />

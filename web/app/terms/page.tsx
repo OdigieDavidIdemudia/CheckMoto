@@ -36,9 +36,21 @@ export default function TermsPage() {
 
       <div className="mx-auto max-w-2xl">
         <h1 className="mt-4 text-3xl font-bold">Terms of use</h1>
-        <p className="muted mt-2 text-sm">Version 2026-12-02</p>
+        <p className="muted mt-2 text-sm">Version 2026-12-03</p>
 
         <section className="mt-8 space-y-6 text-sm leading-relaxed">
+          <div>
+            <h2 className="text-lg font-bold">Who we are</h2>
+            <p className="mt-2">
+              CheckMoto is a trading name of <strong>David Odigie</strong>, a sole trader in Lagos State,
+              Nigeria. You can contact us at <span className="font-mono">privacy@checkmoto.ng</span> or{" "}
+              <a className="link" href="tel:+2349013274980">
+                0901 327 4980
+              </a>
+              .
+            </p>
+          </div>
+
           <div>
             <h2 className="text-lg font-bold">1. What CheckMoto is</h2>
             <p className="mt-2">
@@ -61,9 +73,13 @@ export default function TermsPage() {
           <div>
             <h2 className="text-lg font-bold">2. Accounts</h2>
             <p className="mt-2">
-              You need an account to save verdicts, buy credits and reopen a report. Keep your sign-in secure;
-              you are responsible for activity on your account. Use one account per person and do not share or
-              resell access.
+              You must be 18 or older to use CheckMoto. You need an account to save verdicts, buy credits and
+              reopen a report. Keep your sign-in secure; you are responsible for activity on your account. Use
+              one account per person and do not share or resell access.
+            </p>
+            <p className="mt-2">
+              By creating an account or using the service, you accept these terms and the privacy notice. If
+              you do not agree, do not use CheckMoto.
             </p>
           </div>
 
@@ -164,14 +180,17 @@ export default function TermsPage() {
           <div>
             <h2 className="text-lg font-bold">11. Contact</h2>
             <p className="mt-2">
-              CheckMoto is operated from Lagos, Nigeria. Questions about these terms or a payment:{" "}
-              <span className="font-mono">privacy@checkmoto.ng</span>.
+              Questions about these terms or a payment? Contact David Odigie, trading as CheckMoto, at{" "}
+              <span className="font-mono">privacy@checkmoto.ng</span> or{" "}
+              <a className="link" href="tel:+2349013274980">
+                0901 327 4980
+              </a>
+              . Business location: Lagos State, Nigeria.
             </p>
           </div>
 
           <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
-            This page is a product draft and not legal advice. Counsel should review it, and the registered
-            operator name, RC/BN and address should be published here before paid launch.
+            Last updated 3 December 2026.
           </p>
         </section>
         <PublicFooter />
