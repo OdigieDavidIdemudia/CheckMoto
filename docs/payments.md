@@ -94,6 +94,15 @@ email and UID instead of another sign-in prompt. Only verified emails in
 counts; use the Paystack dashboard for settlement, refunds and disputes. Do not link
 `/admin` from the public site.
 
+## Owner access
+
+`CHECKMOTO_OWNER_EMAILS` (verified email) or `CHECKMOTO_OWNER_UIDS` gives an account
+unlimited verdicts: the server returns the full verdict without an entitlement or credit.
+It is server-side only and must never be replaced by a shared password. The owner usually
+has the same account as the admin, so set both variables to the same verified email. The
+owner account also bypasses the per-inspection paywall for old and new verdicts; future
+paid add-ons should use the same owner check when they ship.
+
 ## WhatsApp support
 
 Set `NEXT_PUBLIC_SUPPORT_WHATSAPP` to the WhatsApp Business number in international digits

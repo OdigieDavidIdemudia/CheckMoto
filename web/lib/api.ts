@@ -61,6 +61,7 @@ export interface Me {
   city?: string | null;
   onboarding_complete: boolean;
   consents: Record<string, ConsentState>;
+  owner?: boolean;
 }
 
 export interface VinDecoded {

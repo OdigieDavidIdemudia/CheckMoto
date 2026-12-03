@@ -23,6 +23,7 @@ class MeOut(BaseModel):
     city: str | None = None
     onboarding_complete: bool = False
     consents: dict[str, ConsentState] = {}
+    owner: bool = False
 
 
 class OnboardingRequest(BaseModel):

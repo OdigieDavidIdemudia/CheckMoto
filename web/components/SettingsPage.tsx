@@ -35,7 +35,7 @@ export default function SettingsPage({
   const [buying, setBuying] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!online) return;
+    if (!online || me?.owner) return;
     let cancelled = false;
     api
       .paymentMe()
@@ -48,7 +48,7 @@ export default function SettingsPage({
     return () => {
       cancelled = true;
     };
-  }, [online]);
+  }, [online, me?.owner]);
 
   async function buy(packageId: string) {
     setBuying(packageId);
@@ -128,30 +128,39 @@ export default function SettingsPage({
         )}
       </div>
 
-      <div className="card p-4">
-        <h2 className="text-sm font-bold">Verdict credits</h2>
-        <p className="muted mt-1 text-sm">
-          {credits === null
-            ? online
-              ? "Checking your balance…"
-              : "Connect to see your balance."
-            : `${credits} ${credits === 1 ? "credit" : "credits"} available. One credit unlocks one verdict.`}
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {PACKS.map((pkg) => (
-            <button
-              key={pkg.id}
-              className="btn"
-              type="button"
-              disabled={!online || buying !== null}
-              onClick={() => void buy(pkg.id)}
-            >
-              {buying === pkg.id ? "Opening checkout…" : `Buy ${pkg.verdicts} for ${naira.format(pkg.priceNgn)}`}
-            </button>
-          ))}
+      {me?.owner ? (
+        <div className="card p-4">
+          <h2 className="text-sm font-bold">Owner access</h2>
+          <p className="muted mt-1 text-sm">
+            Unlimited verdicts are enabled for this account. You will not be charged for a verdict.
+          </p>
         </div>
-        <p className="muted mt-2 text-xs">One-time payment through Paystack. CheckMoto never sees your card.</p>
-      </div>
+      ) : (
+        <div className="card p-4">
+          <h2 className="text-sm font-bold">Verdict credits</h2>
+          <p className="muted mt-1 text-sm">
+            {credits === null
+              ? online
+                ? "Checking your balance…"
+                : "Connect to see your balance."
+              : `${credits} ${credits === 1 ? "credit" : "credits"} available. One credit unlocks one verdict.`}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {PACKS.map((pkg) => (
+              <button
+                key={pkg.id}
+                className="btn"
+                type="button"
+                disabled={!online || buying !== null}
+                onClick={() => void buy(pkg.id)}
+              >
+                {buying === pkg.id ? "Opening checkout…" : `Buy ${pkg.verdicts} for ${naira.format(pkg.priceNgn)}`}
+              </button>
+            ))}
+          </div>
+          <p className="muted mt-2 text-xs">One-time payment through Paystack. CheckMoto never sees your card.</p>
+        </div>
+      )}
 
       <div className="card p-4">
         <h2 className="text-sm font-bold">Inspection style</h2>

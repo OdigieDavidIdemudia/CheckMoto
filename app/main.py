@@ -199,6 +199,7 @@ async def _load_me(session: AsyncSession, user: AuthUser) -> MeOut:
         city=settings_row.city,
         onboarding_complete=settings_row.onboarding_complete,
         consents=consents,
+        owner=_is_owner(user),
     )
 
 
@@ -622,6 +623,15 @@ async def unlock_inspection(
     if not paid:
         raise HTTPException(status_code=402, detail="No verdict credits. Buy a pack first.")
     return {"paid": True, "credits": await payment_service.credit_balance(session, user.uid)}
+
+
+def _is_owner(user: AuthUser) -> bool:
+    """Owner access bypasses the verdict paywall; it is server-side only."""
+    settings = get_settings()
+    if user.uid in settings.owner_uids:
+        return True
+    email = (user.email or "").strip().lower()
+    return bool(user.email_verified and email and email in settings.owner_emails)
 
 
 def _is_admin(user: AuthUser) -> bool:
@@ -1223,7 +1233,7 @@ async def _grade_response(
     asking_price_ngn: int,
     vin_check: dict | None,
 ) -> GradeResponse:
-    paid = await payment_service.has_entitlement(session, user.uid, record.id)
+    paid = await payment_service.has_entitlement(session, user.uid, record.id) or _is_owner(user)
     payload = _apply_paywall(
         {
             "report": asdict(prepared.report),
@@ -1520,6 +1530,8 @@ async def my_inspections(
             if needle in f"{vehicle.make} {vehicle.model}".lower()
         ]
     entitled = await _entitled_ids(session, user.uid, [record.id for record, _ in rows])
+    if _is_owner(user):
+        entitled = {record.id for record, _ in rows}
     return [_inspection_out(record, vehicle, record.id in entitled) for record, vehicle in rows]
 
 
@@ -1566,7 +1578,7 @@ async def get_inspection(
                 }
             )
 
-    paid = await payment_service.has_entitlement(session, user.uid, inspection_id)
+    paid = await payment_service.has_entitlement(session, user.uid, inspection_id) or _is_owner(user)
     payload = _apply_paywall(
         {
             "report": report,
