@@ -94,6 +94,9 @@ export async function signInWithGoogle(): Promise<AuthUser | null> {
   const auth = await getAuthInstance();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
+  // Let the app start auth immediately when Google returns, instead of waiting
+  // for the new-visitor delay to expire.
+  localStorage.setItem("checkmoto.authHint", "1");
   await signInWithRedirect(auth, provider);
   return null;
 }
@@ -147,6 +150,7 @@ export async function signOutFirebase(): Promise<void> {
   if (!firebaseEnabled) return;
   const [{ getAuth, signOut }, app] = await Promise.all([import("firebase/auth"), getFirebaseApp()]);
   await signOut(getAuth(app));
+  localStorage.removeItem("checkmoto.authHint");
 }
 
 export async function getAccessToken(): Promise<string | null> {

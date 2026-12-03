@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { firebaseEnabled, friendlyAuthError, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
+import { firebaseEnabled, friendlyAuthError, signInWithEmail, signInWithGoogle, signInWithGooglePopup, signUpWithEmail } from "@/lib/firebase";
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -26,6 +26,19 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setError(null);
     try {
       const user = await signInWithGoogle();
+      if (user) onSignedIn();
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
+  async function googlePopup() {
+    setGoogleBusy(true);
+    setError(null);
+    try {
+      const user = await signInWithGooglePopup();
       if (user) onSignedIn();
     } catch (err) {
       setError(friendlyAuthError(err));
@@ -74,8 +87,11 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         {googleBusy ? "Opening Google…" : "Continue with Google"}
       </button>
       <p className="muted -mt-2 text-center text-xs">
-        On a phone, Google opens in this browser and returns here.
+        On a phone, Google opens in this browser. If it returns you here signed out, use the popup.
       </p>
+      <button className="btn" type="button" onClick={googlePopup} disabled={googleBusy || !firebaseEnabled}>
+        {googleBusy ? "Opening Google…" : "Use a popup instead"}
+      </button>
 
       <form className="card flex flex-col gap-3 p-4" onSubmit={emailSubmit}>
         <div className="flex gap-2">

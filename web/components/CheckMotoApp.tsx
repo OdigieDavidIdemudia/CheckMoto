@@ -239,7 +239,10 @@ export default function CheckMotoApp() {
 
     const params = new URLSearchParams(window.location.search);
     const hasHint =
-      localStorage.getItem("checkmoto.authHint") === "1" || params.get("app") === "1" || params.has("payment");
+      localStorage.getItem("checkmoto.authHint") === "1" ||
+      params.get("app") === "1" ||
+      params.has("payment") ||
+      Boolean(sessionStorage.getItem("checkmoto.authError"));
 
     if (hasHint) {
       start();
@@ -278,6 +281,14 @@ export default function CheckMotoApp() {
     }
     void loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, authUser]);
+
+  // A failed Google redirect must not dump the buyer back on the homepage with
+  // no explanation. Reopen the sign-in form so it can show the stored error and
+  // offer the popup fallback.
+  useEffect(() => {
+    if (!authReady || authUser) return;
+    if (sessionStorage.getItem("checkmoto.authError")) setShowAuth(true);
   }, [authReady, authUser]);
 
   // Checkout return: /?payment=<reference>. The server verifies; the client never decides.
