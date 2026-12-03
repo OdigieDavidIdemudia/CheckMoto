@@ -4,8 +4,8 @@
   "description": "Guided used-car inspection and price check for the Nigerian market.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B192C",
-  "theme_color": "#0B192C",
+  "background_color": "#070B12",
+  "theme_color": "#070B12",
   "orientation": "portrait",
   "icons": [
     {

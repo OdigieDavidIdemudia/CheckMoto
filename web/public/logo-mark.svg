@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CheckMoto">
-  <rect width="128" height="128" rx="28" fill="#0B192C"/>
-  <path d="M64 16l36 12v34c0 24-16 38-36 46-20-8-36-22-36-46V28z" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M38 80c0-3.3 2.2-5.6 5.6-5.6h2.2l4.6-8.6c1.6-3 4.4-4.6 7.8-4.6h12.6c3.4 0 6.2 1.6 7.8 4.6l4.6 8.6h2.2c3.4 0 5.6 2.3 5.6 5.6v3.4h-6.4a8.4 8.4 0 0 1-16.6 0H61a8.4 8.4 0 0 1-16.6 0H38z" fill="#FFFFFF" opacity="0.92"/>
-  <path d="M53 64.6h19.6l4 7.4H49z" fill="#0B192C" opacity="0.75"/>
-  <circle cx="52.4" cy="84.6" r="4.6" fill="#0B192C" stroke="#FFFFFF" stroke-width="2.6"/>
-  <circle cx="78.6" cy="84.6" r="4.6" fill="#0B192C" stroke="#FFFFFF" stroke-width="2.6"/>
-  <path d="M42 74l14 14 30-34" fill="none" stroke="#10B981" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M60 76h8l4-9 5 16 4-7h13" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="128" height="128" rx="28" fill="#070B12"/>
+  <path d="M64 20l35 12v32c0 22-15 37-35 45-20-8-35-23-35-45V32z" fill="#0E1520" stroke="#F6F4EF" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M44 65l14 14 28-33" fill="none" stroke="#5B8CFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,13 +1,13 @@
 # CheckMoto — Build Readiness
 
-Status as of 2026-11-30.
+Status as of 2026-12-03.
 
 ## Decisions (done)
 
 | Decision | Outcome |
 |---|---|
 | Product name | CheckMoto |
-| Visual direction | Logo palette: Midnight Navy `#0B192C`, Signal Emerald `#10B981`, white |
+| Visual direction | Ink `#070B12`, Cobalt `#2F6BFF`, Warm White `#F6F4EF`; simplified shield + check |
 | Formula source of truth | `car_diagnostic_app_spec.json` |
 | Offline scorer | Must match Python engine exactly (shared fixtures) |
 | Initial price data | Manual estimates, flagged `price_source: estimate` |
@@ -16,6 +16,7 @@ Status as of 2026-11-30.
 | Unsure penalty | Fixed 0.25 for every persona |
 | Dealbreaker composite | Capped at 35, grade F, "Critical Dealbreaker Detected" |
 | Verdict wording | Spec wording |
+| Owner access | Verified owner email/UID bypasses the paywall; no shared password |
 | Gemini penalty rule | Severity bands per modality: none 0, minor 5, moderate 10, severe 20 |
 
 ## Accounts

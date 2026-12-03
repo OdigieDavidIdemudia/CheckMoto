@@ -5,12 +5,12 @@
     "name": "CheckMoto",
     "oneLine": "Grade a used car, price the Lagos repairs, and know what to offer before you pay.",
     "repository": "https://github.com/OdigieDavidIdemudia/CheckMoto",
-    "profileDate": "2026-12-01"
+    "profileDate": "2026-12-03"
   },
   "discovery": {
-    "date": "2026-12-01",
-    "confirmedBy": "product owner, working session",
-    "status": "retrospective",
+    "date": "2026-12-03",
+    "confirmedBy": "product owner, design session",
+    "status": "confirmed",
     "brief": "An offline-first PWA and API that grades a used car A+ to F, prices repairs in Lagos, and produces a fair offer for the Nigerian market.",
     "audience": "Everyday used-car buyers in Nigeria, mostly on Android, often at a car lot with weak signal. Reading level: first-time buyer.",
     "surfaces": [
@@ -19,7 +19,7 @@
       { "name": "legal pages", "register": "R1" },
       { "name": "publication (not used)", "register": "N/A" }
     ],
-    "brandAssets": ["web/public/logo-mark.svg", "Midnight Navy #0B192C", "Signal Emerald #10B981"],
+    "brandAssets": ["web/public/logo-mark.svg", "Ink #070B12", "Cobalt #2F6BFF", "Warm White #F6F4EF"],
     "proof": "No customer proof, testimonials or usage numbers. The homepage sample verdict is labelled 'Sample only'.",
     "constraints": [
       "Offline-first: fonts and assets cached; queue uploads in IndexedDB",
@@ -30,15 +30,11 @@
     ],
     "legal": {
       "jurisdiction": "Nigeria (Nigeria Data Protection Act 2023)",
-      "operator": "CheckMoto",
+      "operator": "David Odigie, trading as CheckMoto",
       "privacyContact": "privacy@checkmoto.ng"
     },
     "outOfScope": ["Paid title and accident history", "Paystack pricing", "Public write-up page"],
-    "open": [
-      "Registered company name, RC number and address for the legal footer",
-      "Whether a Data Protection Officer is appointed",
-      "Support contact and response time"
-    ]
+    "open": []
   },
   "interactionThesis": {
     "required": true,
@@ -48,7 +44,7 @@
   "theme": {
     "primary": "industrial_automotive_logistics",
     "secondary": "productivity_tools",
-    "tone": "calm, plain-spoken, technical only where it helps",
+    "tone": "calm, plain-spoken, bolder where it helps",
     "emotionalJob": "reassure",
     "avoid": [
       "racing stripes, speedometers and chrome gradients",
@@ -59,14 +55,14 @@
   },
   "brand": {
     "palette": {
-      "ink": "#0B192C",
+      "ink": "#070B12",
       "surface": "#FFFFFF",
-      "accent": "#10B981",
-      "accentTextOnLight": "#047857",
-      "accentTextOnDark": "#34D399",
-      "semantic": { "ready": "#047857", "warning": "#B45309", "blocker": "#B91C1C" },
-      "neutrals": ["#F5F7FA", "#EEF2F6", "#CBD5E1", "#4B5563", "#A7B4C4"],
-      "rationale": "Navy is the trust and inspection register; emerald is the 'cleared' signal used by the grade and the primary action. Chosen from the logo, not from a palette library."
+      "accent": "#2F6BFF",
+      "accentTextOnLight": "#1D4ED8",
+      "accentTextOnDark": "#7EA2FF",
+      "semantic": { "ready": "#047857", "warning": "#A15C07", "blocker": "#B42318" },
+      "neutrals": ["#F6F4EF", "#ECE8DF", "#D6D0C4", "#5B6472", "#A7B4C4"],
+      "rationale": "Ink is the inspection register; cobalt is the action and verified signal; warm white keeps daylight car-lot screens from feeling clinical. The palette follows the brief and the global-inspection plus premium-automotive references, not a palette library."
     },
     "typography": {
       "display": "Space Grotesk",
@@ -78,7 +74,7 @@
     },
     "logo": {
       "mark": "web/public/logo-mark.svg",
-      "wordmark": "Check in ink, Moto in emerald",
+      "wordmark": "Check in ink, Moto in cobalt",
       "oneColourFallback": "ink only"
     },
     "radiusScale": ["8px", "10px", "12px"],
@@ -123,7 +119,7 @@
     "databaseCapGb": 5,
     "healthCheck": "/health",
     "cors": ["https://checkmoto.web.app", "https://checkmoto.firebaseapp.com"],
-    "status": "API service not created yet; Hosting not deployed"
+    "status": "Live: Firebase Hosting, Render API and Neon production are deployed"
   },
   "overrides": [
     {
@@ -132,7 +128,7 @@
     },
     {
       "rule": "avoid-ai-design: emerald and Space Grotesk are reflex defaults",
-      "reason": "Both come from the logo and predate the rule; recorded here so the ban applies to new projects, not retroactively."
+      "reason": "Emerald is removed. Space Grotesk is retained for technical clarity and paired with Inter; the palette is now a deliberate ink and cobalt direction, not a default."
     },
     {
       "rule": "anti-ai-design: add a surprise element on landing pages",
@@ -151,20 +147,23 @@
     { "decision": "Free preview adds NHTSA crash ratings and an outbound NICB theft check", "reason": "Both are free and official; NICB blocks bots, so we link out instead of scraping. Paid NMVTIS history waits until the economics are proven", "date": "2026-12-01" },
     { "decision": "Marketing sections appear only before sign-in", "reason": "After login the user needs the VIN gate and their reports, not the pitch, pricing and FAQ again. CarHaki keeps the public site and the VIN tool separate in the same way", "date": "2026-12-01" },
     { "decision": "Beginner answers are condition labels, not Yes/No", "reason": "Yes/No inverted on negatively phrased checks. The options are now Looks fine / Small issue / Problem found / Not sure, and negative prompts were rewritten to positive framing", "date": "2026-12-01" },
-    { "decision": "Launch promo: first verdict free for new accounts, cap 100, no counter", "reason": "A free first verdict is truthful, shippable before the checkout UI, and gives new buyers a complete result. A fake '58 of 100' was rejected as misleading urgency", "date": "2026-12-02" }
+    { "decision": "Launch promo: first verdict free for new accounts, cap 100, no counter", "reason": "A free first verdict is truthful, shippable before the checkout UI, and gives new buyers a complete result. A fake '58 of 100' was rejected as misleading urgency", "date": "2026-12-02" },
+    { "decision": "Rebrand to Ink + Cobalt with warm white, and simplify the logo to a shield + check", "reason": "The old navy/emerald theme read as a generic SaaS product; the new direction is bolder, works in daylight at a car lot, and keeps status colours distinct. References: global inspection (Carfax/AutoCheck) and premium automotive configurators", "date": "2026-12-03" },
+    { "decision": "Keep light mode first and retain the dark toggle", "reason": "Most inspections happen in daylight; dark remains for night use", "date": "2026-12-03" },
+    { "decision": "Owner access is a server-side verified-email/UID flag, not a shared password", "reason": "Unlimited owner verdicts without a weak production credential; the same account is admin and owner", "date": "2026-12-03" }
   ],
   "craftReview": {
-    "date": "2026-12-01",
+    "date": "2026-12-03",
     "surface": "public homepage (R2)",
     "scores": {
       "idea": 5,
-      "memorability": 4,
+      "memorability": 5,
       "imageryAndCraft": 4,
       "typeAndRhythm": 4,
       "completeness": 5,
       "interaction": 4
     },
-    "total": 26,
-    "notes": "Duplicate sample card removed; steps use a different layout family; sample card now demonstrates the A+ evidence rule; imagery is UI-drawn, which is the thinnest axis."
+    "total": 27,
+    "notes": "Ink and cobalt replaces the generic navy/emerald; the simplified shield-and-check mark reads at 32px. Imagery remains UI-drawn, which is still the thinnest axis."
   }
 }

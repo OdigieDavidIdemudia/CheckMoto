@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CheckMoto">
-  <rect width="512" height="512" rx="96" fill="#0B192C"/>
-  <path d="M256 96l124 44v112c0 78-52 134-124 164-72-30-124-86-124-164V140z" fill="none" stroke="#10B981" stroke-width="24" stroke-linejoin="round"/>
-  <path d="M196 258l42 44 84-92" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M196 336h120" stroke="#10B981" stroke-width="16" stroke-linecap="round"/>
+  <rect width="512" height="512" rx="96" fill="#070B12"/>
+  <path d="M256 76l140 48v128c0 88-60 148-140 180-80-32-140-92-140-180V124z" fill="#0E1520" stroke="#F6F4EF" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M176 260l56 56 112-132" fill="none" stroke="#5B8CFF" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
