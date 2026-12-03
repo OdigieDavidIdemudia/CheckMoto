@@ -61,8 +61,10 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
       getAuthInstance(),
     ]);
     // Deliver a redirect sign-in result even if the listener misses its first event.
-    const redirected = await completeGoogleRedirect();
-    if (redirected) callback(redirected);
+    // Do not wait for it before subscribing: the listener must be live immediately.
+    completeGoogleRedirect().then((redirected) => {
+      if (redirected) callback(redirected);
+    });
     return onAuthStateChanged(auth, (user) => callback(user ? mapUser(user) : null));
   } catch {
     callback(null);
@@ -75,15 +77,7 @@ let authPromise: Promise<Auth> | null = null;
 async function getAuthInstance(): Promise<Auth> {
   if (!authPromise) {
     authPromise = Promise.all([import("firebase/auth"), getFirebaseApp()]).then(
-      async ([{ getAuth, setPersistence, browserLocalPersistence }, app]) => {
-        const auth = getAuth(app);
-        try {
-          await setPersistence(auth, browserLocalPersistence);
-        } catch {
-          // Fall back to Firebase's default persistence.
-        }
-        return auth;
-      },
+      ([{ getAuth }, app]) => getAuth(app),
     );
   }
   return authPromise;
