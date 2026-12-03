@@ -156,7 +156,7 @@ export function friendlyAuthError(error: unknown): string {
       ? String((error as { code?: string }).code || "")
       : "";
   if (code.includes("popup-blocked")) {
-    return "Your browser blocked the Google window. Allow pop-ups for this site and try again.";
+    return "Your browser blocked the Google window. Allow pop-ups for this site, or use the redirect instead.";
   }
   if (code.includes("operation-not-allowed")) {
     return "Google sign-in is not enabled for this app yet.";

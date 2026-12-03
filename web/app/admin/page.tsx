@@ -158,14 +158,19 @@ export default function AdminPage() {
             <span className="font-mono">CHECKMOTO_ADMIN_EMAILS</span> or{" "}
             <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>.
           </p>
-          <button className="btn btn-primary mt-4" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
+          <button
+            className="btn btn-primary mt-4"
+            type="button"
+            onClick={googlePopup}
+            disabled={busy || !firebaseEnabled}
+          >
             {busy ? "Opening Google…" : "Continue with Google"}
           </button>
-          <button className="btn mt-2" type="button" onClick={googlePopup} disabled={busy || !firebaseEnabled}>
-            {busy ? "Opening Google…" : "Use a popup instead"}
+          <button className="btn mt-2" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
+            {busy ? "Opening Google…" : "Use redirect instead"}
           </button>
           <p className="muted mt-3 text-xs">
-            If Google returns here without signing you in, use the popup and allow it in your browser.
+            Google opens in a secure window. If your browser blocks it, use the redirect instead.
           </p>
         </div>
       )}

@@ -83,14 +83,14 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
       )}
 
-      <button className="btn" type="button" onClick={google} disabled={googleBusy || !firebaseEnabled}>
+      <button className="btn btn-primary" type="button" onClick={googlePopup} disabled={googleBusy || !firebaseEnabled}>
         {googleBusy ? "Opening Google…" : "Continue with Google"}
       </button>
       <p className="muted -mt-2 text-center text-xs">
-        On a phone, Google opens in this browser. If it returns you here signed out, use the popup.
+        Google opens in a secure window. If your browser blocks it, use the redirect instead.
       </p>
-      <button className="btn" type="button" onClick={googlePopup} disabled={googleBusy || !firebaseEnabled}>
-        {googleBusy ? "Opening Google…" : "Use a popup instead"}
+      <button className="btn" type="button" onClick={google} disabled={googleBusy || !firebaseEnabled}>
+        {googleBusy ? "Opening Google…" : "Use redirect instead"}
       </button>
 
       <form className="card flex flex-col gap-3 p-4" onSubmit={emailSubmit}>
