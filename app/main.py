@@ -624,12 +624,28 @@ async def unlock_inspection(
     return {"paid": True, "credits": await payment_service.credit_balance(session, user.uid)}
 
 
+def _is_admin(user: AuthUser) -> bool:
+    """An admin is an allowlisted UID, or a verified email on the admin list."""
+    settings = get_settings()
+    if user.uid in settings.admin_uids:
+        return True
+    email = (user.email or "").strip().lower()
+    return bool(user.email_verified and email and email in settings.admin_emails)
+
+
+@app.get("/api/admin/me")
+async def admin_me(user: AuthUser = Depends(current_user)) -> dict:
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin access only")
+    return {"admin": True, "uid": user.uid, "email": user.email}
+
+
 @app.get("/api/admin/stats")
 async def admin_stats(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    if not settings.admin_uids or user.uid not in settings.admin_uids:
+    if not _is_admin(user):
         raise HTTPException(status_code=403, detail="Admin access only")
     return await payment_service.admin_stats(session)
 

@@ -14,6 +14,7 @@ class AuthUser(BaseModel):
     uid: str
     email: str | None = None
     name: str | None = None
+    email_verified: bool = False
 
 
 def _firebase_app() -> None:
@@ -45,6 +46,7 @@ def current_user(authorization: str | None = Header(default=None)) -> AuthUser:
             uid=settings.debug_uid,
             email=settings.debug_email or f"{settings.debug_uid}@checkmoto.local",
             name="Local dev",
+            email_verified=True,
         )
 
     if not authorization or not authorization.lower().startswith("bearer "):
@@ -62,4 +64,5 @@ def current_user(authorization: str | None = Header(default=None)) -> AuthUser:
         uid=str(decoded["uid"]),
         email=decoded.get("email"),
         name=decoded.get("name"),
+        email_verified=bool(decoded.get("email_verified", False)),
     )

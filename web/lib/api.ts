@@ -373,6 +373,7 @@ export const api = {
     request<{ paid: boolean; credits: number }>(`/api/inspections/${encodeURIComponent(inspectionId)}/unlock`, {
       method: "POST",
     }),
+  adminMe: () => request<{ admin: boolean; uid: string; email: string | null }>("/api/admin/me"),
   adminStats: () =>
     request<{
       users: number;

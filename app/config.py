@@ -53,6 +53,7 @@ class Settings:
     payments_mock: bool = False
     frontend_url: str = "https://checkmoto.web.app"
     admin_uids: list[str] = field(default_factory=list)
+    admin_emails: list[str] = field(default_factory=list)
     # Launch promo: first verdict free for accounts created on/after promo_start (ISO).
     promo_start: str | None = None
     promo_cap: int = 100
@@ -131,6 +132,7 @@ def get_settings() -> Settings:
         payments_mock=_bool(os.getenv("CHECKMOTO_PAYMENTS_MOCK"), environment == "local"),
         frontend_url=os.getenv("CHECKMOTO_FRONTEND_URL") or "https://checkmoto.web.app",
         admin_uids=_csv(os.getenv("CHECKMOTO_ADMIN_UIDS")),
+        admin_emails=[email.lower() for email in _csv(os.getenv("CHECKMOTO_ADMIN_EMAILS"))],
         promo_start=(os.getenv("CHECKMOTO_PROMO_START") or "").strip() or None,
         promo_cap=_int(os.getenv("CHECKMOTO_PROMO_CAP"), 100),
     )

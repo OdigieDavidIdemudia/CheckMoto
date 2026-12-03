@@ -18,8 +18,10 @@ Status: **verdict gate and redirect checkout live in production (2 Dec 2026, API
 - `POST /api/payments/mock/{reference}`: local only; refused in production.
 - `GET /api/payments/me`: credit balance.
 - `POST /api/inspections/{id}/unlock`: spends one credit and marks the report paid.
+- `GET /api/admin/me`: confirms the signed-in account is an admin.
 - `GET /api/admin/stats`: users, inspections, paid verdicts, payments, revenue, outstanding
-  credits and recent payments. Requires `CHECKMOTO_ADMIN_UIDS`.
+  credits and recent payments. Requires `CHECKMOTO_ADMIN_EMAILS` (verified email) or
+  `CHECKMOTO_ADMIN_UIDS`.
 
 A real Paystack **test** payment was completed on 1 Dec 2026: ₦2,000 test card, callback
 returned to the app, `verify` marked it paid, granted **1 credit**, and a second verify did
@@ -85,9 +87,12 @@ Not built yet: PDF generation and the share link.
 
 ## Admin
 
-`/admin` is a Firebase-authenticated page that calls `/api/admin/stats`. Only UIDs in
-`CHECKMOTO_ADMIN_UIDS` get data. Use it for product counts; use the Paystack dashboard for
-settlement, refunds and disputes. Do not link `/admin` from the public site.
+`/admin` is a Firebase-authenticated page. It checks `/api/admin/me` before loading
+`/api/admin/stats`, so a signed-in non-admin sees an access message with the account's
+email and UID instead of another sign-in prompt. Only verified emails in
+`CHECKMOTO_ADMIN_EMAILS` or UIDs in `CHECKMOTO_ADMIN_UIDS` get data. Use it for product
+counts; use the Paystack dashboard for settlement, refunds and disputes. Do not link
+`/admin` from the public site.
 
 ## WhatsApp support
 

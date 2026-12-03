@@ -1,4 +1,5 @@
 import type { FirebaseApp } from "firebase/app";
+import type { Auth } from "firebase/auth";
 
 export interface AuthUser {
   uid: string;
@@ -55,23 +56,37 @@ export async function watchAuth(callback: (user: AuthUser | null) => void): Prom
     return () => undefined;
   }
   try {
-    const [{ getAuth, onAuthStateChanged }, app] = await Promise.all([
+    const [{ onAuthStateChanged }, auth] = await Promise.all([
       import("firebase/auth"),
-      getFirebaseApp(),
+      getAuthInstance(),
     ]);
     // Deliver a redirect sign-in result even if the listener misses its first event.
     const redirected = await completeGoogleRedirect();
     if (redirected) callback(redirected);
-    return onAuthStateChanged(getAuth(app), (user) => callback(user ? mapUser(user) : null));
+    return onAuthStateChanged(auth, (user) => callback(user ? mapUser(user) : null));
   } catch {
     callback(null);
     return () => undefined;
   }
 }
 
-async function getAuthInstance() {
-  const [{ getAuth }, app] = await Promise.all([import("firebase/auth"), getFirebaseApp()]);
-  return getAuth(app);
+let authPromise: Promise<Auth> | null = null;
+
+async function getAuthInstance(): Promise<Auth> {
+  if (!authPromise) {
+    authPromise = Promise.all([import("firebase/auth"), getFirebaseApp()]).then(
+      async ([{ getAuth, setPersistence, browserLocalPersistence }, app]) => {
+        const auth = getAuth(app);
+        try {
+          await setPersistence(auth, browserLocalPersistence);
+        } catch {
+          // Fall back to Firebase's default persistence.
+        }
+        return auth;
+      },
+    );
+  }
+  return authPromise;
 }
 
 export async function signInWithGoogle(): Promise<AuthUser | null> {
@@ -102,7 +117,7 @@ export async function completeGoogleRedirect(): Promise<AuthUser | null> {
     if (typeof window !== "undefined") {
       sessionStorage.setItem(
         "checkmoto.authError",
-        err instanceof Error ? err.message : "Google sign-in failed.",
+        friendlyAuthError(err),
       );
     }
     return null;
@@ -136,7 +151,40 @@ export async function signOutFirebase(): Promise<void> {
 
 export async function getAccessToken(): Promise<string | null> {
   if (!firebaseEnabled) return null;
-  const [{ getAuth }, app] = await Promise.all([import("firebase/auth"), getFirebaseApp()]);
-  const current = getAuth(app).currentUser;
+  const auth = await getAuthInstance();
+  const current = auth.currentUser;
   return current ? current.getIdToken() : null;
+}
+
+export function friendlyAuthError(error: unknown): string {
+  if (typeof error === "string" && error.trim()) return error;
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: string }).code || "")
+      : "";
+  if (code.includes("popup-blocked")) {
+    return "Your browser blocked the Google window. Allow pop-ups for this site and try again.";
+  }
+  if (code.includes("operation-not-allowed")) {
+    return "Google sign-in is not enabled for this app yet.";
+  }
+  if (code.includes("unauthorized-domain")) {
+    return "This domain is not authorised for sign-in yet.";
+  }
+  if (code.includes("network-request-failed")) {
+    return "Network problem. Check your connection and try again.";
+  }
+  if (code.includes("wrong-password") || code.includes("invalid-credential")) {
+    return "That email and password do not match.";
+  }
+  if (code.includes("user-not-found")) {
+    return "No account with that email. Create one instead.";
+  }
+  if (code.includes("email-already-in-use")) {
+    return "That email already has an account. Sign in instead.";
+  }
+  if (code.includes("weak-password")) {
+    return "Use at least six characters for the password.";
+  }
+  return error instanceof Error ? error.message : "Sign-in failed. Try again.";
 }

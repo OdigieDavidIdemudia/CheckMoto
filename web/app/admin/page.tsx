@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, setTokenProvider } from "@/lib/api";
 import {
   firebaseEnabled,
+  friendlyAuthError,
   getAccessToken,
   signInWithGoogle,
   signInWithGooglePopup,
@@ -19,9 +20,11 @@ const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN
 export default function AdminPage() {
   const [user, setUser] = useState<{ uid: string; email: string | null } | null>(null);
   const [ready, setReady] = useState(false);
+  const [admin, setAdmin] = useState<boolean | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accessError, setAccessError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -47,16 +50,50 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!user) {
+      setAdmin(null);
       setStats(null);
+      setAccessError(null);
+      setLoading(false);
       return;
     }
-    setLoading(true);
+    let cancelled = false;
+    setAdmin(null);
+    setStats(null);
+    setAccessError(null);
     setError(null);
-    api
-      .adminStats()
-      .then(setStats)
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load stats."))
-      .finally(() => setLoading(false));
+    setLoading(true);
+    (async () => {
+      try {
+        // Check the admin allowlist first, so a 403 is shown as access denied,
+        // not as another sign-in prompt.
+        await api.adminMe();
+        if (cancelled) return;
+        setAdmin(true);
+      } catch (err) {
+        if (cancelled) return;
+        const message = err instanceof Error ? err.message : "Admin access only";
+        if (message.toLowerCase().includes("admin")) {
+          setAdmin(false);
+          setAccessError(message);
+        } else {
+          setAdmin(null);
+          setError(message);
+        }
+        setLoading(false);
+        return;
+      }
+      try {
+        const data = await api.adminStats();
+        if (!cancelled) setStats(data);
+      } catch (err) {
+        if (!cancelled) setAccessError(err instanceof Error ? err.message : "Could not load stats.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   async function google() {
@@ -66,7 +103,7 @@ export default function AdminPage() {
       const next = await signInWithGoogle();
       if (next) setUser({ uid: next.uid, email: next.email });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign-in failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -79,7 +116,7 @@ export default function AdminPage() {
       const next = await signInWithGooglePopup();
       if (next) setUser({ uid: next.uid, email: next.email });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google popup sign-in failed.");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -88,7 +125,10 @@ export default function AdminPage() {
   async function signOut() {
     await signOutFirebase();
     setUser(null);
+    setAdmin(null);
     setStats(null);
+    setAccessError(null);
+    setError(null);
   }
 
   return (
@@ -114,7 +154,9 @@ export default function AdminPage() {
         <div className="card mt-6 p-5 text-center">
           <p className="text-sm font-semibold">Sign in with an admin account</p>
           <p className="muted mt-1 text-xs">
-            Your Firebase UID must be listed in <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>.
+            Your verified admin email or Firebase UID must be in{" "}
+            <span className="font-mono">CHECKMOTO_ADMIN_EMAILS</span> or{" "}
+            <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>.
           </p>
           <button className="btn btn-primary mt-4" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
             {busy ? "Opening Google…" : "Continue with Google"}
@@ -134,20 +176,40 @@ export default function AdminPage() {
         </p>
       )}
 
-      {error && (
-        <div className="notice mt-4" style={{ borderColor: "var(--blocker)", color: "var(--blocker)" }}>
-          <p>{error}</p>
-          {user && error.toLowerCase().includes("admin") && (
-            <p className="mt-2 text-xs">
-              This account’s UID is <span className="font-mono">{user.uid}</span>. Add it to{" "}
-              <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span> in Render, save, and wait for the service to
-              restart.
+      {user && admin === null && loading && <p className="muted mt-6 text-sm">Checking admin access…</p>}
+
+      {user && admin === false && (
+        <div className="card mt-6 p-5" style={{ borderColor: "var(--blocker)" }}>
+          <p className="text-sm font-semibold">Admin access required</p>
+          <p className="muted mt-1 text-xs">
+            This account is signed in but is not on the admin allowlist. Add{" "}
+            <span className="font-mono">{user.email ?? "its verified email"}</span> to{" "}
+            <span className="font-mono">CHECKMOTO_ADMIN_EMAILS</span>, or{" "}
+            <span className="font-mono">{user.uid}</span> to{" "}
+            <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>, in Render. Save, wait for the
+            service to restart, then sign out and back in.
+          </p>
+          {accessError && accessError !== "Admin access only" && (
+            <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }}>
+              {accessError}
             </p>
           )}
         </div>
       )}
 
-      {loading && <p className="muted mt-6 text-sm">Loading stats…</p>}
+      {error && (
+        <div className="notice mt-4" style={{ borderColor: "var(--blocker)", color: "var(--blocker)" }}>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {user && admin === true && accessError && (
+        <div className="notice mt-4" style={{ borderColor: "var(--blocker)", color: "var(--blocker)" }}>
+          <p>{accessError}</p>
+        </div>
+      )}
+
+      {admin === true && loading && <p className="muted mt-6 text-sm">Loading stats…</p>}
 
       {stats && (
         <>
@@ -206,8 +268,8 @@ export default function AdminPage() {
       )}
 
       <p className="muted mt-8 text-xs">
-        Protect this page with Firebase sign-in and <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>.
-        Do not link it from the public site.
+        Protect this page with Firebase sign-in and <span className="font-mono">CHECKMOTO_ADMIN_EMAILS</span> or{" "}
+        <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>. Do not link it from the public site.
       </p>
     </main>
   );

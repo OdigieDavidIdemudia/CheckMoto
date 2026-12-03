@@ -2,20 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { firebaseEnabled, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
-
-function friendlyAuthError(err: unknown): string {
-  const code = (err as { code?: string })?.code || "";
-  if (code.includes("popup-blocked")) return "Your browser blocked the Google window. Allow pop-ups, or use email below.";
-  if (code.includes("operation-not-allowed")) return "Google sign-in is not enabled for this app yet.";
-  if (code.includes("unauthorized-domain")) return "This domain is not authorised for sign-in.";
-  if (code.includes("network-request-failed")) return "Network problem. Check your connection and try again.";
-  if (code.includes("wrong-password") || code.includes("invalid-credential")) return "That email and password do not match.";
-  if (code.includes("user-not-found")) return "No account with that email. Create one instead.";
-  if (code.includes("email-already-in-use")) return "That email already has an account. Sign in instead.";
-  if (err instanceof Error) return err.message;
-  return "Sign-in failed. Try again.";
-}
+import { firebaseEnabled, friendlyAuthError, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
