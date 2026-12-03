@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { firebaseEnabled, friendlyAuthError, signInWithEmail, signInWithGoogle, signInWithGooglePopup, signUpWithEmail } from "@/lib/firebase";
+import { firebaseEnabled, friendlyAuthError, signInWithEmail, signInWithGooglePopup, signUpWithEmail } from "@/lib/firebase";
+import GoogleIcon from "./GoogleIcon";
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -20,19 +21,6 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
       sessionStorage.removeItem("checkmoto.authError");
     }
   }, []);
-
-  async function google() {
-    setGoogleBusy(true);
-    setError(null);
-    try {
-      const user = await signInWithGoogle();
-      if (user) onSignedIn();
-    } catch (err) {
-      setError(friendlyAuthError(err));
-    } finally {
-      setGoogleBusy(false);
-    }
-  }
 
   async function googlePopup() {
     setGoogleBusy(true);
@@ -83,14 +71,14 @@ export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
       )}
 
-      <button className="btn btn-primary" type="button" onClick={googlePopup} disabled={googleBusy || !firebaseEnabled}>
+      <button
+        className="btn btn-google"
+        type="button"
+        onClick={googlePopup}
+        disabled={googleBusy || !firebaseEnabled}
+      >
+        <GoogleIcon />
         {googleBusy ? "Opening Google…" : "Continue with Google"}
-      </button>
-      <p className="muted -mt-2 text-center text-xs">
-        Google opens in a secure window. If your browser blocks it, use the redirect instead.
-      </p>
-      <button className="btn" type="button" onClick={google} disabled={googleBusy || !firebaseEnabled}>
-        {googleBusy ? "Opening Google…" : "Use redirect instead"}
       </button>
 
       <form className="card flex flex-col gap-3 p-4" onSubmit={emailSubmit}>

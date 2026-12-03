@@ -117,6 +117,17 @@ h3 {
   border-color: var(--accent);
 }
 
+.btn-google {
+  background: #ffffff;
+  color: #202124;
+  border-color: #d6d0c4;
+}
+
+.btn-google:hover {
+  background: #f6f4ef;
+  border-color: #b9b1a4;
+}
+
 .btn:active {
   transform: translateY(1px);
 }

@@ -7,11 +7,11 @@ import {
   firebaseEnabled,
   friendlyAuthError,
   getAccessToken,
-  signInWithGoogle,
   signInWithGooglePopup,
   signOutFirebase,
   watchAuth,
 } from "@/lib/firebase";
+import GoogleIcon from "@/components/GoogleIcon";
 
 type Stats = Awaited<ReturnType<typeof api.adminStats>>;
 
@@ -96,19 +96,6 @@ export default function AdminPage() {
     };
   }, [user]);
 
-  async function google() {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await signInWithGoogle();
-      if (next) setUser({ uid: next.uid, email: next.email });
-    } catch (err) {
-      setError(friendlyAuthError(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function googlePopup() {
     setBusy(true);
     setError(null);
@@ -159,19 +146,14 @@ export default function AdminPage() {
             <span className="font-mono">CHECKMOTO_ADMIN_UIDS</span>.
           </p>
           <button
-            className="btn btn-primary mt-4"
+            className="btn btn-google mt-4"
             type="button"
             onClick={googlePopup}
             disabled={busy || !firebaseEnabled}
           >
+            <GoogleIcon />
             {busy ? "Opening Google…" : "Continue with Google"}
           </button>
-          <button className="btn mt-2" type="button" onClick={google} disabled={busy || !firebaseEnabled}>
-            {busy ? "Opening Google…" : "Use redirect instead"}
-          </button>
-          <p className="muted mt-3 text-xs">
-            Google opens in a secure window. If your browser blocks it, use the redirect instead.
-          </p>
         </div>
       )}
 
