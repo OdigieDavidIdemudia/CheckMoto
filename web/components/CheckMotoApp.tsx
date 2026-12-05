@@ -1984,8 +1984,8 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
           <span>Know the price.</span>
         </h1>
         <p>
-          Check the VIN free, grade the car with an 18-point inspection, and walk in with a Lagos
-          repair estimate and a fair offer. No scanner. No account needed for the VIN check.
+          Check the VIN, walk the car through 18 checks, and leave with a grade, a Lagos repair
+          estimate and a fair offer to put to the seller.
         </p>
         <div className="hero-actions">
           <a className="btn btn-primary" href="#vin-preview">
@@ -1995,11 +1995,11 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
             See how it works
           </a>
         </div>
-        <div className="hero-trust">
-          <span>Free to start</span>
-          <span>No card required</span>
-          <span>Checklist works offline</span>
-        </div>
+        <ul className="hero-trust" aria-label="What you need">
+          <li>No scanner needed</li>
+          <li>No card to start</li>
+          <li>Checklist works offline</li>
+        </ul>
       </div>
 
       <div className="marketing-hero-visual" aria-label="Illustrative sample verdict">
@@ -2044,7 +2044,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
             </div>
             <div>
               <span className="vp-dot ok" />
-              Dashboard lamps
+              Dashboard warning lights
               <span>Clear</span>
             </div>
             <div>
@@ -2065,6 +2065,56 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
   );
 }
 
+const SECTION_LINKS: [string, string][] = [
+  ["#problem", "Why CheckMoto"],
+  ["#how", "How it works"],
+  ["#what-you-get", "What you get"],
+  ["#pricing", "Pricing"],
+  ["#faq", "FAQ"],
+];
+
+/** Phone-only section menu. A native disclosure that opens in place (not an overlay),
+ * closes on Escape and after a link is chosen. */
+function SectionsMenu({ onLogin }: { onLogin: () => void }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const close = () => {
+    if (ref.current) ref.current.open = false;
+  };
+  return (
+    <details
+      ref={ref}
+      className="sections-menu"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && ref.current?.open) {
+          close();
+          ref.current.querySelector("summary")?.focus();
+        }
+      }}
+    >
+      <summary className="btn btn-ghost" aria-label="Page sections">
+        Menu <span className="menu-caret" aria-hidden="true">▾</span>
+      </summary>
+      <nav className="sections-menu-panel" aria-label="Homepage sections">
+        {SECTION_LINKS.map(([href, label]) => (
+          <a key={href} href={href} onClick={close}>
+            {label}
+          </a>
+        ))}
+        <button
+          type="button"
+          className="sections-menu-login"
+          onClick={() => {
+            close();
+            onLogin();
+          }}
+        >
+          Log in
+        </button>
+      </nav>
+    </details>
+  );
+}
+
 function PublicLanding({
   onStart,
   onLogin,
@@ -2076,7 +2126,7 @@ function PublicLanding({
   return (
     <section className="flex flex-col gap-4">
       <header className="public-nav">
-        <a href="/" className="flex items-center gap-3">
+        <a href="/" className="flex shrink-0 items-center gap-3">
           <img src="/logo-mark.svg" alt="CheckMoto" width={40} height={40} className="brand-mark rounded-lg" />
           <div className="leading-tight">
             <p className="wordmark text-[17px]">
@@ -2087,19 +2137,20 @@ function PublicLanding({
         </a>
 
         <nav className="public-nav-links" aria-label="Homepage sections">
-          <a href="#problem">Why CheckMoto</a>
-          <a href="#how">How it works</a>
-          <a href="#what-you-get">What you get</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
+          {SECTION_LINKS.map(([href, label]) => (
+            <a key={href} href={href}>
+              {label}
+            </a>
+          ))}
         </nav>
 
         <div className="public-nav-actions">
+          <SectionsMenu onLogin={onLogin} />
           <ThemeToggle />
-          <button className="btn btn-ghost whitespace-nowrap text-xs sm:text-sm" type="button" onClick={onLogin}>
+          <button className="btn btn-ghost nav-login whitespace-nowrap text-sm" type="button" onClick={onLogin}>
             Log in
           </button>
-          <a className="btn btn-primary whitespace-nowrap text-xs sm:text-sm" href="#vin-preview">
+          <a className="btn btn-primary nav-cta whitespace-nowrap text-sm" href="#vin-preview">
             Check VIN
           </a>
         </div>
@@ -2107,24 +2158,37 @@ function PublicLanding({
 
       <MarketingHero promoActive={promoActive} />
 
-      <div className="hero-facts">
+      {/* Every figure here is a fact about the product, not a usage claim. */}
+      <dl className="hero-facts">
         <div>
-          <strong>18</strong>
-          <span>inspection checks</span>
+          <dt>Checks</dt>
+          <dd>
+            <strong>18</strong>
+            <span>engine, gearbox, suspension, electrics, body and flood</span>
+          </dd>
         </div>
         <div>
-          <strong>5</strong>
-          <span>evidence bundles</span>
+          <dt>Price benchmarks</dt>
+          <dd>
+            <strong>25</strong>
+            <span>popular models, tokunbo and Nigerian used</span>
+          </dd>
         </div>
         <div>
-          <strong>A+–F</strong>
-          <span>transparent grade</span>
+          <dt>Grade</dt>
+          <dd>
+            <strong>A+ to F</strong>
+            <span>with the reasons listed</span>
+          </dd>
         </div>
         <div>
-          <strong>₦</strong>
-          <span>Lagos repair pricing</span>
+          <dt>Repairs</dt>
+          <dd>
+            <strong>₦</strong>
+            <span>repair estimates in naira for Lagos, by brand</span>
+          </dd>
         </div>
-      </div>
+      </dl>
 
       <HomeSections onStart={onStart} promoActive={promoActive} />
     </section>
@@ -2279,9 +2343,9 @@ function VinPreview({ onStart }: { onStart: () => void }) {
           {busy ? "Checking…" : "Preview report"}
         </button>
       </form>
-      <p className="muted mx-auto mt-2 max-w-md text-xs">
-        Free facts only: decode, recalls and the price benchmark. No account needed, and the preview
-        cannot be downloaded.
+      <p className="muted mx-auto mt-2 max-w-md text-sm">
+        Preview only: it cannot be saved or downloaded. The grade and the offer come from the
+        inspection.
       </p>
       {busy && (
         <p className="muted mt-2 text-xs" role="status">
@@ -2436,12 +2500,12 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
     <section id="pricing" className="home-band">
       <p className="eyebrow ink">Pricing</p>
       <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Pay once per verdict.</h2>
-      <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
-        The inspection and the grade are free. You pay only when you unlock the final verdict:
-        the repair breakdown, the fair offer and the words to use with the seller.
+      <p className="muted mt-2 max-w-2xl text-base leading-relaxed">
+        The inspection and the grade are free. A verdict unlocks the fair offer, the repair breakdown
+        and the seller script for one car, and stays open for you.
       </p>
       {promoActive && (
-        <p className="mt-2 max-w-2xl text-sm font-semibold">
+        <p className="mt-2 max-w-2xl text-base font-semibold">
           First verdict free for new accounts. Then {naira.format(SINGLE_VERDICT_NGN)} per car.
         </p>
       )}
@@ -2458,38 +2522,38 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
             }
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-bold">{pkg.name}</p>
+              <h3 className="text-base font-bold">{pkg.name}</h3>
               {pkg.bestValue && (
                 <span className="chip" style={{ color: "var(--ready)", whiteSpace: "nowrap" }}>
                   Best value
                 </span>
               )}
             </div>
-            <p className="mt-3 font-mono text-2xl font-bold">{naira.format(pkg.priceNgn)}</p>
-            <p className="muted mt-1 text-xs">{naira.format(pkg.perVerdictNgn)} per verdict</p>
+            <p className="mt-3 font-mono text-3xl font-bold">{naira.format(pkg.priceNgn)}</p>
+            <p className="muted mt-1 text-sm">
+              {pkg.verdicts === 1 ? "for one car" : `${naira.format(pkg.perVerdictNgn)} per verdict`}
+            </p>
             {pkg.savingNgn > 0 && (
-              <p className="mt-1 text-xs" style={{ color: "var(--ready)" }}>
+              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--ready)" }}>
                 Save {naira.format(pkg.savingNgn)} · {pkg.discountLabel}
               </p>
             )}
-            <p className="muted mt-2 text-xs leading-relaxed">{pkg.note}</p>
-            <p className="muted mt-3 text-xs leading-relaxed">
-              Unlocks the fair offer, repair breakdown and seller script. The grade is always free.
-            </p>
+            <p className="muted mt-3 text-base leading-relaxed">{pkg.note}</p>
             <div className="flex-1" />
-            <a className="btn btn-primary mt-4 w-full" href="#vin-preview">
+            {/* One primary action per decision: the highlighted pack. */}
+            <a className={`btn mt-5 w-full ${pkg.bestValue ? "btn-primary" : ""}`} href="#vin-preview">
               Start with a VIN
             </a>
           </div>
         ))}
       </div>
 
-      <p className="muted mt-3 text-xs leading-relaxed">
-        One-time payment, no subscription. A verdict covers one car and stays open for you.{" "}
-        <a className="link" href="/terms#refunds">
-          Read the terms and refund policy
+      <p className="muted mt-4 text-sm leading-relaxed">
+        One-time payment through Paystack, no subscription. Credits stay on your account until you
+        use them.{" "}
+        <a className="link inline-target" href="/terms#refunds">
+          Terms and refund policy
         </a>
-        .
       </p>
     </section>
   );
@@ -2524,8 +2588,12 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
         .replace(/, ([^,]*)$/, ", or $1")}. It is a one-time payment, not a subscription. Credits stay on your account until you use them.`,
     },
     {
-      q: "Is this a vehicle history report?",
-      a: "No. We decode the factory spec and show US recalls and owner complaints for the make, model and year. We do not have accident, salvage, auction or odometer records yet. Ask the seller for the customs papers and check that their VIN matches the car.",
+      q: "Do you check accident or salvage history?",
+      a: "Not yet. We decode the factory spec and show US recalls and owner complaints for the make, model and year. We do not have accident, salvage, auction or mileage records. A paid history report is planned; until then we will not call a car clean.",
+    },
+    {
+      q: "Will it work for a Japanese or European import?",
+      a: "Yes, the inspection works for any car. The VIN decode uses the US NHTSA database, so US and Canadian cars decode best and a European VIN may show the maker only. A Japanese frame number cannot be decoded yet: photograph it and the verdict marks the VIN unverified. Price benchmarks cover 25 popular models.",
     },
     {
       q: "Do I need a scanner?",
@@ -2539,78 +2607,94 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
       q: "Does it work without signal?",
       a: "The checklist and local grading work offline. VIN decode, recalls and cloud media analysis need a connection.",
     },
-    {
-      q: "Do you check accident or salvage history?",
-      a: "Not yet. We show free US recalls today and are working on a paid title and accident report. We will not claim a car is clean when we have not checked.",
-    },
   ];
 
   return (
     <div className="mt-6 flex flex-col gap-10">
-      <section id="vin-preview" className="card p-5 text-center" style={{ background: "var(--surface-muted)" }}>
-        <p className="text-lg font-bold">Start with the VIN.</p>
-        <p className="muted text-sm">
-          Free to start, no card required. Test any VIN below for the free facts, then inspect the car
-          to unlock the verdict.
+      <section
+        id="vin-preview"
+        aria-labelledby="vin-preview-title"
+        className="card vin-section p-5 text-center"
+        style={{ background: "var(--surface-muted)" }}
+      >
+        <h2 id="vin-preview-title" className="text-2xl font-bold">
+          Start with the VIN.
+        </h2>
+        <p className="muted mx-auto mt-1 max-w-xl text-base">
+          Free, no account needed. See the factory spec, US recalls and the price benchmark before
+          you travel to see the car.
         </p>
         <VinPreview onStart={start} />
+        <div className="vin-where mx-auto mt-5 max-w-xl text-left">
+          <h3 className="text-sm font-bold">Where to find the VIN</h3>
+          <ul className="muted mt-2 text-sm leading-relaxed">
+            <li>Through the windscreen, at the bottom corner on the driver&apos;s side.</li>
+            <li>On the sticker inside the driver&apos;s door frame.</li>
+            <li>On the customs papers and the vehicle licence. All three should match.</li>
+          </ul>
+        </div>
       </section>
 
       <Reveal>
-      <section id="problem" className="home-band">
-        <p className="eyebrow ink">The problem</p>
-        <h2 className="mt-1 max-w-3xl text-2xl font-bold sm:text-3xl">
-          Dealers know the history. You see a clean paint job.
-        </h2>
-        <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
-          A US history report can miss the car in front of you. These are the three questions it
-          cannot answer.
-        </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          <div className="card p-4">
-            <p className="text-sm font-bold">Whether it knocks</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              A clean title says nothing about a cold-start rattle, a slipping gearbox or worn mounts.
-            </p>
-          </div>
-          <div className="card p-4">
-            <p className="text-sm font-bold">What repairs cost here</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              US records do not price a Lagos mechanic. We estimate the bill in naira, by brand tier.
-            </p>
-          </div>
-          <div className="card p-4">
-            <p className="text-sm font-bold">What to offer</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              A report gives facts. It does not give you a fair price or the words to say to the seller.
-            </p>
-          </div>
+      <section id="problem" className="home-band problem-split">
+        <div>
+          <p className="eyebrow ink">The problem</p>
+          <h2 className="mt-1 text-2xl font-bold sm:text-3xl">
+            The seller knows the car. You see a clean paint job.
+          </h2>
+          <p className="muted mt-3 text-base leading-relaxed">
+            Paperwork and a quick test drive leave three questions open. CheckMoto is built to answer
+            them at the car, before you pay.
+          </p>
         </div>
-        <p className="muted mt-3 max-w-3xl text-xs leading-relaxed">
-          We show free NHTSA recalls today. Paid title and accident history is a planned add-on; until
-          then we say what we have not checked.
-        </p>
+        <ul className="problem-list">
+          <li>
+            <h3 className="text-base font-bold">Is something wrong with it?</h3>
+            <p className="muted mt-1 text-base leading-relaxed">
+              Papers say nothing about a cold-start knock, a slipping gearbox, worn mounts or flood
+              damage. The checklist walks you through each one.
+            </p>
+          </li>
+          <li>
+            <h3 className="text-base font-bold">What will the repairs cost here?</h3>
+            <p className="muted mt-1 text-base leading-relaxed">
+              Every fault you find is priced in naira for Lagos, adjusted for the brand. A Mercedes
+              part does not cost what a Corolla part costs.
+            </p>
+          </li>
+          <li>
+            <h3 className="text-base font-bold">What should I offer?</h3>
+            <p className="muted mt-1 text-base leading-relaxed">
+              The verdict turns condition and repairs into a fair offer, with the words to say to the
+              seller.
+            </p>
+          </li>
+        </ul>
       </section>
       </Reveal>
 
       <Reveal>
-      <section id="how" className="home-band">
+      <section id="how" className="how-section">
         <p className="eyebrow ink">How it works</p>
-        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Three steps, about ten minutes.</h2>
-        <ol className="mt-4 grid gap-4 md:grid-cols-3">
+        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Three steps at the car, about ten minutes.</h2>
+        <ol className="how-steps">
           {[
-            ["1", "Check the VIN", "Free decode and recalls, or a plate photo if the VIN is missing."],
-            ["2", "Walk the car", "Answer 18 checks. Add a cold-start clip or dashboard photos if you want evidence."],
-            ["3", "Get the number", "Grade, Lagos repair estimate, fair offer and a negotiation script."],
-          ].map(([number, title, copy]) => (
-            <li key={number} className="flex gap-3">
-              <span className="chip shrink-0" style={{ color: "var(--link)" }}>
-                {number}
-              </span>
-              <span>
-                <span className="block text-sm font-semibold">{title}</span>
-                <span className="muted mt-1 block text-xs leading-relaxed">{copy}</span>
-              </span>
+            [
+              "Check the VIN",
+              "Type the 17-character VIN. You get the factory spec and US recalls. No VIN plate? Photograph the chassis or engine number instead; the verdict marks it unverified.",
+            ],
+            [
+              "Walk the car",
+              "Answer 18 plain-language checks, one at a time. Record a cold start or photograph the dashboard if you want the answers backed by evidence.",
+            ],
+            [
+              "Get the verdict",
+              "A grade from A+ to F, the repair bill in naira, a fair offer and what to say to the seller. With no signal, the phone grades the car and saves the verdict until you are back online.",
+            ],
+          ].map(([title, copy]) => (
+            <li key={title}>
+              <h3 className="text-base font-bold">{title}</h3>
+              <p className="muted mt-1 text-base leading-relaxed">{copy}</p>
             </li>
           ))}
         </ol>
@@ -2620,31 +2704,35 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
       <Reveal>
       <section id="what-you-get" className="home-band">
         <p className="eyebrow ink">What you get</p>
-        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">History is half the story.</h2>
-        <p className="muted mt-2 max-w-2xl text-sm leading-relaxed">
-          CheckMoto grades the car in front of you and turns it into a number you can use.
-        </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <div className="card p-4">
-            <p className="text-sm font-bold">Know the car</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              VIN decode, recall check and a mismatch warning. Free before you pay for anything.
-            </p>
+        <h2 className="mt-1 text-2xl font-bold sm:text-3xl">What is free, and what the verdict adds.</h2>
+        <div className="get-columns mt-5">
+          <div>
+            <h3 className="text-base font-bold">Free</h3>
+            <ul className="tick-list mt-2">
+              <li>VIN check: factory spec, US recalls and owner complaints</li>
+              <li>A warning if the VIN does not match the car you selected</li>
+              <li>The full 18-point inspection</li>
+              <li>The grade, A+ to F, and the total repair estimate</li>
+              <li>Saved to your account, with a check that it has not been changed</li>
+            </ul>
           </div>
-          <div className="card p-4">
-            <p className="text-sm font-bold">Know the condition</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              18 checks across engine, gearbox, suspension, electronics, body and flood. Audio and
-              photos are optional evidence, not a replacement for your eyes.
-            </p>
+          <div>
+            <h3 className="text-base font-bold">In the verdict</h3>
+            <ul className="tick-list mt-2">
+              <li>The fair offer, worked out from the price benchmark and the repairs</li>
+              <li>How far the asking price is above or below what the car is worth after repairs</li>
+              <li>Each fault with its repair cost in naira</li>
+              <li>A short script to read to the seller</li>
+            </ul>
           </div>
-          <div className="card p-4 md:col-span-2">
-            <p className="text-sm font-bold">Know the price</p>
-            <p className="muted mt-1 text-xs leading-relaxed">
-              A Lagos repair estimate, a fair offer and a script for the seller. Walk in with a
-              number instead of a feeling.
-            </p>
-          </div>
+        </div>
+        <div className="not-checked mt-5">
+          <h3 className="text-base font-bold">What we do not check yet</h3>
+          <p className="muted mt-1 text-base leading-relaxed">
+            Accident, salvage, auction and mileage history. Recalls cover the model and year, not this
+            exact car. We would rather tell you that than call a car clean. Ask the seller for the
+            customs papers and check that the VIN matches.
+          </p>
         </div>
       </section>
       </Reveal>
@@ -2661,26 +2749,26 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
           {faqs.map((item) => (
             <details key={item.q} className="card faq-item">
               {/* Padding sits on the summary so the whole row is a 44px+ tap target. */}
-              <summary className="cursor-pointer p-4 text-sm font-semibold">{item.q}</summary>
-              <p className="muted px-4 pb-4 text-sm leading-relaxed">{item.a}</p>
+              <summary className="cursor-pointer p-4 text-base font-semibold">{item.q}</summary>
+              <p className="muted max-w-3xl px-4 pb-4 text-base leading-relaxed">{item.a}</p>
             </details>
           ))}
         </div>
       </section>
       </Reveal>
 
-      <section className="card p-5" style={{ background: "var(--surface-muted)" }}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-lg font-bold">Ready to check a car?</p>
-            <p className="muted text-sm">
-              Free to start, no card required. The full inspection takes about ten minutes.
-            </p>
-          </div>
-          <a className="btn btn-primary" href="#vin-preview">
-            Check VIN
-          </a>
+      <section className="closing-cta" aria-labelledby="closing-cta-title">
+        <div>
+          <h2 id="closing-cta-title" className="text-2xl font-bold">
+            Going to see a car?
+          </h2>
+          <p className="muted mt-1 text-base">
+            Check the VIN now, then run the inspection at the car. No card needed to start.
+          </p>
         </div>
+        <a className="btn btn-primary" href="#vin-preview">
+          Check VIN
+        </a>
       </section>
 
       <PublicFooter />
