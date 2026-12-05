@@ -6,6 +6,7 @@ import {
   api,
   PENDING_UNLOCK_KEY,
   SUPPORT_HREF,
+  type CommunityFlag,
   type Finding,
   type InspectionDetail,
   type IntegritySeal,
@@ -33,6 +34,8 @@ export interface VerdictView {
   /** Set from the server response only. The server has already redacted locked fields. */
   paid?: boolean;
   lockedFields?: LockedField[];
+  /** Free. Set when the mileage is lower than an earlier shared inspection of the same VIN. */
+  mileageFlag?: CommunityFlag | null;
 }
 
 export function viewFromDetail(payload: InspectionDetail, inspectionId: string): VerdictView {
@@ -50,6 +53,7 @@ export function viewFromDetail(payload: InspectionDetail, inspectionId: string):
     launchOffer: payload.paid === true && payload.launch_offer === true,
     paid: payload.paid === true,
     lockedFields: payload.locked_fields ?? [],
+    mileageFlag: payload.mileage_flag ?? null,
   };
 }
 
@@ -154,6 +158,12 @@ export default function VerdictScreen({
       {result.offline && (
         <div className="notice" style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
           Offline verdict computed on this phone. It is saved and matches the server grading.
+        </div>
+      )}
+
+      {result.mileageFlag && (
+        <div className="notice" role="note" style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
+          {result.mileageFlag.message}
         </div>
       )}
 

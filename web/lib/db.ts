@@ -36,6 +36,8 @@ export interface LocalAudit {
   vin?: string | null;
   vinUnavailableReason?: string | null;
   skipPrice?: boolean;
+  odometerValue?: number | null;
+  odometerUnit?: "km" | "mi";
   consent?: Record<string, unknown>;
   media?: {
     audio?: Blob;

@@ -113,11 +113,12 @@ export default function Onboarding({ me, onComplete }: { me: Me; onComplete: (me
               className="mt-1 h-4 w-4"
             />
             <span>
-              <span className="block text-sm font-semibold">Help improve accuracy for other buyers</span>
+              <span className="block text-sm font-semibold">Share my inspections with other buyers</span>
               <span className="muted mt-1 block text-xs leading-relaxed">
-                Shares a redacted grade for a VIN (grade, score, year, date and critical fault flag) so other
-                buyers can see prior CheckMoto checks. No photos, audio or account details. Optional. You can
-                withdraw this in Settings and your past checks are removed from it.
+                Buyers who check the same VIN see the month, your city, the grade, the mileage and which
+                checks failed. No name, photos, audio, notes or prices. Earn 1 verdict credit for every 3 buyers
+                it helps, up to 3 a month. Optional. You can withdraw this in Settings and your past checks
+                are removed from it.
               </span>
             </span>
           </label>

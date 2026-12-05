@@ -1,5 +1,5 @@
-// v6: pages are cached under their own URL (v5 stored every page as "/").
-const CACHE = "checkmoto-v6";
+// v9: restored the approved shield mark. v6: pages are cached under their own URL.
+const CACHE = "checkmoto-v9";
 const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg"];
 
 self.addEventListener("install", (event) => {

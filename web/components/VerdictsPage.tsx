@@ -98,6 +98,8 @@ export default function VerdictsPage({
             vin: audit.vin ?? null,
             vinUnavailableReason: audit.vinUnavailableReason ?? null,
             skipPrice: audit.skipPrice,
+            odometerValue: audit.odometerValue ?? null,
+            odometerUnit: audit.odometerUnit,
             consent: audit.consent,
             audio: media.audio ?? null,
             dashboard: media.dashboard ?? null,

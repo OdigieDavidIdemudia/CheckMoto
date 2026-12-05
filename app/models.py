@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -175,6 +175,36 @@ class PromoGrant(Base):
     )
     granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     source: Mapped[str] = mapped_column(String(32), default="launch_free")
+
+
+class CommunityView(Base):
+    """A buyer was shown a contributor's shared inspection, then saved their own for the VIN.
+
+    One help per buyer per contributor, so a reward cannot be farmed by one account.
+    """
+
+    __tablename__ = "community_views"
+    __table_args__ = (UniqueConstraint("contributor_uid", "viewer_uid", name="uq_community_contributor_viewer"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    source_inspection_id: Mapped[str] = mapped_column(ForeignKey("inspections.id", ondelete="CASCADE"))
+    contributor_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), index=True)
+    viewer_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), index=True)
+    viewer_inspection_id: Mapped[str] = mapped_column(ForeignKey("inspections.id", ondelete="CASCADE"))
+    vin: Mapped[str] = mapped_column(String(17))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CommunityReward(Base):
+    """One verdict credit earned by a contributor for helping buyers."""
+
+    __tablename__ = "community_rewards"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    contributor_uid: Mapped[str] = mapped_column(ForeignKey("users.firebase_uid"), index=True)
+    credits: Mapped[int] = mapped_column(Integer, default=1)
+    helped_count_at_grant: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class VehicleHistory(Base):

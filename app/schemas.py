@@ -2,10 +2,20 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.grading_engine import CorrelationReport
 from app.models import BrandTier, ChecklistCategory, ConditionType, Persona
+
+MAX_ODOMETER_KM = 2_000_000
+_KM_PER_MILE = 1.609344
+
+
+def odometer_km(value: int | None, unit: str) -> int | None:
+    """Convert an odometer reading to whole kilometres. None when no reading was given."""
+    if value is None:
+        return None
+    return int(round(value * _KM_PER_MILE)) if unit == "mi" else int(value)
 
 
 class ConsentState(BaseModel):
@@ -97,6 +107,16 @@ class GradeRequest(BaseModel):
     dashboard_photo_url: str | None = None
     dashboard_running_url: str | None = None
     consent: dict | None = None
+    # Optional. Stored with the inspection so a later buyer can compare mileage.
+    odometer_value: int | None = Field(default=None, ge=0, le=2_000_000)
+    odometer_unit: Literal["km", "mi"] = "km"
+
+    @model_validator(mode="after")
+    def _odometer_in_range(self) -> "GradeRequest":
+        km = odometer_km(self.odometer_value, self.odometer_unit)
+        if km is not None and km > MAX_ODOMETER_KM:
+            raise ValueError("odometer is out of range")
+        return self
 
 
 class AIOut(BaseModel):
@@ -124,6 +144,7 @@ class GradeResponse(BaseModel):
     paid: bool = False
     launch_offer: bool = False
     locked_fields: list[str] = []
+    mileage_flag: dict | None = None
 
 
 class VinOut(BaseModel):
@@ -180,3 +201,4 @@ class PersistedGrade(BaseModel):
     launch_offer: bool = False
     locked_fields: list[str] = []
     credits: int = 0
+    mileage_flag: dict | None = None

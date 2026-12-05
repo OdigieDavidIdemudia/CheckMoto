@@ -85,9 +85,15 @@ export default function PrivacyPage() {
           </p>
           <p className="mt-2">
             Sharing an inspection with other buyers is a separate, optional contribution consent. It is off by
-            default. When it is on, other signed-in users can see the grade, score, model year and date for the
-            same VIN. We never show your name, email, photos, notes or contact details. Withdrawing that consent
-            removes your inspections from community results, including earlier ones.
+            default. When it is on, other signed-in users who enter the same VIN can see the month of the
+            inspection, your city, the grade and score, the odometer reading if you entered one, whether a
+            critical fault was found, and which checklist items you marked faulty or worn. Accounts that inspect
+            five or more different cars in 30 days are labelled as frequent inspectors, without a name. Anyone
+            using the public VIN preview can see only how many shared inspections exist, the latest month,
+            grade and mileage, and a warning if the mileage went down. We never show your name, email, photos,
+            audio, notes, asking price, offer or contact details. Withdrawing that consent removes your
+            inspections from community results, including earlier ones. Verdict credits already earned for
+            helping other buyers are kept.
           </p>
         </div>
 

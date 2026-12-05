@@ -11,10 +11,12 @@ import {
   setTokenProvider,
   warmApi,
   type ChecklistItemOut,
+  type CommunityFinding,
   type CommunityHistory,
   type ConditionType,
   type EvidenceBundle,
   type Me,
+  type OdometerUnit,
   type Persona,
   type Report,
   type Status,
@@ -108,6 +110,79 @@ function roundedMedian(vehicle: VehicleOut, condition: ConditionType, year: numb
   return median ? Math.round(median / 100000) * 100000 : 0;
 }
 
+/** "2026-03-01" -> "Mar 2026". The server sends month precision, so read it as UTC. */
+function monthYear(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-NG", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function timesLabel(count: number): string {
+  return count === 1 ? "once" : count === 2 ? "twice" : `${count} times`;
+}
+
+const FINDING_STATUS: Record<CommunityFinding["status"], string> = { fail: "Faulty", minor_wear: "Minor wear" };
+const FINDING_SOURCE: Record<CommunityFinding["source"], string> = {
+  answer: "answer only",
+  audio: "backed by audio",
+  photo: "backed by photo",
+};
+
+/** One line under a checklist question, from an earlier shared inspection. */
+function findingLine(finding: CommunityFinding): string {
+  return `Found before (${monthYear(finding.inspected_at)}): ${FINDING_STATUS[finding.status]} · ${FINDING_SOURCE[finding.source]}`;
+}
+
+/** Free "seen before" summary for a VIN. Renders nothing when no shared inspection exists. */
+function SeenBefore({ community }: { community: CommunityHistory }) {
+  if (!community.available || community.count === 0) return null;
+  return (
+    <div className="mt-3 border-t pt-2" style={{ borderColor: "var(--border)" }}>
+      <p className="text-sm font-semibold">Seen before</p>
+      <p className="muted text-xs">
+        This car has been inspected with CheckMoto before. A past inspection may be out of date; run your own.
+      </p>
+      {community.flags.map((flag) => (
+        <p key={flag.type} className="mt-2 text-xs font-semibold" role="note" style={{ color: "var(--warning)" }}>
+          {flag.message}
+        </p>
+      ))}
+      <ul className="mt-2 flex flex-col gap-2">
+        {community.inspections.map((row) => (
+          <li key={`${row.inspected_at}-${row.grade}-${row.composite_score}-${row.odometer_km ?? ""}`} className="text-xs">
+            <span className="font-semibold">{monthYear(row.inspected_at)}</span>
+            <span className="muted">
+              {row.city ? ` · ${row.city}` : ""}
+              {row.odometer_km != null ? ` · ${row.odometer_km.toLocaleString("en-NG")} km` : ""}
+            </span>
+            <span style={{ color: row.dealbreakers ? "var(--blocker)" : "var(--ready)" }}>
+              {` · Grade ${row.grade} (${row.composite_score})`}
+              {row.dealbreakers ? " · critical fault found" : ""}
+            </span>
+            {row.frequent_inspector && <span className="muted"> · frequent inspector (often a dealer)</span>}
+          </li>
+        ))}
+      </ul>
+      {community.count > community.inspections.length && (
+        <p className="muted mt-1 text-xs">
+          Showing the latest {community.inspections.length} of {community.count}.
+        </p>
+      )}
+      {community.findings.length > 0 && (
+        <div className="mt-2">
+          <p className="text-xs font-semibold">Check these first</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {community.findings.map((finding) => (
+              <li key={finding.item_key} className="muted text-xs">
+                {humanKey(finding.item_key)}: {FINDING_STATUS[finding.status].toLowerCase()} in {monthYear(finding.inspected_at)} (
+                {FINDING_SOURCE[finding.source]})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Shown when the history request itself fails; never show zero counts for an outage.
 const HISTORY_UNAVAILABLE: import("@/lib/api").VehicleHistory = {
   recalls: [],
@@ -136,6 +211,7 @@ interface ResultView {
   launchOffer?: boolean;
   paid?: boolean;
   lockedFields?: import("@/lib/api").LockedField[];
+  mileageFlag?: import("@/lib/api").CommunityFlag | null;
 }
 
 function localScript(report: Report, label: string, asking: number): { summary: string; script: string } {
@@ -188,6 +264,8 @@ export default function CheckMotoApp() {
   const [vinPlate, setVinPlate] = useState<Blob | null>(null);
   const [history, setHistory] = useState<import("@/lib/api").VehicleHistory | null>(null);
   const [community, setCommunity] = useState<CommunityHistory | null>(null);
+  const [odometer, setOdometer] = useState("");
+  const [odometerUnit, setOdometerUnit] = useState<OdometerUnit>("km");
   const [items, setItems] = useState<ChecklistItemOut[]>([]);
   const [answers, setAnswers] = useState<Record<string, Status>>({});
   const [sources, setSources] = useState<Record<string, "self" | "audio" | "image">>({});
@@ -228,6 +306,16 @@ export default function CheckMotoApp() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const demoMode = process.env.NEXT_PUBLIC_DEMO === "1";
+  // Optional. A blank field sends nothing; an invalid one blocks the start button.
+  const odometerValue = odometer.trim() === "" ? null : Number(odometer);
+  const odometerError =
+    odometerValue === null
+      ? null
+      : !Number.isInteger(odometerValue) || odometerValue < 0
+        ? "Enter the reading as a whole number."
+        : odometerValue * (odometerUnit === "mi" ? 1.609344 : 1) > 2_000_000
+          ? "That reading is too high. Check the number and the unit."
+          : null;
 
   useEffect(() => {
     const pending = typeof window === "undefined" ? null : sessionStorage.getItem("checkmoto.pendingVin");
@@ -394,6 +482,10 @@ export default function CheckMotoApp() {
   }, [vehicles, query]);
 
   const current = items[index];
+  // An earlier shared inspection's finding for this check. It never changes the new grade.
+  const pastFinding = current
+    ? community?.findings?.find((finding) => finding.item_key === current.item_key)
+    : undefined;
   const currentBundle = current ? bundleForItemKey(current.item_key) : null;
   const currentItemUrl = current ? itemUrls[current.id] : undefined;
   const currentSuggestion = current ? itemSuggestions[current.id] : undefined;
@@ -726,6 +818,8 @@ export default function CheckMotoApp() {
         vinUnavailableReason: vinUnavailable ? vinReason : null,
         vinPhoto: vinUnavailable ? vinPlate : null,
         skipPrice: vinAdhoc,
+        odometerValue: odometerError ? null : odometerValue,
+        odometerUnit,
         audio,
         dashboard,
         dashboardRunning,
@@ -746,6 +840,7 @@ export default function CheckMotoApp() {
         launchOffer: response.paid === true && response.launch_offer === true,
         paid: response.paid === true,
         lockedFields: response.locked_fields ?? [],
+        mileageFlag: response.mileage_flag ?? null,
       });
       await saveAudit({
         vehicleId: vehicle.id,
@@ -817,6 +912,8 @@ export default function CheckMotoApp() {
         vin: vinUnavailable ? null : vin.trim() || null,
         vinUnavailableReason: vinUnavailable ? vinReason : null,
         skipPrice: vinAdhoc,
+        odometerValue: odometerError ? null : odometerValue,
+        odometerUnit,
         consent: consentRecord,
         media:
           audio || dashboard || dashboardRunning || (vinUnavailable && vinPlate)
@@ -873,6 +970,8 @@ export default function CheckMotoApp() {
     setVinPlate(null);
     setHistory(null);
     setCommunity(null);
+    setOdometer("");
+    setOdometerUnit("km");
     setVehicle(null);
   }
 
@@ -1367,27 +1466,7 @@ export default function CheckMotoApp() {
                     )}
                   </div>
                 )}
-                {community?.available && community.count > 0 && (
-                  <div className="mt-3 border-t pt-2" style={{ borderColor: "var(--border)" }}>
-                    <p className="text-xs font-semibold">
-                      {community.count} prior CheckMoto inspection{community.count === 1 ? "" : "s"} for this VIN
-                    </p>
-                    <ul className="mt-1 flex flex-col gap-1">
-                      {community.inspections.slice(0, 3).map((row) => (
-                        <li key={`${row.inspected_at}-${row.grade}`} className="flex items-baseline justify-between gap-2 text-xs">
-                          <span className="muted">
-                            {row.vehicle_label} · {new Date(row.inspected_at).toLocaleDateString()}
-                          </span>
-                          <span style={{ color: row.dealbreakers ? "var(--blocker)" : "var(--ready)", whiteSpace: "nowrap" }}>
-                            {row.grade} · {row.composite_score}
-                            {row.dealbreakers ? " · critical fault" : ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="muted mt-1 text-xs">{community.note}</p>
-                  </div>
-                )}
+                {community && <SeenBefore community={community} />}
                 {vinResult.warnings.map((warning) => (
                   <p key={warning} className="mt-1 text-xs" style={{ color: "var(--warning)" }}>
                     {warning}
@@ -1482,13 +1561,47 @@ export default function CheckMotoApp() {
                   />
                 </label>
               </div>
+              <div className="mt-3 grid grid-cols-[1fr_auto] items-end gap-2 sm:max-w-sm">
+                <label className="min-w-0 text-sm">
+                  <span className="muted mb-1 block text-xs">Odometer (optional)</span>
+                  <input
+                    className="input"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    placeholder="e.g. 61000"
+                    value={odometer}
+                    aria-invalid={odometerError ? true : undefined}
+                    aria-describedby="odometer-hint"
+                    onChange={(event) => setOdometer(event.target.value)}
+                  />
+                </label>
+                <select
+                  className="input"
+                  style={{ width: "auto" }}
+                  aria-label="Odometer unit"
+                  value={odometerUnit}
+                  onChange={(event) => setOdometerUnit(event.target.value as OdometerUnit)}
+                >
+                  <option value="km">km</option>
+                  <option value="mi">miles</option>
+                </select>
+              </div>
+              <p
+                id="odometer-hint"
+                className="mt-1 text-xs"
+                style={{ color: odometerError ? "var(--blocker)" : undefined }}
+                role={odometerError ? "alert" : undefined}
+              >
+                {odometerError ?? <span className="muted">Helps the next buyer spot a clocked car.</span>}
+              </p>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="muted text-xs">
                   {vinAdhoc
                     ? "Price benchmark unavailable for this model"
                     : `${naira.format(asking)} asked · median ${naira.format(marketMedian(vehicle, condition, year))}`}
                 </p>
-                <button className="btn btn-primary flex-1 sm:flex-none" type="button" disabled={busy || (!vinAdhoc && asking <= 0)} onClick={beginChecklist}>
+                <button className="btn btn-primary flex-1 sm:flex-none" type="button" disabled={busy || Boolean(odometerError) || (!vinAdhoc && asking <= 0)} onClick={beginChecklist}>
                   {busy ? "Loading…" : "Start inspection"}
                 </button>
               </div>
@@ -1521,6 +1634,11 @@ export default function CheckMotoApp() {
               {current.is_dealbreaker && <span className="pill-danger">Must pass</span>}
             </div>
             <p className="question-text">{current.prompt}</p>
+            {pastFinding && (
+              <p className="mt-2 text-xs font-semibold" style={{ color: "var(--warning)" }}>
+                {findingLine(pastFinding)}
+              </p>
+            )}
             {sources[current.id] && sources[current.id] !== "self" && (
               <p className="mt-2 text-xs" style={{ color: "var(--ready)" }}>
                 Media-checked by {sources[current.id]}.
@@ -2433,6 +2551,29 @@ function VinPreview({ onStart }: { onStart: () => void }) {
                     )} Nigerian used · ${naira.format(data.prices.tokunbo)} tokunbo.`
                   : "Outside our 25-model price index. The inspection still grades the car, but there is no price benchmark for this model."}
               </p>
+
+              {data.community && data.community.count > 0 && (
+                <div className="mt-3 rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                  <p className="text-xs font-semibold">
+                    Inspected with CheckMoto {timesLabel(data.community.count)}.
+                    {data.community.latest
+                      ? ` Latest: ${monthYear(data.community.latest.inspected_at)}, grade ${data.community.latest.grade}${
+                          data.community.latest.odometer_km != null
+                            ? `, ${data.community.latest.odometer_km.toLocaleString("en-NG")} km`
+                            : ""
+                        }.`
+                      : ""}
+                  </p>
+                  {data.community.flags.map((flag) => (
+                    <p key={flag.type} className="mt-1 text-xs font-semibold" style={{ color: "var(--warning)" }}>
+                      {flag.message}
+                    </p>
+                  ))}
+                  <p className="muted mt-1 text-xs">
+                    A past inspection may be out of date. Start your own to see what was found.
+                  </p>
+                </div>
+              )}
 
               {data.safety && (
                 <div className="mt-3 rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>

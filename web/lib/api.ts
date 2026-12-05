@@ -136,6 +136,8 @@ export interface VinPreview {
     source: string;
     note: string;
   } | null;
+  /** Present only when earlier shared inspections exist. Count, latest and flags; no findings. */
+  community?: CommunityHistory | null;
   links: { nicb: string; nhtsa: string };
   locked: string[];
   note: string;
@@ -181,12 +183,30 @@ export interface EvidenceBundles {
 }
 
 export interface CommunityInspection {
+  /** First day of the month, e.g. "2026-03-01". Month precision only. */
   inspected_at: string;
   grade: string;
   composite_score: number;
+  odometer_km: number | null;
   model_year: number | null;
   vehicle_label: string;
   dealbreakers: boolean;
+  city?: string | null;
+  frequent_inspector?: boolean;
+}
+
+/** A fault an earlier shared inspection found on one checklist item. */
+export interface CommunityFinding {
+  item_key: string;
+  status: "fail" | "minor_wear";
+  source: "answer" | "audio" | "photo";
+  inspected_at: string;
+}
+
+export interface CommunityFlag {
+  type: "mileage_down" | "disagree";
+  message: string;
+  items?: string[];
 }
 
 export interface CommunityHistory {
@@ -194,7 +214,18 @@ export interface CommunityHistory {
   vin: string;
   count: number;
   inspections: CommunityInspection[];
+  findings: CommunityFinding[];
+  flags: CommunityFlag[];
+  /** Only on the public preview: the newest shared inspection. */
+  latest?: Pick<CommunityInspection, "inspected_at" | "grade" | "odometer_km">;
   note: string;
+}
+
+export type OdometerUnit = "km" | "mi";
+
+export interface MyCommunity {
+  helped: number;
+  credits_earned: number;
 }
 
 export interface InspectionRow {
@@ -282,6 +313,8 @@ export interface InspectionDetail {
   launch_offer?: boolean;
   locked_fields?: LockedField[];
   credits?: number;
+  /** Set when this car's mileage is lower than an earlier shared inspection's. Free. */
+  mileage_flag?: CommunityFlag | null;
 }
 
 export interface GradeResponse {
@@ -307,6 +340,7 @@ export interface GradeResponse {
   paid?: boolean;
   launch_offer?: boolean;
   locked_fields?: LockedField[];
+  mileage_flag?: CommunityFlag | null;
 }
 
 /** Public launch-promo state. The UI reads only `active`; it never shows a count. */
@@ -458,6 +492,7 @@ export const api = {
   history: (vehicleId: string, year?: number) =>
     request<VehicleHistory>(`/api/history/${vehicleId}${year ? `?year=${year}` : ""}`),
   community: (vin: string) => request<CommunityHistory>(`/api/vin/${encodeURIComponent(vin)}/community`),
+  myCommunity: () => request<MyCommunity>("/api/me/community"),
   paymentPackages: () =>
     request<{ currency: string; packages: { id: string; verdicts: number; amount_ngn: number }[] }>(
       "/api/payments/packages",
@@ -533,6 +568,8 @@ export const api = {
     vinUnavailableReason?: string | null;
     vinPhoto?: Blob | null;
     skipPrice?: boolean;
+    odometerValue?: number | null;
+    odometerUnit?: OdometerUnit;
     audio?: Blob | null;
     dashboard?: Blob | null;
     dashboardRunning?: Blob | null;
@@ -558,6 +595,8 @@ export const api = {
           vin: input.vin || null,
           vin_unavailable_reason: input.vinUnavailableReason || null,
           skip_price: Boolean(input.skipPrice),
+          odometer_value: input.odometerValue ?? null,
+          odometer_unit: input.odometerUnit ?? "km",
           consent: input.consent,
         }),
       });
@@ -572,6 +611,10 @@ export const api = {
     if (input.vin) form.append("vin", input.vin);
     if (input.vinUnavailableReason) form.append("vin_reason", input.vinUnavailableReason);
     if (input.skipPrice) form.append("skip_price", "true");
+    if (input.odometerValue != null) {
+      form.append("odometer_value", String(input.odometerValue));
+      form.append("odometer_unit", input.odometerUnit ?? "km");
+    }
     if (input.consent) form.append("consent", JSON.stringify(input.consent));
     if (input.vinPhoto) form.append("vin_photo", input.vinPhoto, "vin_plate.jpg");
     if (input.audio) form.append("audio", input.audio, "engine.webm");

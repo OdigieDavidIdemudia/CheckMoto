@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { api, PENDING_UNLOCK_KEY, type Me, type Persona } from "@/lib/api";
+import { api, PENDING_UNLOCK_KEY, type Me, type MyCommunity, type Persona } from "@/lib/api";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { clearLocalData } from "@/lib/db";
 import { firebaseEnabled, signOutFirebase } from "@/lib/firebase";
@@ -33,6 +33,23 @@ export default function SettingsPage({
   const [busy, setBusy] = useState(false);
   const [credits, setCredits] = useState<number | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
+  const [helped, setHelped] = useState<MyCommunity | null>(null);
+
+  useEffect(() => {
+    if (!online) return;
+    let cancelled = false;
+    api
+      .myCommunity()
+      .then((value) => {
+        if (!cancelled) setHelped(value);
+      })
+      .catch(() => {
+        if (!cancelled) setHelped(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [online]);
 
   useEffect(() => {
     if (!online || me?.owner) return;
@@ -219,10 +236,20 @@ export default function SettingsPage({
             className="mt-0.5 h-4 w-4"
           />
           <span>
-            <span className="font-semibold">Help improve accuracy for others</span>
-            <span className="muted block text-xs">Shares a redacted grade per VIN. No photos or audio are kept.</span>
+            <span className="font-semibold">Share my inspections with other buyers</span>
+            <span className="muted block text-xs">
+              Buyers who check the same VIN see the month, your city, the grade, the mileage and which checks
+              failed. No name, photos, audio, notes or prices. Earn 1 verdict credit for every 3 buyers it
+              helps, up to 3 a month.
+            </span>
           </span>
         </label>
+        {helped && (contribution || helped.helped > 0) && (
+          <p className="muted mt-2 text-xs">
+            Your shared inspections helped {helped.helped} {helped.helped === 1 ? "buyer" : "buyers"} ·{" "}
+            {helped.credits_earned} {helped.credits_earned === 1 ? "credit" : "credits"} earned
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
           <a className="btn" href="/privacy">
             Privacy notice

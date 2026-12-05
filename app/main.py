@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import mimetypes
 import os
 import time
@@ -48,6 +49,8 @@ from app import wmi as wmi_service
 from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
 from app.photo_prep import prepare_photo
 from app.schemas import (
+    MAX_ODOMETER_KM,
+    odometer_km,
     AIOut,
     ChecklistItemOut,
     ChecklistOut,
@@ -79,6 +82,7 @@ from app.service import (
 from app import seed
 
 settings = get_settings()
+logger = logging.getLogger("checkmoto")
 
 
 async def get_session():
@@ -772,6 +776,13 @@ async def preview_vin(
         return await safety_service.lookup(make, model, int(year))
 
     history, safety = await asyncio.gather(_history(), _safety())
+    community = None
+    if result.valid:
+        try:
+            summary = await community_service.prior_inspections(session, result.vin, public=True)
+            community = summary if summary.get("count") else None
+        except Exception:  # noqa: BLE001 - the community line is optional; never break the preview
+            logger.exception("community preview failed")
 
     prices = None
     if vehicle is not None and not adhoc and vehicle.ngn_price_local_median:
@@ -822,6 +833,7 @@ async def preview_vin(
         if history
         else None,
         "safety": safety,
+        "community": community,
         "links": {
             "nicb": "https://www.nicb.org/vincheck",
             "nhtsa": "https://www.nhtsa.gov/recalls",
@@ -867,7 +879,16 @@ async def vin_community_history(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    return await community_service.prior_inspections(session, vin)
+    return await community_service.prior_inspections(session, vin, viewer_uid=user.uid)
+
+
+@app.get("/api/me/community")
+async def my_community(
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """How many buyers this user's shared inspections helped, and the credits that earned."""
+    return await community_service.summary_for(session, user.uid)
 
 
 @app.get("/api/evidence/bundles")
@@ -1087,6 +1108,13 @@ async def _persist(
             else None
         ),
     }
+    if payload.odometer_value is not None:
+        # Stored before the integrity seal, so the reading is part of the sealed report.
+        answers["odometer"] = {
+            "value": payload.odometer_value,
+            "unit": payload.odometer_unit,
+            "km": odometer_km(payload.odometer_value, payload.odometer_unit),
+        }
     answers["integrity"] = {
         "version": INTEGRITY_VERSION,
         "report_sha256": _canonical_sha(answers),
@@ -1114,6 +1142,11 @@ async def _persist(
     await session.commit()
     # Grant before the response is built, so it already reports paid=True.
     await _maybe_grant_free_verdict(session, user.uid, record.id)
+    try:
+        await community_service.record_help(session, user.uid, record)
+    except Exception:  # noqa: BLE001 - a reward failure must never lose a saved verdict
+        await session.rollback()
+        logger.exception("community help was not recorded")
     await session.refresh(record)
     _discard_media(record)
     return record
@@ -1280,6 +1313,7 @@ async def _grade_response(
         paid=paid,
         launch_offer=await _is_launch_offer(session, user.uid, record.id),
         locked_fields=payload["locked_fields"],
+        mileage_flag=await community_service.mileage_flag_for(session, record),
     )
 
 
@@ -1314,6 +1348,8 @@ async def grade_with_uploads(
     model_year: int | None = Form(default=None),
     vin: str | None = Form(default=None),
     vin_reason: str | None = Form(default=None),
+    odometer_value: int | None = Form(default=None),
+    odometer_unit: str = Form(default="km"),
     skip_price: bool = Form(default=False),
     consent: str | None = Form(default=None, description="JSON consent record"),
     answers: str = Form(..., description="JSON array of {item_id, status}"),
@@ -1362,6 +1398,13 @@ async def grade_with_uploads(
     run_id = uuid.uuid4().hex
     # Validate VIN evidence before writing anything, so a rejected request leaves no orphan file.
     vin = _require_vin(vin, vin_reason, "/uploads/pending" if vin_photo is not None else None)
+    odometer_unit = (odometer_unit or "km").lower()
+    if odometer_unit not in {"km", "mi"}:
+        raise HTTPException(status_code=422, detail="odometer_unit must be km or mi")
+    if odometer_value is not None and not (
+        0 <= (odometer_km(odometer_value, odometer_unit) or 0) <= MAX_ODOMETER_KM
+    ):
+        raise HTTPException(status_code=422, detail="Odometer reading is out of range.")
 
     audio_path = None
     dashboard_path = None
@@ -1477,6 +1520,8 @@ async def grade_with_uploads(
         vin_unavailable_reason=vin_reason,
         vin_photo_url=vin_photo_url,
         skip_price=skip_price,
+        odometer_value=odometer_value,
+        odometer_unit=odometer_unit,  # type: ignore[arg-type]
         audio_url=f"/uploads/{audio_path.name}" if audio_path else None,
         dashboard_photo_url=f"/uploads/{dashboard_path.name}" if dashboard_path else None,
         dashboard_running_url=f"/uploads/{dashboard_running_path.name}" if dashboard_running_path else None,
@@ -1626,6 +1671,7 @@ async def get_inspection(
         launch_offer=await _is_launch_offer(session, user.uid, inspection_id),
         locked_fields=payload["locked_fields"],
         credits=await payment_service.credit_balance(session, user.uid),
+        mileage_flag=await community_service.mileage_flag_for(session, record),
     )
 
 
