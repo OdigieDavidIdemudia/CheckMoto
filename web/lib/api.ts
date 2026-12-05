@@ -114,6 +114,9 @@ export interface VinPreview {
   adhoc: boolean;
   prices: { year: number; nigerian_used: number; tokunbo: number; source: string } | null;
   history: {
+    /** false when NHTSA could not be reached; the counts are then meaningless. */
+    available?: boolean;
+    year?: number | null;
     recall_count: number;
     complaint_count: number;
     recalls: { component?: string | null; summary?: string | null }[];
@@ -136,6 +139,10 @@ export interface VinPreview {
   links: { nicb: string; nhtsa: string };
   locked: string[];
   note: string;
+  /** Maker and country read from the VIN's first three characters, offline. */
+  maker?: { make: string | null; country: string | null; region: string | null; wmi: string | null } | null;
+  /** True when NHTSA could not be reached and only the VIN's own codes were read. */
+  offline_decode?: boolean;
 }
 
 export interface VehicleHistory {
@@ -144,6 +151,9 @@ export interface VehicleHistory {
   complaints: { component?: string; summary?: string; date?: string }[];
   complaint_count: number;
   source: string;
+  year?: number;
+  available?: boolean;
+  complete?: boolean;
   cached?: boolean;
   fetched_at?: string;
   note?: string | null;
@@ -323,22 +333,113 @@ async function authHeaders(): Promise<Record<string, string>> {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(await authHeaders()), ...(init?.headers || {}) },
-  });
-  if (!response.ok) {
-    let detail = `${response.status} ${response.statusText}`;
-    try {
-      const body = await response.json();
-      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body);
-    } catch {
-      /* keep status text */
-    }
-    throw new Error(detail);
+/** The server answered with an error status. The message is the server's `detail`. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
   }
+}
+
+/** The server could not be reached, or did not answer in time. Safe to treat as offline. */
+export class NetworkError extends Error {
+  constructor(
+    message: string,
+    readonly timedOut = false,
+  ) {
+    super(message);
+    this.name = "NetworkError";
+  }
+}
+
+export function isNetworkError(error: unknown): error is NetworkError {
+  return error instanceof NetworkError;
+}
+
+/** Default wait for a JSON call. VIN checks call NHTSA, which can be slow. */
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    const timedOut = controller.signal.aborted;
+    throw new NetworkError(
+      timedOut
+        ? "The server is taking too long to answer. Check your signal and try again."
+        : "Could not reach the server. Check your connection and try again.",
+      timedOut,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function errorFrom(response: Response, fallback: string): Promise<ApiError> {
+  let detail = fallback || `${response.status} ${response.statusText}`;
+  try {
+    const text = await response.text();
+    try {
+      const body = JSON.parse(text);
+      const detailValue = body?.detail;
+      if (typeof detailValue === "string") {
+        detail = detailValue;
+      } else if (detailValue !== undefined) {
+        detail = JSON.stringify(detailValue);
+      } else {
+        detail = text || detail;
+      }
+    } catch {
+      detail = text || detail;
+    }
+  } catch {
+    /* keep fallback */
+  }
+  return new ApiError(detail, response.status);
+}
+
+async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init ?? {};
+  const method = (rest.method ?? "GET").toUpperCase();
+  const attempt = async () =>
+    fetchWithTimeout(
+      `${API_BASE}${path}`,
+      {
+        ...rest,
+        headers: { "Content-Type": "application/json", ...(await authHeaders()), ...(rest.headers || {}) },
+      },
+      timeoutMs,
+    );
+  let response: Response;
+  try {
+    response = await attempt();
+  } catch (error) {
+    // One retry for reads only; a repeated POST could charge or save twice.
+    if (method !== "GET" || !isNetworkError(error) || error.timedOut) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    response = await attempt();
+  }
+  if (!response.ok) throw await errorFrom(response, `${response.status} ${response.statusText}`);
   return (await response.json()) as T;
+}
+
+let warmed = false;
+/** Wake a sleeping API host before the buyer presses a button. Fire and forget. */
+export function warmApi(): void {
+  if (warmed || typeof window === "undefined") return;
+  warmed = true;
+  void fetchWithTimeout(`${API_BASE}/healthz`, { method: "GET" }, 60_000)
+    .then((response) => {
+      if (!response.ok) warmed = false;
+    })
+    .catch(() => {
+      warmed = false;
+    });
 }
 
 export const api = {
@@ -354,7 +455,8 @@ export const api = {
   preview: (vin: string) => request<VinPreview>(`/api/preview/${encodeURIComponent(vin)}`),
   resolveVin: (vin: string) =>
     request<VinResolve>("/api/vin/resolve", { method: "POST", body: JSON.stringify({ vin }) }),
-  history: (vehicleId: string) => request<VehicleHistory>(`/api/history/${vehicleId}`),
+  history: (vehicleId: string, year?: number) =>
+    request<VehicleHistory>(`/api/history/${vehicleId}${year ? `?year=${year}` : ""}`),
   community: (vin: string) => request<CommunityHistory>(`/api/vin/${encodeURIComponent(vin)}/community`),
   paymentPackages: () =>
     request<{ currency: string; packages: { id: string; verdicts: number; amount_ngn: number }[] }>(
@@ -390,12 +492,12 @@ export const api = {
     const form = new FormData();
     form.append("bundle", bundle);
     files.forEach((file, index) => form.append("files", file, `capture-${index}`));
-    const response = await fetch(`${API_BASE}/api/evidence/analyze`, {
-      method: "POST",
-      body: form,
-      headers: await authHeaders(),
-    });
-    if (!response.ok) throw new Error((await response.text()) || "Analysis failed");
+    const response = await fetchWithTimeout(
+      `${API_BASE}/api/evidence/analyze`,
+      { method: "POST", body: form, headers: await authHeaders() },
+      90_000,
+    );
+    if (!response.ok) throw await errorFrom(response, "Analysis failed");
     return (await response.json()) as { bundle: string; suggestions: Suggestion[] };
   },
   onboarding: (payload: {
@@ -443,6 +545,9 @@ export const api = {
     if (!hasFiles) {
       return request<GradeResponse>("/api/grade", {
         method: "POST",
+        // Grading can call Gemini after a Render cold start; give it more than the
+        // default read timeout before treating the car as offline.
+        timeoutMs: 60_000,
         body: JSON.stringify({
           vehicle_id: input.vehicleId,
           condition_type: input.condition,
@@ -486,12 +591,12 @@ export const api = {
       });
     }
 
-    const response = await fetch(`${API_BASE}/api/grade/upload`, {
-      method: "POST",
-      body: form,
-      headers: await authHeaders(),
-    });
-    if (!response.ok) throw new Error((await response.text()) || "Upload failed");
+    const response = await fetchWithTimeout(
+      `${API_BASE}/api/grade/upload`,
+      { method: "POST", body: form, headers: await authHeaders() },
+      120_000,
+    );
+    if (!response.ok) throw await errorFrom(response, "Upload failed");
     return (await response.json()) as GradeResponse;
   },
 };

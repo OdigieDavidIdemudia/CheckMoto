@@ -5,9 +5,11 @@ import dynamic from "next/dynamic";
 
 import {
   api,
+  isNetworkError,
   PENDING_UNLOCK_KEY,
   SUPPORT_HREF,
   setTokenProvider,
+  warmApi,
   type ChecklistItemOut,
   type CommunityHistory,
   type ConditionType,
@@ -99,6 +101,23 @@ const STATUS_COPY: Record<Persona, Record<Status, { label: string; hint: string 
 };
 
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
+
+/** Suggested asking price: the year-adjusted median, rounded to ₦100,000. 0 when unpriced. */
+function roundedMedian(vehicle: VehicleOut, condition: ConditionType, year: number): number {
+  const median = marketMedian(vehicle, condition, year);
+  return median ? Math.round(median / 100000) * 100000 : 0;
+}
+
+// Shown when the history request itself fails; never show zero counts for an outage.
+const HISTORY_UNAVAILABLE: import("@/lib/api").VehicleHistory = {
+  recalls: [],
+  recall_count: 0,
+  complaints: [],
+  complaint_count: 0,
+  source: "NHTSA (US records only)",
+  available: false,
+  note: "The US recall check is unavailable right now. Try again later.",
+};
 
 // Dealbreakers a capture can actually confirm. Matches app/service.py.
 const MEDIA_CAPABLE_DEALBREAKERS = new Set(["engine_knock", "dashboard_lights"]);
@@ -388,8 +407,7 @@ export default function CheckMotoApp() {
     setYear(row.year_end);
     setVinResult(null);
     setVinError(null);
-    const suggested = condition === "tokunbo" ? row.ngn_price_tokunbo_median : row.ngn_price_local_median;
-    setAsking(Math.round(suggested / 100000) * 100000);
+    setAsking(roundedMedian(row, condition, row.year_end));
   }
 
   async function resolveVin() {
@@ -410,14 +428,13 @@ export default function CheckMotoApp() {
       setVinUnavailable(false);
       const decodedYear = resolved.decoded.year ?? resolved.vehicle.year_end;
       setYear(decodedYear);
-      const suggested = marketMedian(resolved.vehicle, condition, decodedYear);
-      setAsking(suggested ? Math.round(suggested / 100000) * 100000 : 0);
+      setAsking(roundedMedian(resolved.vehicle, condition, decodedYear));
       setHistory(null);
       setCommunity(null);
       api
-        .history(resolved.vehicle.id)
+        .history(resolved.vehicle.id, decodedYear)
         .then(setHistory)
-        .catch(() => setHistory(null));
+        .catch(() => setHistory(HISTORY_UNAVAILABLE));
       api
         .community(normalised)
         .then(setCommunity)
@@ -695,6 +712,7 @@ export default function CheckMotoApp() {
       const bundle = bundleForItemKey(item.item_key);
       return blob && bundle ? [{ itemId: item.id, kind: bundle[1].kind, blob }] : [];
     });
+    let serverError = false;
     try {
       if (!online) throw new Error("offline");
       const response = await api.grade({
@@ -745,9 +763,15 @@ export default function CheckMotoApp() {
         synced: true,
         savedAt: Date.now(),
       });
-    } catch {
-      // The server was unreachable (or we are offline): show the local verdict and
-      // flip the status chip so the screen does not claim to be online.
+    } catch (err) {
+      // Only a real network failure falls back to grading on the phone. A server error
+      // (bad input, consent off, rate limit, paywall) is shown as an error, so it can
+      // neither be mistaken for "offline" nor bypass the server's verdict gate.
+      if (online && !isNetworkError(err)) {
+        serverError = true;
+        setError(err instanceof Error ? err.message : "Could not grade this car. Try again.");
+        return;
+      }
       setOnline(false);
       const report = gradeLocally({
         vehicle,
@@ -807,7 +831,8 @@ export default function CheckMotoApp() {
       });
     } finally {
       setBusy(false);
-      setStep("verdict");
+      // Stay on the evidence step so the buyer can read the error and try again.
+      if (!serverError) setStep("verdict");
     }
   }
 
@@ -1119,7 +1144,8 @@ export default function CheckMotoApp() {
         />
       ) : (
         <>
-          <nav className="stepper mb-5" aria-label="Progress" style={step === "vin" ? { visibility: "hidden" } : undefined}>
+          {step !== "vin" && (
+          <nav className="stepper mb-5" aria-label="Progress">
         {STEPS.map((row, i) => {
           const state = i < stepIndex ? "done" : i === stepIndex ? "active" : "todo";
           return (
@@ -1130,6 +1156,7 @@ export default function CheckMotoApp() {
           );
         })}
       </nav>
+          )}
 
       {error && (
         <div className="notice mb-4" style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
@@ -1146,13 +1173,13 @@ export default function CheckMotoApp() {
             </h1>
             <p className="muted mt-3 max-w-2xl text-sm leading-relaxed">
               Check the VIN free, grade the car with an 18-point inspection, and walk in with a Lagos
-              repair estimate and a fair offer. No scanner. No account needed to start.
+              repair estimate and a fair offer. No scanner needed.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="chip">Free VIN + recalls</span>
               <span className="chip">18-point check</span>
               <span className="chip">Lagos repair pricing</span>
-              <span className="chip">Works offline</span>
+              <span className="chip">Checklist works offline</span>
             </div>
           </div>
 
@@ -1169,6 +1196,9 @@ export default function CheckMotoApp() {
                   className="input font-mono uppercase"
                   placeholder="17 characters"
                   maxLength={17}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onFocus={warmApi}
                   value={vin}
                   onChange={(event) => {
                     setVin(event.target.value.toUpperCase());
@@ -1181,18 +1211,24 @@ export default function CheckMotoApp() {
                   disabled={vinBusy || vin.trim().length !== 17}
                   onClick={resolveVin}
                 >
-                  {vinBusy ? "…" : "Check VIN"}
+                  {vinBusy ? "Checking…" : "Check VIN"}
                 </button>
               </div>
             </label>
+            {vinBusy && (
+              <p className="muted mt-2 text-xs" role="status">
+                Checking with NHTSA. This can take up to 30 seconds on a slow connection.
+              </p>
+            )}
             {vinError && (
-              <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }}>
+              <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }} role="alert">
                 {vinError}
               </p>
             )}
             <p className="muted mt-2 text-xs">
-              Format, check digit and factory spec are verified. A mismatch is a red flag; a failed decode on a
-              non-US car is not.
+              We check the format and check digit, then decode the factory spec from the US NHTSA
+              database. US and Canadian cars decode best. A failed decode on a Japanese or European
+              import is not a red flag; a mismatch with the car in front of you is.
             </p>
           </div>
 
@@ -1305,10 +1341,21 @@ export default function CheckMotoApp() {
                     ? "Outside our 25-model price index — this grade will have no price benchmark."
                     : "VIN decoded. Check the year, condition and asking price below."}
                 </p>
-                {history && (
+                {history && history.available === false && (
+                  <p className="mt-2 text-xs" style={{ color: "var(--warning)" }}>
+                    {history.note ?? HISTORY_UNAVAILABLE.note}
+                  </p>
+                )}
+                {history && history.available !== false && (
                   <div className="mt-2 text-xs">
                     <p className="muted">
-                      {history.recall_count} recalls · {history.complaint_count} complaints · {history.source}
+                      {history.recall_count} recalls · {history.complaint_count} complaints ·{" "}
+                      {history.year ? `${history.year} model year · ` : ""}
+                      {history.source}
+                    </p>
+                    <p className="muted mt-1">
+                      Recalls and complaints cover every car of this make, model and year, not this
+                      VIN. Ask the seller for proof that open recalls were fixed.
                     </p>
                     {history.recalls[0]?.summary && (
                       <p className="muted mt-1 line-clamp-2">{history.recalls[0].summary}</p>
@@ -1396,7 +1443,18 @@ export default function CheckMotoApp() {
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="text-sm">
                   <span className="muted mb-1 block text-xs">Condition</span>
-                  <select className="input" value={condition} onChange={(event) => setCondition(event.target.value as ConditionType)}>
+                  <select
+                    className="input"
+                    value={condition}
+                    onChange={(event) => {
+                      const next = event.target.value as ConditionType;
+                      // Keep the suggested price in step, unless the buyer typed their own.
+                      if (vehicle && asking === roundedMedian(vehicle, condition, year)) {
+                        setAsking(roundedMedian(vehicle, next, year));
+                      }
+                      setCondition(next);
+                    }}
+                  >
                     <option value="tokunbo">Tokunbo</option>
                     <option value="nigerian_used">Nigerian used</option>
                   </select>
@@ -1416,6 +1474,7 @@ export default function CheckMotoApp() {
                   <input
                     className="input"
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     step={100000}
                     value={asking}
@@ -1440,6 +1499,7 @@ export default function CheckMotoApp() {
 
       {step === "inspect" && current && (
         <section className="flex flex-col gap-3">
+          <h1 className="sr-only">Inspection question {index + 1} of {items.length}</h1>
           <div className="flex items-center justify-between">
             <button type="button" className="btn btn-ghost" onClick={() => setStep("start")}>
               ← Exit
@@ -1773,7 +1833,7 @@ export default function CheckMotoApp() {
                     )}
 
                     {rows && rows.length > 0 && (
-                      <div className="mt-3 rounded-lg p-3" style={{ background: "var(--surface-2)" }}>
+                      <div className="mt-3 rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
                         <h3 className="mb-1 text-xs font-bold uppercase tracking-wide">Suggested answers</h3>
                         <ul className="divide-y" style={{ borderColor: "var(--border)" }}>
                           {rows.map((suggestion) => {
@@ -1925,7 +1985,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
         </h1>
         <p>
           Check the VIN free, grade the car with an 18-point inspection, and walk in with a Lagos
-          repair estimate and a fair offer. No scanner. No account needed to see the price.
+          repair estimate and a fair offer. No scanner. No account needed for the VIN check.
         </p>
         <div className="hero-actions">
           <a className="btn btn-primary" href="#vin-preview">
@@ -1938,7 +1998,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
         <div className="hero-trust">
           <span>Free to start</span>
           <span>No card required</span>
-          <span>Works offline</span>
+          <span>Checklist works offline</span>
         </div>
       </div>
 
@@ -2169,9 +2229,13 @@ function VinPreview({ onStart }: { onStart: () => void }) {
   const [data, setData] = useState<VinPreview | null>(null);
 
   async function submit() {
-    const value = vin.trim().toUpperCase();
+    const value = vin.replace(/\s+/g, "").toUpperCase();
     if (value.length !== 17) {
-      setError("A VIN is exactly 17 characters.");
+      setError(
+        value.includes("-") || (value.length >= 9 && value.length <= 12)
+          ? "That looks like a Japanese frame number. We can only check 17-character VINs for now; you can still inspect the car and photograph the plate."
+          : "A VIN is exactly 17 characters.",
+      );
       return;
     }
     setBusy(true);
@@ -2201,9 +2265,10 @@ function VinPreview({ onStart }: { onStart: () => void }) {
           id="preview-vin"
           className="input font-mono"
           value={vin}
-          maxLength={17}
+          maxLength={20}
           autoComplete="off"
           spellCheck={false}
+          onFocus={warmApi}
           placeholder="17-character VIN"
           onChange={(event) => {
             setVin(event.target.value.toUpperCase());
@@ -2218,6 +2283,11 @@ function VinPreview({ onStart }: { onStart: () => void }) {
         Free facts only: decode, recalls and the price benchmark. No account needed, and the preview
         cannot be downloaded.
       </p>
+      {busy && (
+        <p className="muted mt-2 text-xs" role="status">
+          Checking with NHTSA. This can take up to 30 seconds on a slow connection.
+        </p>
+      )}
       {error && (
         <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }} role="alert">
           {error}
@@ -2268,17 +2338,30 @@ function VinPreview({ onStart }: { onStart: () => void }) {
 
           {data.valid && (
             <>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
-                  <span className="muted block">Recalls</span>
-                  <strong className="font-mono">{data.history?.recall_count ?? 0}</strong>
-                </div>
-                <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
-                  <span className="muted block">Complaints</span>
-                  <strong className="font-mono">{data.history?.complaint_count ?? 0}</strong>
-                </div>
-              </div>
-              {data.history?.note && <p className="muted mt-2 text-xs">{data.history.note}</p>}
+              {data.history && data.history.available !== false ? (
+                <>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                      <span className="muted block">US recalls</span>
+                      <strong className="font-mono">{data.history.recall_count}</strong>
+                    </div>
+                    <div className="rounded-lg p-3" style={{ background: "var(--surface-muted)" }}>
+                      <span className="muted block">US owner complaints</span>
+                      <strong className="font-mono">{data.history.complaint_count}</strong>
+                    </div>
+                  </div>
+                  <p className="muted mt-2 text-xs">
+                    For every {data.history.year ?? ""} car of this model, not this VIN.
+                    {data.history.recalls[0]?.component ? ` Top recall: ${data.history.recalls[0].component.toLowerCase()}.` : ""}
+                  </p>
+                  {data.history.note && <p className="muted mt-1 text-xs">{data.history.note}</p>}
+                </>
+              ) : (
+                <p className="mt-3 text-xs" style={{ color: "var(--warning)" }}>
+                  {data.history?.note ??
+                    "No US recall data for this VIN. Recalls are only available when the make, model and year decode."}
+                </p>
+              )}
               <p className="mt-2 text-xs">
                 {data.prices
                   ? `Price benchmark (${data.prices.year}, estimate): ${naira.format(
@@ -2337,7 +2420,7 @@ function VinPreview({ onStart }: { onStart: () => void }) {
                   Start inspection
                 </button>
                 <span className="muted text-xs">
-                  Preview only. Nothing is saved and it cannot be downloaded.
+                  Preview only. Nothing is saved to an account and it cannot be downloaded.
                 </span>
               </div>
             </>
@@ -2391,7 +2474,7 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
             )}
             <p className="muted mt-2 text-xs leading-relaxed">{pkg.note}</p>
             <p className="muted mt-3 text-xs leading-relaxed">
-              Grade, repair breakdown, fair offer and the seller script.
+              Unlocks the fair offer, repair breakdown and seller script. The grade is always free.
             </p>
             <div className="flex-1" />
             <a className="btn btn-primary mt-4 w-full" href="#vin-preview">
@@ -2431,11 +2514,18 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
       : []),
     {
       q: "Is the VIN check free?",
-      a: "Yes. VIN validation, factory decode and free NHTSA recalls cost nothing. You only need an account to save inspections and media.",
+      a: "Yes. VIN validation, the factory decode and US recall counts cost nothing and need no account. You need a free account to run the inspection and save the verdict.",
     },
     {
       q: "How much does a verdict cost?",
-      a: "₦2,000 for one verdict, ₦7,000 for five, or ₦16,000 for ten. It is a one-time payment, not a subscription. Credits stay on your account until you use them.",
+      // Prices come from web/lib/pricing.ts so this answer cannot drift from the cards.
+      a: `${VERDICT_PACKAGES.map((pkg) => `${naira.format(pkg.priceNgn)} for ${pkg.name.toLowerCase()}`)
+        .join(", ")
+        .replace(/, ([^,]*)$/, ", or $1")}. It is a one-time payment, not a subscription. Credits stay on your account until you use them.`,
+    },
+    {
+      q: "Is this a vehicle history report?",
+      a: "No. We decode the factory spec and show US recalls and owner complaints for the make, model and year. We do not have accident, salvage, auction or odometer records yet. Ask the seller for the customs papers and check that their VIN matches the car.",
     },
     {
       q: "Do I need a scanner?",
@@ -2569,9 +2659,10 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">Questions buyers ask.</h2>
         <div className="mt-4 flex flex-col gap-2">
           {faqs.map((item) => (
-            <details key={item.q} className="card p-4">
-              <summary className="cursor-pointer text-sm font-semibold">{item.q}</summary>
-              <p className="muted mt-2 text-sm leading-relaxed">{item.a}</p>
+            <details key={item.q} className="card faq-item">
+              {/* Padding sits on the summary so the whole row is a 44px+ tap target. */}
+              <summary className="cursor-pointer p-4 text-sm font-semibold">{item.q}</summary>
+              <p className="muted px-4 pb-4 text-sm leading-relaxed">{item.a}</p>
             </details>
           ))}
         </div>

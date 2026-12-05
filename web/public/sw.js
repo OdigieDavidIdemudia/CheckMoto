@@ -1,4 +1,5 @@
-const CACHE = "checkmoto-v5";
+// v6: pages are cached under their own URL (v5 stored every page as "/").
+const CACHE = "checkmoto-v6";
 const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg"];
 
 self.addEventListener("install", (event) => {
@@ -32,14 +33,18 @@ self.addEventListener("fetch", (event) => {
   // Pages are network-first so a deploy is visible on the next navigation. Offline falls
   // back to the cached shell.
   if (request.mode === "navigate") {
+    // Key by path only: "/?payment=…" or "/?app=1" must reuse the cached "/" shell.
+    const key = url.pathname;
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put("/", copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(key, copy));
+          }
           return response;
         })
-        .catch(() => caches.match("/")),
+        .catch(() => caches.match(key).then((hit) => hit || caches.match("/"))),
     );
     return;
   }

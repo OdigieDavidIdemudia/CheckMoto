@@ -112,7 +112,6 @@ export default function SettingsPage({
           <span className="chip" style={{ color: online ? "var(--ready)" : "var(--warning)" }}>
             {online ? "Server reachable" : "Offline"}
           </span>
-          <span className="chip">{me?.audit_credits ?? 0} audit credits</span>
         </div>
         {firebaseEnabled && (
           <button
