@@ -50,6 +50,31 @@ def test_fetch_and_empty() -> None:
 
     empty = history._fetch("Toyota", "Camry", 2015, getter=lambda url: FakeResponse({"results": []}))
     assert empty["recall_count"] == 0 and empty["complaint_count"] == 0
+    assert empty["available"] and empty["complete"]
+    assert history._note(empty) == history.EMPTY_NOTE
+
+    # The live host, not the retired api.nhtsa.dot.gov, and the requested year.
+    assert all(url.startswith("https://api.nhtsa.gov/") for url in calls), calls
+    assert all("modelYear=2015" in url for url in calls), calls
+
+    def broken(url: str):
+        raise OSError("getaddrinfo failed")
+
+    down = history._fetch("Toyota", "Camry", 2015, getter=broken)
+    assert down["available"] is False and down["complete"] is False
+    assert history._note(down) == history.UNAVAILABLE_NOTE
+
+    class Status500(FakeResponse):
+        status_code = 500
+
+    half = history._fetch(
+        "Toyota",
+        "Camry",
+        2015,
+        getter=lambda url: Status500({}) if "complaints" in url else FakeResponse({"results": []}),
+    )
+    assert half["available"] is True and half["complete"] is False
+    assert history._note(half) == history.PARTIAL_NOTE
     print("fetch: ok")
 
 
@@ -57,12 +82,24 @@ def test_cache() -> None:
     from app.database import Session, create_schema, engine
     from app.models import Vehicle
 
-    calls = {"count": 0}
+    calls = {"count": 0, "years": []}
+    state = {"up": True}
     original = history._fetch
 
     def fake_fetch(make, model, year, getter=None):
         calls["count"] += 1
-        return {"recalls": [], "recall_count": 0, "complaints": [], "complaint_count": 0, "source": "test"}
+        calls["years"].append(year)
+        ok = state["up"]
+        return {
+            "year": year,
+            "recalls": [],
+            "recall_count": 0,
+            "complaints": [],
+            "complaint_count": 0,
+            "source": "test",
+            "available": ok,
+            "complete": ok,
+        }
 
     history._fetch = fake_fetch
 
@@ -82,12 +119,28 @@ def test_cache() -> None:
             await session.commit()
             await session.refresh(vehicle)
 
-            first = await history.lookup(session, vehicle)
-            second = await history.lookup(session, vehicle)
+            first = await history.lookup(session, vehicle, 2015)
+            second = await history.lookup(session, vehicle, 2015)
             assert calls["count"] == 1, calls
             assert first["cached"] is False and second["cached"] is True
             assert first["note"] == history.EMPTY_NOTE
             assert second["note"] == history.EMPTY_NOTE, second
+
+            # History is per model year, not the catalogue's newest year.
+            await history.lookup(session, vehicle, 2008)
+            assert calls["years"] == [2015, 2008], calls
+            # Out-of-range years clamp to the catalogue range; no year falls back to the newest.
+            await history.lookup(session, vehicle, 1999)
+            await history.lookup(session, vehicle)
+            assert calls["years"][-2:] == [2005, 2022], calls
+
+            # An outage is reported as unavailable and is never cached.
+            state["up"] = False
+            down = await history.lookup(session, vehicle, 2010)
+            assert down["available"] is False and down["note"] == history.UNAVAILABLE_NOTE
+            state["up"] = True
+            back = await history.lookup(session, vehicle, 2010)
+            assert back["cached"] is False and back["note"] == history.EMPTY_NOTE, back
         await engine.dispose()
 
     try:

@@ -95,11 +95,20 @@ def test_resolve() -> None:
 
     ADHOC_VIN = "1HGCM82633A004353"  # same Accord shape, 2003 → outside catalogue range
     CAMRY_VIN = "4T1BF1FK5GU123456"
+    # Live vPIC splits Lexus models: model "RX", trim "350" (checked 5 Dec 2026).
+    LEXUS_VIN = "2T2BK1BA2AC012345"
 
     def fake(vin):
         if vin == ADHOC_VIN:
             return vin_service.VinResult(
                 vin=vin, valid=True, decoded={"make": "Honda", "model": "Accord", "year": 2003}, warnings=[]
+            )
+        if vin == LEXUS_VIN:
+            return vin_service.VinResult(
+                vin=vin,
+                valid=True,
+                decoded={"make": "Lexus", "model": "RX", "trim": "350", "year": 2010},
+                warnings=[],
             )
         return vin_service.VinResult(
             vin=vin, valid=True, decoded={"make": "Toyota", "model": "Camry", "year": 2015}, warnings=[]
@@ -122,7 +131,14 @@ def test_resolve() -> None:
             camry, adhoc_camry, _ = await vin_service.resolve_vehicle(session, CAMRY_VIN)
             assert not adhoc_camry and camry.model == "Camry"
             assert camry.ngn_price_local_median > 0
+
+            lexus, adhoc_lexus, _ = await vin_service.resolve_vehicle(session, LEXUS_VIN)
+            assert not adhoc_lexus and lexus.model == "RX 350", (lexus.model, adhoc_lexus)
+            assert lexus.ngn_price_local_median > 0
         await engine.dispose()
+
+    assert vin_service.model_candidates({"model": "RX", "trim": "350h F Sport"}) == ["rx", "rx350hfsport", "rx350h"]
+    assert vin_service.model_candidates({"model": "C-Class", "trim": "C300"})[0] == "cclass"
 
     try:
         asyncio.run(run())

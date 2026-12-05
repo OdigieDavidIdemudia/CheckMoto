@@ -44,6 +44,7 @@ from app import safety as safety_service
 from app import evidence as evidence_service
 from app import community as community_service
 from app import payments as payment_service
+from app import wmi as wmi_service
 from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
 from app.photo_prep import prepare_photo
 from app.schemas import (
@@ -669,9 +670,11 @@ async def decode_vin_endpoint(
     try:
         result = await vin_service.lookup(session, vin)
     except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail=VIN_SERVICE_DOWN) from exc
     return VinOut(**result.as_dict())
 
+
+VIN_SERVICE_DOWN = "The US VIN database (NHTSA) is not answering right now. Try again in a minute."
 
 PREVIEW_LIMIT = 30
 PREVIEW_WINDOW_SECONDS = 3600.0
@@ -713,11 +716,22 @@ async def preview_vin(
         raise HTTPException(status_code=429, detail="Too many previews. Try again in a little while.")
     response.headers["Cache-Control"] = "no-store"
 
+    offline = False
     try:
         result = await vin_service.lookup(session, vin)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except RuntimeError:
+        # NHTSA down or too slow: still show what the VIN itself encodes.
+        offline = True
+        normalised = vin_service.normalise(vin)
+        valid, warnings = vin_service.validate_vin(normalised)
+        result = vin_service.VinResult(
+            vin=normalised,
+            valid=valid,
+            warnings=[*warnings, VIN_SERVICE_DOWN] if valid else warnings,
+            decoded={"year": vin_service.model_year_from_vin(normalised)} if valid else {},
+        )
 
+    maker = wmi_service.lookup(result.vin) if result.valid else None
     decoded = result.decoded or {}
     make = (decoded.get("make") or "").strip()
     model = (decoded.get("model") or "").strip()
@@ -725,16 +739,7 @@ async def preview_vin(
     vehicle = None
     adhoc = False
     if result.valid and make and model and year:
-        vehicle = await session.scalar(
-            select(Vehicle)
-            .where(
-                func.lower(Vehicle.make) == make.lower(),
-                func.lower(Vehicle.model) == model.lower(),
-                Vehicle.year_start <= int(year),
-                Vehicle.year_end >= int(year),
-            )
-            .order_by(Vehicle.year_start.desc())
-        )
+        vehicle = await vin_service.find_catalogue_vehicle(session, make, decoded, int(year))
         if vehicle is None:
             # Transient only. The public preview must not write catalogue rows.
             adhoc = True
@@ -757,9 +762,9 @@ async def preview_vin(
         if vehicle is None:
             return None
         try:
-            return await history_service.lookup(session, vehicle)
+            return await history_service.lookup(session, vehicle, int(year))
         except Exception:  # noqa: BLE001 - a slow history source must not break the preview
-            return None
+            return {"available": False, "note": history_service.UNAVAILABLE_NOTE}
 
     async def _safety() -> dict | None:
         if vehicle is None or not (make and model and year):
@@ -777,18 +782,34 @@ async def preview_vin(
             "source": vehicle.price_source.value,
         }
 
+    warnings = list(result.warnings)
+    label = " ".join(str(part) for part in (year, make, model) if part)
+    if result.valid and not model:
+        # vPIC gave no model (European/Japanese-market car) or was down: say what the
+        # VIN itself encodes, labelled as such, and never pretend it is a full decode.
+        brand = make or (maker or {}).get("make")
+        country = (maker or {}).get("country")
+        if brand:
+            where = f", built in {country}" if country else ""
+            warnings.append(f"The VIN identifies a {brand}{where}. The model could not be identified.")
+        label = " ".join(str(part) for part in (year, brand) if part)
+
     return {
         "preview": True,
         "downloadable": False,
         "vin": result.vin,
         "valid": result.valid,
-        "warnings": result.warnings,
+        "warnings": warnings,
         "decoded": decoded,
-        "label": " ".join(str(part) for part in (year, make, model) if part),
+        "maker": maker,
+        "offline_decode": offline,
+        "label": label,
         "in_index": bool(prices),
         "adhoc": adhoc,
         "prices": prices,
         "history": {
+            "available": history.get("available", True),
+            "year": history.get("year"),
             "recall_count": history.get("recall_count", 0),
             "complaint_count": history.get("complaint_count", 0),
             "recalls": [
@@ -821,7 +842,7 @@ async def resolve_vin_endpoint(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail=VIN_SERVICE_DOWN) from exc
     return VinResolveOut(
         vehicle=_to_vehicle_out(vehicle),
         adhoc=adhoc,
@@ -903,13 +924,14 @@ async def analyze_evidence(
 @app.get("/api/history/{vehicle_id}")
 async def vehicle_history(
     vehicle_id: str,
+    year: int | None = Query(default=None, ge=1980, le=2100),
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     vehicle = await load_vehicle(session, vehicle_id)
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found")
-    return await history_service.lookup(session, vehicle)
+    return await history_service.lookup(session, vehicle, year)
 
 
 @app.get("/api/vehicles/{vehicle_id}", response_model=VehicleOut)

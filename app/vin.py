@@ -267,6 +267,68 @@ def brand_tier_for(make: str) -> BrandTier:
     return BrandTier.american
 
 
+def _norm_name(value: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+
+
+def model_candidates(decoded: dict[str, Any]) -> list[str]:
+    """Names vPIC may use for a catalogue model.
+
+    vPIC splits some models: Lexus "RX 350" decodes as model "RX" with trim "350", and a
+    "Land Cruiser Prado" may carry "Prado" in the series. Compare without spaces or dashes.
+    """
+    model = (decoded.get("model") or "").strip()
+    if not model:
+        return []
+    names = [model]
+    for extra in (decoded.get("trim"), decoded.get("series")):
+        extra = (extra or "").strip()
+        if extra:
+            names.append(f"{model} {extra}")
+            # "350h" / "350 F Sport": the leading token is the model number.
+            names.append(f"{model} {extra.split()[0]}")
+    seen: list[str] = []
+    for name in names:
+        key = _norm_name(name)
+        if key and key not in seen:
+            seen.append(key)
+    return seen
+
+
+async def find_catalogue_vehicle(
+    session: AsyncSession, make: str, decoded: dict[str, Any], year: int
+) -> Vehicle | None:
+    """Return the vehicle whose make, model name and year range match the decode.
+
+    Prefers a priced catalogue row over an ad-hoc one, and the most specific name
+    (e.g. "RX 350" over a hypothetical "RX").
+    """
+    candidates = model_candidates(decoded)
+    if not make or not candidates:
+        return None
+    rows = list(
+        (
+            await session.scalars(
+                select(Vehicle).where(
+                    func.lower(Vehicle.make) == make.lower(),
+                    Vehicle.year_start <= int(year),
+                    Vehicle.year_end >= int(year),
+                )
+            )
+        ).all()
+    )
+    best: tuple[int, int, Vehicle] | None = None
+    for row in rows:
+        key = _norm_name(row.model)
+        if key not in candidates:
+            continue
+        priced = 0 if (row.optimal_specs or {}).get("adhoc") else 1
+        rank = (priced, len(key))
+        if best is None or rank > best[:2]:
+            best = (*rank, row)
+    return best[2] if best else None
+
+
 async def resolve_vehicle(session: AsyncSession, raw_vin: str) -> tuple[Vehicle, bool, VinResult]:
     """Decode and return the catalogue car, or create an ad-hoc one (no price).
 
@@ -284,16 +346,7 @@ async def resolve_vehicle(session: AsyncSession, raw_vin: str) -> tuple[Vehicle,
     if not (make and model and year):
         raise ValueError("This VIN did not decode to a usable make, model and year.")
 
-    vehicle = await session.scalar(
-        select(Vehicle)
-        .where(
-            func.lower(Vehicle.make) == make.lower(),
-            func.lower(Vehicle.model) == model.lower(),
-            Vehicle.year_start <= int(year),
-            Vehicle.year_end >= int(year),
-        )
-        .order_by(Vehicle.year_start.desc())
-    )
+    vehicle = await find_catalogue_vehicle(session, make, decoded, int(year))
     if vehicle:
         # Ad-hoc rows also fall inside their own year range, so trust the marker.
         return vehicle, bool((vehicle.optimal_specs or {}).get("adhoc")), result

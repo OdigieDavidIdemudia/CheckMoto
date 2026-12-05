@@ -218,6 +218,21 @@ def main() -> None:
         assert bad_preview.status_code == 200, bad_preview.text
         assert bad_preview.json()["valid"] is False
 
+        # NHTSA down: the preview still answers with what the VIN itself encodes.
+        def _vpic_down(_vin):
+            raise RuntimeError("NHTSA vPIC unavailable: getaddrinfo failed")
+
+        with patch("app.vin.decode_vin", new=_vpic_down):
+            down = client.get("/api/preview/WVWZZZ1KZ8W123457")
+        assert down.status_code == 200, down.text
+        down_body = down.json()
+        assert down_body["offline_decode"] is True, down_body
+        assert down_body["maker"]["make"] == "Volkswagen", down_body
+        assert down_body["label"] == "2008 Volkswagen", down_body
+        assert any("NHTSA" in w for w in down_body["warnings"]), down_body
+        assert down_body["prices"] is None and down_body["history"] is None, down_body
+        assert "getaddrinfo" not in down.text, "raw exception text must not reach buyers"
+
         no_vin = client.post(
             "/api/grade",
             json={
