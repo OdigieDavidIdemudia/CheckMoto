@@ -88,6 +88,6 @@ At the current prices:
 |---|---|---|
 | ₦2,000 single | ~₦30 | ~₦1,970 |
 | ₦7,000 five-pack | ~₦205 | ~₦6,795 |
-| ₦16,000 ten-pack | ~₦340 | ~₦15,660 |
+| ₦12,000 ten-pack | ~₦280 | ~₦11,720 |
 
 Fees are approximate and should be confirmed on the pricing page.

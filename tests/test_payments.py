@@ -31,6 +31,10 @@ def main() -> None:
         packages = client.get("/api/payments/packages").json()["packages"]
         assert {row["id"] for row in packages} == {"single", "five", "ten"}
         assert next(row for row in packages if row["id"] == "five")["amount_ngn"] == 7000
+        assert next(row for row in packages if row["id"] == "ten")["amount_ngn"] == 12000
+        # A bigger pack is never worse value per verdict.
+        per = [row["per_verdict_ngn"] for row in sorted(packages, key=lambda row: row["verdicts"])]
+        assert per == sorted(per, reverse=True), per
 
         bad = client.post("/api/payments/initialize", json={"package": "free"})
         assert bad.status_code == 400, bad.text

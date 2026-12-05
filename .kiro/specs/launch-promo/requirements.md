@@ -8,7 +8,8 @@
 - **No card, no checkout** for the free verdict.
 - **No fabricated counter, no “58 left”, no countdown.** The number is a backend cap, not a
   marketing device.
-- After the free verdict, the normal prices apply: ₦2,000 / ₦7,000 / ₦16,000.
+- After the free verdict, the normal prices apply: ₦2,000 / ₦7,000 / ₦12,000 (the 10-pack was
+  ₦16,000 until 5 Dec 2026).
 
 ## Why
 The checkout UI is not built yet. A free first verdict is truthful, shippable now, and gives

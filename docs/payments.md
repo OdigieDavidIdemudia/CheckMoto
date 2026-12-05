@@ -6,7 +6,7 @@ Status: **verdict gate and redirect checkout live in production (2 Dec 2026, API
 ## Implemented (1 Dec 2026)
 
 - `payments` table, `credit_balances`, `report_entitlements` (new tables, no migration).
-- Server-side prices: single ₦2,000, five ₦7,000, ten ₦16,000. The client sends a package
+- Server-side prices: single ₦2,000, five ₦7,000, ten ₦12,000 (was ₦16,000 until 5 Dec 2026). The client sends a package
   id, never an amount.
 - `GET /api/payments/packages`
 - `POST /api/payments/initialize` (auth): creates a pending payment and calls Paystack
@@ -208,8 +208,8 @@ Inspection
 |---|---|
 | Paid item | The **final verdict**: grade, repair breakdown, fair offer, seller script, sealed report |
 | Single price | **₦2,000** per verdict |
-| 5-pack | **₦7,000** (30% off, ₦1,400 per verdict) — **best value** |
-| 10-pack | **₦16,000** (20% off, ₦1,600 per verdict) |
+| 5-pack | **₦7,000** (30% off, ₦1,400 per verdict) |
+| 10-pack | **₦12,000** (40% off, ₦1,200 per verdict) — **best value**. Changed 5 Dec 2026 from ₦16,000, which cost more per verdict than the 5-pack |
 | Subscriptions | None |
 | Download | **Yes for paid verdicts**: downloadable report plus a share link. The free VIN preview stays non-downloadable |
 | Dealer pack | The 10-pack is the dealer pack; no separate tier at launch |
@@ -217,8 +217,12 @@ Inspection
 | Promo eligibility | Accounts created on/after `CHECKMOTO_PROMO_START`; one per Firebase UID; no card |
 | After the promo | Normal prices; later verdicts are locked until paid or a credit is spent |
 
-The 5-pack is deliberately the best price per verdict, so it is the one highlighted on the
-pricing page. The 10-pack saves more in absolute terms but costs more per verdict.
+The price per verdict falls as the pack grows (₦2,000 → ₦1,400 → ₦1,200), so a bigger pack is
+never worse value. The 10-pack has the lowest price per verdict, so it is the one marked best
+value on the pricing page.
+
+Pricing review: keep ₦2,000 per single verdict at launch. After about 100 paid verdicts, test
+₦3,000 for new buyers and keep it if conversion holds.
 
 Implementation status: pricing is on the marketing page (`web/lib/pricing.ts`,
 `PricingSection`). Checkout is redirect-only through `initialize`/`verify`. The API owns

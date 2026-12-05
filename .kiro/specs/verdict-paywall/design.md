@@ -45,7 +45,8 @@ The entitlement check is already available:
   - Show an unlock panel:
     - “Unlock this verdict — ₦2,000” primary button
     - “Or use 1 credit” if the wallet has a credit
-    - “Buy 5 for ₦7,000” and “Buy 10 for ₦16,000” links to Settings/pricing
+    - “Buy 5 for ₦7,000” and “Buy 10 for ₦12,000” links to Settings/pricing (prices from
+      `web/lib/pricing.ts`)
 - Use `SINGLE_VERDICT_NGN` from `web/lib/pricing.ts`; never hardcode 2000 in the view.
 
 ### Return handling

@@ -22,7 +22,8 @@ from app.models import CreditBalance, Inspection, Payment, ReportEntitlement, Us
 PACKAGES: dict[str, dict[str, int]] = {
     "single": {"verdicts": 1, "amount_kobo": 200_000},
     "five": {"verdicts": 5, "amount_kobo": 700_000},
-    "ten": {"verdicts": 10, "amount_kobo": 1_600_000},
+    # ₦12,000 (₦1,200 per verdict) so the bigger pack is never worse value than the 5-pack.
+    "ten": {"verdicts": 10, "amount_kobo": 1_200_000},
 }
 
 
