@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   description: "Guided used-car inspection and price check for the Nigerian market.",
   manifest: "/manifest.webmanifest",
   applicationName: "CheckMoto",
-  icons: { icon: "/icon.svg" },
+  // Kiro's car mark: the tab icon drops the car so it stays readable at 16px.
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
 };
 
 export const viewport: Viewport = {

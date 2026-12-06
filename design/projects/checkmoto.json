@@ -148,7 +148,7 @@
     { "decision": "Marketing sections appear only before sign-in", "reason": "After login the user needs the VIN gate and their reports, not the pitch, pricing and FAQ again. CarHaki keeps the public site and the VIN tool separate in the same way", "date": "2026-12-01" },
     { "decision": "Beginner answers are condition labels, not Yes/No", "reason": "Yes/No inverted on negatively phrased checks. The options are now Looks fine / Small issue / Problem found / Not sure, and negative prompts were rewritten to positive framing", "date": "2026-12-01" },
     { "decision": "Launch promo: first verdict free for new accounts, cap 100, no counter", "reason": "A free first verdict is truthful, shippable before the checkout UI, and gives new buyers a complete result. A fake '58 of 100' was rejected as misleading urgency", "date": "2026-12-02" },
-    { "decision": "Rebrand to Ink + Cobalt with warm white, and simplify the logo to a shield + check", "reason": "The old navy/emerald theme read as a generic SaaS product; the new direction is bolder, works in daylight at a car lot, and keeps status colours distinct. References: global inspection (Carfax/AutoCheck) and premium automotive configurators", "date": "2026-12-03" },
+    { "decision": "Rebrand to Ink + Cobalt with warm white, and draw the car inside an open check ring", "reason": "The old navy/emerald theme read as a generic SaaS product; the new direction is bolder, works in daylight at a car lot, and keeps status colours distinct. References: global inspection (Carfax/AutoCheck) and premium automotive configurators", "date": "2026-12-03" },
     { "decision": "Keep light mode first and retain the dark toggle", "reason": "Most inspections happen in daylight; dark remains for night use", "date": "2026-12-03" },
     { "decision": "Owner access is a server-side verified-email/UID flag, not a shared password", "reason": "Unlimited owner verdicts without a weak production credential; the same account is admin and owner", "date": "2026-12-03" }
   ],
@@ -164,6 +164,6 @@
       "interaction": 4
     },
     "total": 27,
-    "notes": "Ink and cobalt replaces the generic navy/emerald; the simplified shield-and-check mark reads at 32px. Imagery remains UI-drawn, which is still the thinnest axis."
+    "notes": "Ink and cobalt replaces the generic navy/emerald; the car-and-check mark reads at 32px, with a car-free favicon for 16px. Imagery remains UI-drawn, which is still the thinnest axis."
   }
 }

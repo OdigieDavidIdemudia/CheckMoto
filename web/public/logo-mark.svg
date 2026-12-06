@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CheckMoto">
   <rect width="128" height="128" rx="28" fill="#070B12"/>
-  <path d="M64 20l35 12v32c0 22-15 37-35 45-20-8-35-23-35-45V32z" fill="#0E1520" stroke="#F6F4EF" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M44 65l14 14 28-33" fill="none" stroke="#5B8CFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M99.7 77A38 38 0 1 1 77 28.3" fill="none" stroke="#F6F4EF" stroke-width="11" stroke-linecap="round"/>
+  <path d="M44 74v-6l6-2 6-6h14l7 6 7 2v6z" fill="none" stroke="#F6F4EF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="53" cy="75" r="4.5" fill="#070B12" stroke="#F6F4EF" stroke-width="3.5"/>
+  <circle cx="75" cy="75" r="4.5" fill="#070B12" stroke="#F6F4EF" stroke-width="3.5"/>
+  <path d="M72 44l10 10 24-26" fill="none" stroke="#5B8CFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -1,6 +1,6 @@
-// v9: restored the approved shield mark. v6: pages are cached under their own URL.
-const CACHE = "checkmoto-v9";
-const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg"];
+// v10: Kiro's car mark restored. v6: pages are cached under their own URL.
+const CACHE = "checkmoto-v10";
+const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg", "/favicon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
