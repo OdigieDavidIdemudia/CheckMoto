@@ -38,6 +38,22 @@ def main() -> None:
         stats = client.get("/api/admin/stats")
         assert stats.status_code == 200 and "users" in stats.json(), stats.text
 
+        # The tabbed dashboard reads from the same allowlist.
+        profile = client.get("/api/me").json()
+        summary = client.get("/api/admin/summary")
+        assert summary.status_code == 200 and "community_views" in summary.json(), summary.text
+        users = client.get("/api/admin/users").json()
+        assert users["total"] >= 1 and any(row["uid"] == "uid-admin" for row in users["users"]), users
+        detail = client.get("/api/admin/users/uid-admin")
+        assert detail.status_code == 200 and detail.json()["user"]["uid"] == "uid-admin", detail.text
+        assert detail.json()["community"]["helped"] == 0, detail.text
+        audit = client.get("/api/admin/audit").json()
+        assert any(item["action"] == "view_user" and item["target_uid"] == "uid-admin" for item in audit["audit"]), audit
+        for path in ("/api/admin/payments", "/api/admin/inspections", "/api/admin/community"):
+            response = client.get(path)
+            assert response.status_code == 200, (path, response.text)
+        assert profile["uid"] == "uid-admin"
+
         # 2. A verified email on the allowlist works, case-insensitively.
         _as(AuthUser(uid="email-admin", email="ADMIN@example.com", email_verified=True))
         me = client.get("/api/admin/me")

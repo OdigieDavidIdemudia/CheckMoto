@@ -228,6 +228,87 @@ export interface MyCommunity {
   credits_earned: number;
 }
 
+export interface AdminPayment {
+  reference: string;
+  email?: string | null;
+  package: string;
+  verdicts: number;
+  amount_ngn: number;
+  status?: string;
+  created_at?: string | null;
+  paid_at: string | null;
+}
+
+export interface AdminSummary {
+  users: number;
+  users_30d: number;
+  onboarded: number;
+  inspections: number;
+  paid_verdicts: number;
+  payments: number;
+  revenue_ngn: number;
+  credits_outstanding: number;
+  community_views: number;
+  community_rewards: number;
+  promo: { cap: number; granted: number; remaining: number };
+  generated_at: string;
+  recent: AdminPayment[];
+}
+
+export interface AdminUserRow {
+  uid: string;
+  email: string | null;
+  persona: string;
+  created_at: string | null;
+  city: string | null;
+  onboarding_complete: boolean;
+  inspections: number;
+  paid_verdicts: number;
+  paid_ngn: number;
+  credits: number;
+}
+
+export interface AdminInspection {
+  id: string;
+  vin: string | null;
+  email?: string | null;
+  created_at: string | null;
+  vehicle_label: string;
+  model_year: number | null;
+  grade: string;
+  score: number;
+  repair_cost_ngn: number;
+  paid: boolean;
+}
+
+export interface AdminAuditRow {
+  admin_email: string | null;
+  admin_uid: string;
+  action: string;
+  target_uid: string | null;
+  detail: Record<string, unknown>;
+  created_at: string | null;
+}
+
+export interface AdminUserDetail {
+  user: AdminUserRow;
+  consents: Record<string, { granted: boolean; version: string; updated_at: string | null }>;
+  community: { helped: number; credits_earned: number };
+  inspections: AdminInspection[];
+  payments: AdminPayment[];
+  audit: { action: string; detail: Record<string, unknown>; created_at: string | null }[];
+}
+
+export interface AdminCommunity {
+  helped: number;
+  credits_earned: number;
+  rewards: { email: string | null; credits: number; created_at: string | null }[];
+}
+
+export interface AdminAudit {
+  audit: AdminAuditRow[];
+}
+
 export interface InspectionRow {
   id: string;
   vehicle_id: string;
@@ -522,6 +603,17 @@ export const api = {
       credits_outstanding: number;
       recent: { reference: string; package: string; verdicts: number; amount_ngn: number; paid_at: string | null }[];
     }>("/api/admin/stats"),
+  adminSummary: () => request<AdminSummary>("/api/admin/summary"),
+  adminUsers: (search = "") =>
+    request<{ users: AdminUserRow[]; total: number }>(
+      `/api/admin/users?limit=100&search=${encodeURIComponent(search)}`,
+    ),
+  adminUser: (uid: string) => request<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(uid)}`),
+  adminPayments: () => request<{ payments: AdminPayment[]; total: number }>("/api/admin/payments?limit=100"),
+  adminInspections: () =>
+    request<{ inspections: AdminInspection[]; total: number }>("/api/admin/inspections?limit=100"),
+  adminCommunity: () => request<AdminCommunity>("/api/admin/community?limit=100"),
+  adminAudit: () => request<AdminAudit>("/api/admin/audit?limit=100"),
   evidenceBundles: () => request<EvidenceBundles>("/api/evidence/bundles"),
   analyzeEvidence: async (bundle: string, files: Blob[]) => {
     const form = new FormData();

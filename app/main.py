@@ -45,6 +45,7 @@ from app import safety as safety_service
 from app import evidence as evidence_service
 from app import community as community_service
 from app import payments as payment_service
+from app import admin as admin_service
 from app import wmi as wmi_service
 from app.grading_engine import ENGINE_NAME, ENGINE_VERSION
 from app.photo_prep import prepare_photo
@@ -648,11 +649,93 @@ def _is_admin(user: AuthUser) -> bool:
     return bool(user.email_verified and email and email in settings.admin_emails)
 
 
+def require_admin(user: AuthUser = Depends(current_user)) -> AuthUser:
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin access only")
+    return user
+
+
 @app.get("/api/admin/me")
 async def admin_me(user: AuthUser = Depends(current_user)) -> dict:
     if not _is_admin(user):
         raise HTTPException(status_code=403, detail="Admin access only")
     return {"admin": True, "uid": user.uid, "email": user.email}
+
+
+@app.get("/api/admin/summary")
+async def admin_summary(
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.summary(session)
+
+
+@app.get("/api/admin/users")
+async def admin_users(
+    search: str = Query(default="", max_length=200),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.users(session, search=search, limit=limit, offset=offset)
+
+
+@app.get("/api/admin/users/{uid}")
+async def admin_user_detail(
+    uid: str,
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    detail = await admin_service.user_detail(session, uid)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    await admin_service.log(
+        session,
+        admin_uid=admin.uid,
+        admin_email=admin.email,
+        action="view_user",
+        target_uid=uid,
+    )
+    return detail
+
+
+@app.get("/api/admin/payments")
+async def admin_payments(
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.payments(session, limit=limit, offset=offset)
+
+
+@app.get("/api/admin/inspections")
+async def admin_inspections(
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.inspections(session, limit=limit, offset=offset)
+
+
+@app.get("/api/admin/community")
+async def admin_community(
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.community_overview(session, limit=limit)
+
+
+@app.get("/api/admin/audit")
+async def admin_audit(
+    limit: int = Query(default=100, ge=1, le=200),
+    admin: AuthUser = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    return await admin_service.audit(session, limit=limit)
 
 
 @app.get("/api/admin/stats")

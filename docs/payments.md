@@ -87,12 +87,14 @@ Not built yet: PDF generation and the share link.
 
 ## Admin
 
-`/admin` is a Firebase-authenticated page. It checks `/api/admin/me` before loading
-`/api/admin/stats`, so a signed-in non-admin sees an access message with the account's
-email and UID instead of another sign-in prompt. Only verified emails in
-`CHECKMOTO_ADMIN_EMAILS` or UIDs in `CHECKMOTO_ADMIN_UIDS` get data. Use it for product
-counts; use the Paystack dashboard for settlement, refunds and disputes. Do not link
-`/admin` from the public site.
+`/admin` is a Firebase-authenticated, read-only dashboard. It checks `/api/admin/me`
+before loading anything, then shows tabs for overview, users, inspections, payments,
+community rewards and the admin audit log. A signed-in non-admin sees an access message
+with the account's email and UID instead of another sign-in prompt. Only verified emails
+in `CHECKMOTO_ADMIN_EMAILS` or UIDs in `CHECKMOTO_ADMIN_UIDS` get data. Opening a user
+record is written to `admin_audit`. Media, notes, offers and seller scripts are not
+exposed. Use the Paystack dashboard for refunds and the Render console for destructive
+actions. Do not link `/admin` from the public site.
 
 ## Owner access
 

@@ -113,8 +113,10 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-bold">Admin access</h2>
           <p className="mt-2">
             Only allowlisted admin accounts can open the internal admin page. Access requires a verified
-            admin email or a Firebase UID set on the server. The admin view shows aggregate counts and recent
-            payment references; it does not show buyer photos, audio or inspection notes.
+            admin email or a Firebase UID set on the server. The admin view can show account email, city,
+            inspection summaries and payment records so support can answer questions. It does not show
+            buyer photos, audio or inspection notes. Opening a user record writes an entry to the admin
+            audit log.
           </p>
         </div>
 

@@ -207,6 +207,20 @@ class CommunityReward(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AdminAudit(Base):
+    """Read-only record of sensitive admin views and actions."""
+
+    __tablename__ = "admin_audit"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    admin_uid: Mapped[str] = mapped_column(String(128), index=True)
+    admin_email: Mapped[str | None] = mapped_column(String(320))
+    action: Mapped[str] = mapped_column(String(64))
+    target_uid: Mapped[str | None] = mapped_column(String(128), index=True)
+    detail: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class VehicleHistory(Base):
     """Cached NHTSA recalls/complaints for a make/model/year."""
 
