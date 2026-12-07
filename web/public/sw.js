@@ -1,6 +1,15 @@
-// v10: Kiro's car mark restored. v6: pages are cached under their own URL.
-const CACHE = "checkmoto-v10";
-const ASSETS = ["/", "/manifest.webmanifest", "/icon.svg", "/logo-mark.svg", "/favicon.svg"];
+// v11: PWA install prompt plus 192/512 and maskable icons. v10: car mark restored.
+const CACHE = "checkmoto-v11";
+const ASSETS = [
+  "/",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/logo-mark.svg",
+  "/favicon.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

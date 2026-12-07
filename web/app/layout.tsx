@@ -6,8 +6,10 @@ export const metadata: Metadata = {
   description: "Guided used-car inspection and price check for the Nigerian market.",
   manifest: "/manifest.webmanifest",
   applicationName: "CheckMoto",
-  // Kiro's car mark: the tab icon drops the car so it stays readable at 16px.
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -26,6 +28,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html:
               'try{var t=localStorage.getItem("checkmoto.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}',
+          }}
+        />
+        {/* Capture the install event before hydration so the prompt can reuse it later. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__checkmotoInstallPrompt=e;window.dispatchEvent(new Event("checkmoto:installable"))});',
           }}
         />
       </head>
