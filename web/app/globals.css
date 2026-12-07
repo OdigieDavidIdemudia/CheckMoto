@@ -1818,3 +1818,242 @@ section[id] {
 .unlock-panel .receipt-status {
   margin-top: 12px;
 }
+
+/* ---- Loading: branded loader and skeletons ------------------------------ */
+
+.brand-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+}
+
+.brand-loader-mark {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+}
+
+.brand-loader-mark img {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  animation: brand-breathe 1.8s ease-in-out infinite;
+}
+
+.brand-loader-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-right-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  animation: brand-spin 900ms linear infinite;
+}
+
+.brand-loader-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.brand-loader-compact {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.brand-loader-compact .brand-loader-mark {
+  width: 32px;
+  height: 32px;
+}
+
+.brand-loader-compact .brand-loader-mark img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.brand-loader-compact .brand-loader-ring {
+  border-width: 1.5px;
+}
+
+.brand-loader-compact .brand-loader-label {
+  font-size: 12px;
+}
+
+@keyframes brand-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes brand-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 25%,
+    color-mix(in srgb, var(--surface-muted) 55%, var(--surface)) 37%,
+    var(--surface-muted) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.page-skeleton {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 0;
+}
+
+.page-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vin-skeleton {
+  text-align: left;
+}
+
+.rows-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-mark img,
+  .brand-loader-ring,
+  .skeleton {
+    animation: none;
+  }
+
+  .skeleton {
+    background: var(--surface-muted);
+  }
+}
+
+/* ---- Homepage: ownership and loss framing ------------------------------- */
+
+.file-band {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .file-band {
+    grid-template-columns: 0.9fr 1.1fr;
+    align-items: start;
+    gap: 32px;
+  }
+}
+
+.file-points {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-points li {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.file-points strong {
+  display: block;
+  font-size: 15px;
+}
+
+.file-points span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vp-risk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f0c8c2;
+  border-radius: 8px;
+  background: #fff4f2;
+  color: #8a1f14;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vp-risk strong {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+}
+
+.locked-block {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.locked-block > p {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.locked-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.locked-row:last-child {
+  border-bottom: 0;
+}
+
+.locked-row svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.locked-row span:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}

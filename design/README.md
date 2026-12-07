@@ -1,6 +1,6 @@
 # Design standard
 
-Status: **version 3.1.0**, 1 December 2026. Portable: copy this folder into any new
+Status: **version 3.1.1**, 7 December 2026. Portable: copy this folder into any new
 project and it works unchanged.
 
 This folder defines how a product is designed: the questions to ask first, the bans, the
@@ -40,14 +40,14 @@ This is not ceremony. The source repos converge on it:
 
 | File | Version | What it governs |
 |---|---|---|
-| `standard.json` | 3.1.0 | Process, discovery gate, registers, project theme, bans, responsive, brand requirements, components, trust content, motion, accessibility, audit, provenance |
+| `standard.json` | 3.1.1 | Process, discovery gate, registers, project theme, bans, responsive, brand requirements, components, trust content, motion, accessibility, audit, provenance |
 | `DISCOVERY.md` | — | The question set and recording format. The working copy of the gate |
 | `projects/_template.json` | 1.0.0 | Empty profile to copy |
 | `projects/<name>.json` | 1.0.0 | A project's answers, tokens, voice, legal operator, overrides |
-| `marketing-standard.json` | 3.0.0 | Public site structure, proof, CTA and marketing bans |
+| `marketing-standard.json` | 3.0.1 | Public site structure, proof, CTA and marketing bans |
 | `legal_standard.json` | 3.0.0 | Terms, privacy, cookies, consent. Draft until counsel review |
 | `publication-standard.json` | 3.0.0 | Public write-ups. Inactive unless a project adds one |
-| `mobile-standard.json` | 1.0.0 | Phone ergonomics, safe areas, forms, capture, offline, low-end performance, device matrix and M1-M15 audit |
+| `mobile-standard.json` | 1.0.1 | Phone ergonomics, safe areas, forms, capture, offline, low-end performance, device matrix and M1-M15 audit |
 | `deployment-standard.json` | 1.0.0 | Environments, secrets, hosting, API, database, headers, observability, release, rollback and D1-D15 audit |
 | `SOURCES.md` | — | Every rule traced to a repository, with adopted and rejected lists |
 | `README.md` | — | This file |
@@ -85,6 +85,19 @@ Radix Primitives and React Aria/Spectrum. Four resource catalogues are marked re
 `html5up/html5up` returned 404 on 1 Dec 2026 and contributes nothing.
 
 Every adopted rule, rejected rule and the retrieval date is in `SOURCES.md`.
+
+## What changed in 3.1.1
+
+- **Loading is part of the design system.** Section 5 now requires a branded loader for an
+  unknown wait or a skeleton that matches the final layout. A bare “Loading…” line fails.
+- **One loading loop is allowed.** Section 7 and audit A16 now permit a single indeterminate
+  loop while a result is pending; it must stop when the result renders and must be disabled by
+  reduced motion.
+- **Audit A20** checks that skeletons are hidden from assistive technology and the wait is
+  announced once.
+- **Marketing persuasion rules** were added to `marketing-standard.json`: ownership, real loss
+  framing, a curiosity gap that never hides the price or a safety fact, real decoy pricing and
+  consented social proof only.
 
 ## What changed in 3.1
 

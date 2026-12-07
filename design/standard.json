@@ -2,8 +2,8 @@
   "$schema": "design-standard-v3",
   "meta": {
     "name": "Portable Design Standard",
-    "version": "3.1.0",
-    "decided": "2026-12-01",
+    "version": "3.1.1",
+    "decided": "2026-12-07",
     "purpose": "A reusable design standard for any new project. It defines the process, the questions that must be asked, the bans, the responsive and accessibility floors, and the review gates. It contains no product-specific colours, copy, legal details or brand assets; those live in a project profile.",
     "reuse": [
       "Copy this design/ folder into the new repository unchanged.",
@@ -325,7 +325,9 @@
     },
     "feedback": {
       "rule": "No silent async action. Every action shows loading, then success or a recoverable error.",
-      "empty": "Every list, dashboard and search has a designed empty, loading and error state."
+      "empty": "Every list, dashboard and search has a designed empty, loading and error state.",
+      "loading": "Use a skeleton that matches the final layout when the content shape is known; use the product's branded loader for an unknown wait. A bare 'Loading…' line is not a designed state.",
+      "skeletons": "Skeletons copy the real block sizes, share one pulse or sweep, are aria-hidden, and announce the wait once with role=status or aria-busy."
     },
     "motion": "Every interactive element has a visible focus state and a defined transition; see 7_motion."
   },
@@ -359,7 +361,9 @@
     "durations": { "hover": "100-150ms", "enterExit": "150-250ms", "route": "300ms max" },
     "easing": "one easing curve, recorded in the profile",
     "reducedMotion": "P0: respects prefers-reduced-motion; no transition beyond opacity.",
-    "ambient": "at most one ambient element, none on utility screens"
+    "ambient": "at most one ambient element, none on utility screens",
+    "loading": "An indeterminate loader is the only allowed loop. It runs only while a result is pending and stops when the result renders. Use the product's branded loader for an unknown wait, or a skeleton that matches the final layout when the layout is known.",
+    "skeletons": "One shared pulse or sweep across a skeleton group; no per-block delays. Hide skeletons from assistive technology and announce the wait once."
   },
 
   "8_accessibility": {
@@ -392,10 +396,11 @@
       { "id": "A13", "priority": "P1", "check": "One primary CTA style and one label per intent", "source": "UX" },
       { "id": "A14", "priority": "P1", "check": "Every proof number is real or labelled sample", "source": "AS, NS" },
       { "id": "A15", "priority": "P1", "check": "Empty, loading and error states exist for every list and form", "source": "MS, IM" },
-      { "id": "A16", "priority": "P2", "check": "Motion is within 100-300ms and nothing loops", "source": "AS" },
+      { "id": "A16", "priority": "P2", "check": "Motion is within 100-300ms; only an indeterminate loading indicator may loop, and it stops when the result renders", "source": "AS" },
       { "id": "A17", "priority": "P2", "check": "A long page uses at least three section layout families", "source": "UX, TS" },
       { "id": "A18", "priority": "P2", "check": "Console has no errors on load", "source": "AS" },
-      { "id": "A19", "priority": "P1", "check": "Project theme (category, tone, emotional job) is recorded and applied; no category cliché or gender stereotype", "source": "NS industry test, TS classification" }
+      { "id": "A19", "priority": "P1", "check": "Project theme (category, tone, emotional job) is recorded and applied; no category cliché or gender stereotype", "source": "NS industry test, TS classification" },
+      { "id": "A20", "priority": "P1", "check": "Loading uses a branded loader or a layout-matching skeleton, not a bare 'Loading' line; skeletons are hidden from assistive technology and announced once", "source": "MS, IM" }
     ],
     "craftReview": {
       "when": "Required for R2-R4 surfaces and any marketing page; advisory for R1 utility screens.",

@@ -13,6 +13,7 @@ import {
 import { deleteAudit, listAudits, updateAudit, type LocalAudit } from "@/lib/db";
 import { gradeColor } from "@/lib/local";
 import VerdictScreen, { viewFromDetail, type VerdictView } from "./VerdictScreen";
+import { RowsSkeleton } from "./Skeletons";
 
 const naira = new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 });
 
@@ -285,7 +286,7 @@ export default function VerdictsPage({
 
       {error && <div className="notice" style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>{error}</div>}
 
-      {loading && <p className="muted text-sm">Loading…</p>}
+      {loading && <RowsSkeleton rows={3} />}
 
       {!loading && rows.length === 0 && (
         <div className="card p-6 text-center">

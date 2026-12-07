@@ -32,29 +32,31 @@ import { gradeLocally, marketMedian } from "@/lib/local";
 import { humanKey, humanList, statusWord } from "@/lib/labels";
 import { SINGLE_VERDICT_NGN, VERDICT_PACKAGES } from "@/lib/pricing";
 import PublicFooter from "./PublicFooter";
+import BrandLoader from "./BrandLoader";
 import Reveal from "./Reveal";
 import ThemeToggle from "./ThemeToggle";
+import { PageSkeleton, RowsSkeleton, VinPreviewSkeleton } from "./Skeletons";
 
 // Secondary screens are loaded on demand so the public page and VIN gate stay light.
 const Onboarding = dynamic(() => import("./Onboarding"), {
   ssr: false,
-  loading: () => <p className="muted p-4 text-sm">Loading…</p>,
+  loading: () => <PageSkeleton label="Loading onboarding" />,
 });
 const SettingsPage = dynamic(() => import("./SettingsPage"), {
   ssr: false,
-  loading: () => <p className="muted p-4 text-sm">Loading settings…</p>,
+  loading: () => <PageSkeleton label="Loading settings" />,
 });
 const SignIn = dynamic(() => import("./SignIn"), {
   ssr: false,
-  loading: () => <p className="muted p-4 text-sm">Loading sign-in…</p>,
+  loading: () => <PageSkeleton label="Loading sign-in" />,
 });
 const VerdictsPage = dynamic(() => import("./VerdictsPage"), {
   ssr: false,
-  loading: () => <p className="muted p-4 text-sm">Loading your verdicts…</p>,
+  loading: () => <PageSkeleton label="Loading your verdicts" />,
 });
 const VerdictScreen = dynamic(() => import("./VerdictScreen"), {
   ssr: false,
-  loading: () => <p className="muted p-4 text-sm">Preparing your verdict…</p>,
+  loading: () => <PageSkeleton label="Preparing your verdict" />,
 });
 
 type Step = "vin" | "start" | "inspect" | "evidence" | "verdict";
@@ -1038,10 +1040,7 @@ export default function CheckMotoApp() {
   if (!authReady) {
     return (
       <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4">
-        <div className="text-center">
-          <img src="/logo-mark.svg" alt="CheckMoto" width={52} height={52} className="brand-mark mx-auto rounded-xl" />
-          <p className="muted mt-3 text-sm">Loading CheckMoto…</p>
-        </div>
+        <BrandLoader label="Loading CheckMoto" />
       </main>
     );
   }
@@ -1049,10 +1048,7 @@ export default function CheckMotoApp() {
   if (meLoading) {
     return (
       <main className="mx-auto flex min-h-screen max-w-3xl items-center justify-center px-4">
-        <div className="text-center">
-          <img src="/logo-mark.svg" alt="CheckMoto" width={52} height={52} className="brand-mark mx-auto rounded-xl" />
-          <p className="muted mt-3 text-sm">Loading CheckMoto…</p>
-        </div>
+        <BrandLoader label="Loading your account" />
       </main>
     );
   }
@@ -1992,7 +1988,7 @@ export default function CheckMotoApp() {
               })}
             </>
           ) : (
-            <p className="muted text-sm">Loading capture options…</p>
+            <RowsSkeleton rows={2} />
           )}
 
           {analysisError && (
@@ -2094,7 +2090,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
     <section className="marketing-hero">
       <div className="marketing-hero-copy">
         <span className="hero-kicker">
-          {promoActive ? "Free VIN check · First verdict free" : "Free VIN check · No scanner"}
+          {promoActive ? "Free VIN check · First verdict free" : "Free VIN check · You keep the file"}
         </span>
         <h1>
           Know the car.
@@ -2102,8 +2098,8 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
           <span>Know the price.</span>
         </h1>
         <p>
-          Check the VIN, walk the car through 18 checks, and leave with a grade, a Lagos repair
-          estimate and a fair offer to put to the seller.
+          You do the 18 checks. CheckMoto turns your answers into a grade, a Lagos repair estimate
+          and a fair offer — a file that is yours, saved, and yours to keep.
         </p>
         <div className="hero-actions">
           <a className="btn btn-primary" href="#vin-preview">
@@ -2117,6 +2113,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
           <li>No scanner needed</li>
           <li>No card to start</li>
           <li>Checklist works offline</li>
+          <li>Your file stays yours</li>
         </ul>
       </div>
 
@@ -2154,6 +2151,11 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
             </div>
           </div>
 
+          <div className="vp-risk">
+            <span>Asking ₦7.9m</span>
+            <strong>₦500k above fair</strong>
+          </div>
+
           <div className="vp-checks">
             <div>
               <span className="vp-dot ok" />
@@ -2174,8 +2176,8 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
 
           <p key={evidence ? "with" : "without"} className="vp-footer sample-swap">
             {evidence
-              ? "A+ confirmed by the engine recording and dashboard photos. Asking ₦6.9m · ₦500k under the fair offer."
-              : "A+ is on hold until media confirms engine knock and dashboard lights. Asking ₦6.9m · ₦500k under the fair offer."}
+              ? "A+ 97 confirmed by the engine recording and dashboard photos. The price is still ₦500k above the fair offer."
+              : "A 94 until the engine recording and dashboard photos confirm it. The price is already ₦500k above the fair offer."}
           </p>
         </div>
       </div>
@@ -2186,6 +2188,7 @@ function MarketingHero({ promoActive }: { promoActive: boolean }) {
 const SECTION_LINKS: [string, string][] = [
   ["#problem", "Why CheckMoto"],
   ["#how", "How it works"],
+  ["#your-file", "Your file"],
   ["#what-you-get", "What you get"],
   ["#pricing", "Pricing"],
   ["#faq", "FAQ"],
@@ -2462,13 +2465,16 @@ function VinPreview({ onStart }: { onStart: () => void }) {
         </button>
       </form>
       <p className="muted mx-auto mt-2 max-w-md text-sm">
-        Preview only: it cannot be saved or downloaded. The grade and the offer come from the
-        inspection.
+        The preview tells you what the car is. The verdict tells you what to pay. This preview
+        cannot be saved or downloaded; the grade and offer come from the inspection.
       </p>
       {busy && (
-        <p className="muted mt-2 text-xs" role="status">
-          Checking with NHTSA. This can take up to 30 seconds on a slow connection.
-        </p>
+        <>
+          <p className="muted mt-2 text-xs" role="status">
+            Checking with NHTSA. This can take up to 30 seconds on a slow connection.
+          </p>
+          <VinPreviewSkeleton />
+        </>
       )}
       {error && (
         <p className="mt-2 text-xs" style={{ color: "var(--blocker)" }} role="alert">
@@ -2591,14 +2597,25 @@ function VinPreview({ onStart }: { onStart: () => void }) {
                 </div>
               )}
 
-              <ul className="mt-3 border-t pt-1 text-xs" style={{ borderColor: "var(--border)" }}>
-                {data.locked.map((row) => (
-                  <li key={row} className="flex items-center justify-between py-1.5">
-                    <span>{row}</span>
-                    <span className="muted">Locked</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="locked-block">
+                <p>What the full verdict adds</p>
+                <ul>
+                  {data.locked.map((row) => (
+                    <li key={row} className="locked-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                        <rect x="5" y="10" width="14" height="10" rx="2" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+                      </svg>
+                      <span>{row}</span>
+                      <span>Locked</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="muted mt-2 text-xs">
+                  The exact repairs, the fair offer and the seller script are generated from your
+                  inspection, not from the VIN.
+                </p>
+              </div>
 
               <p className="muted mt-2 text-xs">
                 Theft and total-loss check:{" "}
@@ -2671,9 +2688,7 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
               )}
             </div>
             <p className="mt-3 font-mono text-3xl font-bold">{naira.format(pkg.priceNgn)}</p>
-            <p className="muted mt-1 text-sm">
-              {pkg.verdicts === 1 ? "for one car" : `${naira.format(pkg.perVerdictNgn)} per verdict`}
-            </p>
+            <p className="muted mt-1 text-sm">{naira.format(pkg.perVerdictNgn)} per verdict</p>
             {pkg.savingNgn > 0 && (
               <p className="mt-1 text-sm font-semibold" style={{ color: "var(--ready)" }}>
                 Save {naira.format(pkg.savingNgn)} · {pkg.discountLabel}
@@ -2691,7 +2706,8 @@ function PricingSection({ promoActive = false }: { promoActive?: boolean }) {
 
       <p className="muted mt-4 text-sm leading-relaxed">
         One-time payment through Paystack, no subscription. Credits stay on your account until you
-        use them.{" "}
+        use them. If you are checking one car, start with one verdict; a pack only saves money when
+        you expect to check more.{" "}
         <a className="link inline-target" href="/terms#refunds">
           Terms and refund policy
         </a>
@@ -2727,6 +2743,18 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
       a: `${VERDICT_PACKAGES.map((pkg) => `${naira.format(pkg.priceNgn)} for ${pkg.name.toLowerCase()}`)
         .join(", ")
         .replace(/, ([^,]*)$/, ", or $1")}. It is a one-time payment, not a subscription. Credits stay on your account until you use them.`,
+    },
+    {
+      q: "What does the free VIN preview show?",
+      a: "The factory spec, US recalls and owner complaints for the make, model and year, plus a price benchmark when we have one. It does not know the condition of this car, so the grade, repairs and offer come from your inspection.",
+    },
+    {
+      q: "Can I keep or share the verdict?",
+      a: "Yes. The paid verdict is saved to your account and can be downloaded or shared. Raw photos and audio are deleted when grading finishes; the report stays until you delete the inspection.",
+    },
+    {
+      q: "Will I see what other buyers found?",
+      a: "Sometimes. If another buyer consented to share an inspection of the same VIN or model, the free preview shows the month, city, grade, mileage and failed checks, with no name, photos or price. It appears only with consent and it is not a reliability rating.",
     },
     {
       q: "Do you check accident or salvage history?",
@@ -2806,8 +2834,9 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
           <li>
             <h3 className="text-base font-bold">What should I offer?</h3>
             <p className="muted mt-1 text-base leading-relaxed">
-              The verdict turns condition and repairs into a fair offer, with the words to say to the
-              seller.
+              The verdict turns condition and repairs into a fair offer, shows how far the asking
+              price sits above it, and gives you the words to say to the seller. The gap is the
+              money you would be overpaying.
             </p>
           </li>
         </ul>
@@ -2839,6 +2868,37 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
             </li>
           ))}
         </ol>
+      </section>
+      </Reveal>
+
+      <Reveal>
+      <section id="your-file" className="home-band file-band">
+        <div>
+          <p className="eyebrow ink">Your inspection</p>
+          <h2 className="mt-1 text-2xl font-bold sm:text-3xl">You do the checks. The file is yours.</h2>
+          <p className="muted mt-3 text-base leading-relaxed">
+            Eighteen answers, the evidence you choose to attach, and one report. It is saved to
+            your account, so you can reopen it at the lot, download it after the verdict, or share
+            it with the person who talked you into the car.
+          </p>
+        </div>
+        <ul className="file-points">
+          <li>
+            <strong>Built by you</strong>
+            <span>You walk the car and answer the checks; CheckMoto does the maths.</span>
+          </li>
+          <li>
+            <strong>Saved, not lost</strong>
+            <span>Finish at the car or leave and come back. The checklist works offline.</span>
+          </li>
+          <li>
+            <strong>Yours to use</strong>
+            <span>
+              Download the paid verdict, share it, or read the seller script at the car. Raw photos
+              and audio are deleted after grading; the report stays.
+            </span>
+          </li>
+        </ul>
       </section>
       </Reveal>
 
@@ -2901,10 +2961,10 @@ function HomeSections({ onStart, promoActive = false }: { onStart?: () => void; 
       <section className="closing-cta" aria-labelledby="closing-cta-title">
         <div>
           <h2 id="closing-cta-title" className="text-2xl font-bold">
-            Going to see a car?
+            Be the buyer who checks.
           </h2>
           <p className="muted mt-1 text-base">
-            Check the VIN now, then run the inspection at the car. No card needed to start.
+            Check the VIN now, then run the 18 checks at the car. No card needed to start.
           </p>
         </div>
         <a className="btn btn-primary" href="#vin-preview">

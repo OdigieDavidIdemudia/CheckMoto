@@ -5,7 +5,7 @@
     "name": "CheckMoto",
     "oneLine": "Grade a used car, price the Lagos repairs, and know what to offer before you pay.",
     "repository": "https://github.com/OdigieDavidIdemudia/CheckMoto",
-    "profileDate": "2026-12-03"
+    "profileDate": "2026-12-07"
   },
   "discovery": {
     "date": "2026-12-03",
@@ -92,7 +92,7 @@
     }
   },
   "content": {
-    "proofPolicy": "Every number is an estimate or a sample; price data is flagged price_source: estimate. No customer counts or testimonials.",
+    "proofPolicy": "Every number is an estimate or a sample; price data is flagged price_source: estimate. No customer counts or testimonials. Loss framing uses the sample's own arithmetic (asking minus fair offer) and never an invented saving.",
     "sampleLabel": "Sample only",
     "absenceWording": [
       "No records found. This is not a clean bill of health.",
@@ -108,7 +108,7 @@
   },
   "components": {
     "primitives": "native",
-    "notes": "React components in web/components. Dialogs and menus are simple enough to be native; if a combobox or focus-trapped dialog is added, use Radix Primitives."
+    "notes": "React components in web/components. Dialogs and menus are simple enough to be native; if a combobox or focus-trapped dialog is added, use Radix Primitives. Loading uses BrandLoader for an unknown wait and the Skeletons primitives when the final layout is known."
   },
   "deployment": {
     "web": "Firebase Hosting at https://checkmoto.web.app",
@@ -150,7 +150,10 @@
     { "decision": "Launch promo: first verdict free for new accounts, cap 100, no counter", "reason": "A free first verdict is truthful, shippable before the checkout UI, and gives new buyers a complete result. A fake '58 of 100' was rejected as misleading urgency", "date": "2026-12-02" },
     { "decision": "Rebrand to Ink + Cobalt with warm white, and draw the car inside an open check ring", "reason": "The old navy/emerald theme read as a generic SaaS product; the new direction is bolder, works in daylight at a car lot, and keeps status colours distinct. References: global inspection (Carfax/AutoCheck) and premium automotive configurators", "date": "2026-12-03" },
     { "decision": "Keep light mode first and retain the dark toggle", "reason": "Most inspections happen in daylight; dark remains for night use", "date": "2026-12-03" },
-    { "decision": "Owner access is a server-side verified-email/UID flag, not a shared password", "reason": "Unlimited owner verdicts without a weak production credential; the same account is admin and owner", "date": "2026-12-03" }
+    { "decision": "Owner access is a server-side verified-email/UID flag, not a shared password", "reason": "Unlimited owner verdicts without a weak production credential; the same account is admin and owner", "date": "2026-12-03" },
+    { "decision": "Homepage persuasion uses only mechanics the product has: ownership of the buyer's file, the real overpay gap, locked verdict detail, and 'the buyer who checks'", "reason": "Fake herd, counters and testimonials are banned by the proof policy. The honest triggers are enough: the buyer builds the report, the sample shows ₦500k at risk, and the free preview opens a specific question the inspection answers", "date": "2026-12-07" },
+    { "decision": "The hero sample is an A-grade car priced ₦500k above the fair offer", "reason": "A clean car can still be a bad deal. It teaches the separation between condition and price better than a happy-path sample, and the arithmetic is visible", "date": "2026-12-07" },
+    { "decision": "Loading is branded: an animated mark for an unknown wait and layout-matching skeletons for known content", "reason": "The generic 'Loading CheckMoto…' line gave no sense of progress or shape. The loader stays within the motion rules, honours reduced motion, and the skeleton reserves the result's space", "date": "2026-12-07" }
   ],
   "craftReview": {
     "date": "2026-12-03",

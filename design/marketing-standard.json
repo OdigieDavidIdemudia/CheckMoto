@@ -2,8 +2,8 @@
   "$schema": "design-marketing-standard-v3",
   "meta": {
     "name": "Portable Marketing Site Standard",
-    "version": "3.0.0",
-    "decided": "2026-12-01",
+    "version": "3.0.1",
+    "decided": "2026-12-07",
     "purpose": "Rules for the public marketing site in front of any product. It governs structure, proof, the handoff into auth and the marketing-specific bans. Visual language comes from standard.json and the project profile, not from this file.",
     "inherits": ["design/standard.json", "design/projects/<name>.json"],
     "precedence": ["standard.json", "projects/<name>.json", "marketing-standard.json", "legal_standard.json", "publication-standard.json"],
@@ -94,6 +94,25 @@
       "Say what is not known: 'no records found' is not 'clean'.",
       "Do not show zero where the truth is 'not available'.",
       "Do not imply a full check when only one source is queried."
+    ]
+  },
+
+  "persuasion": {
+    "rule": "Use only mechanics the product actually has. Every persuasive line must survive the question: what would the buyer see if they checked?",
+    "allowed": [
+      "Ownership: the buyer's own answers, saved report, download and share",
+      "Loss framing using the real asking price, fair offer and repair estimate",
+      "Curiosity: show that a specific answer exists (grade, failed-check count, locked findings) without withholding the price, the CTA or a safety fact",
+      "Identity: 'the buyer who checks', carried by the share card, never by shaming the seller or the visitor",
+      "Decoy pricing only with real tiers and visible per-unit maths",
+      "Social proof only from real, consented, aggregated inspections with a stated minimum sample"
+    ],
+    "banned": [
+      "Fake peer activity, counters, countdowns, live tickers or scarcity",
+      "Invented testimonials, ratings, awards or 'most popular' labels",
+      "Locking the price, the primary CTA or a safety fact behind a curiosity gap",
+      "Loss framing that exaggerates repairs or invents a saving",
+      "Cloning a real person's voice or face for marketing"
     ]
   },
 

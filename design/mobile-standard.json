@@ -2,8 +2,8 @@
   "$schema": "design-mobile-standard-v1",
   "meta": {
     "name": "Portable Mobile Standard",
-    "version": "1.0.0",
-    "decided": "2026-12-01",
+    "version": "1.0.1",
+    "decided": "2026-12-07",
     "purpose": "Rules for any phone-first product: touch ergonomics, safe areas, forms, media capture, offline behaviour, low-end performance and device testing. It extends standard.json; it does not replace it.",
     "inherits": "design/standard.json",
     "appliesTo": ["PWA", "mobile web", "React Native or native shells where the same ergonomics apply"],
@@ -32,6 +32,7 @@
       "Keep 8px of dead space between adjacent targets.",
       "Destructive actions are separated from routine ones and never auto-focused.",
       "No hover-only affordance; pressed, disabled and loading states are visible.",
+      "No blank wait: use a layout-matching skeleton or the branded loader, never a bare 'Loading…' line. Announce the wait once.",
       "Swipe actions always have a visible button alternative.",
       "Do not place the only copy of an action under a fixed bar or the keyboard."
     ],
