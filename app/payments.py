@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
@@ -143,6 +144,12 @@ async def initialize(
     }
 
 
+async def _lock(session: AsyncSession, key: str) -> None:
+    """Serialise money mutations on PostgreSQL; SQLite tests remain single-writer."""
+    if get_settings().database_url.startswith("postgresql"):
+        await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": key})
+
+
 async def credit_balance(session: AsyncSession, uid: str) -> int:
     row = await session.get(CreditBalance, uid)
     return row.credits if row else 0
@@ -159,10 +166,12 @@ async def spend_credit(
     inspection_id: str,
     payment_id: str | None = None,
 ) -> bool:
+    """Spend exactly one credit and create the entitlement in one transaction."""
+    await _lock(session, f"credit:{uid}")
     existing = await session.get(ReportEntitlement, inspection_id)
     if existing:
         return existing.firebase_uid == uid
-    balance = await session.get(CreditBalance, uid)
+    balance = await session.get(CreditBalance, uid, with_for_update=True)
     if not balance or balance.credits < 1:
         return False
     balance.credits -= 1
@@ -173,26 +182,65 @@ async def spend_credit(
             payment_id=payment_id,
         )
     )
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError:
+        # Another request may have created this inspection's entitlement first. Never
+        # leave a failed debit in the session; return the idempotent result instead.
+        await session.rollback()
+        existing = await session.get(ReportEntitlement, inspection_id)
+        return bool(existing and existing.firebase_uid == uid)
     return True
 
 
 async def _mark_paid(session: AsyncSession, payment: Payment, data: dict[str, Any]) -> None:
-    if payment.status == "paid":
-        return
-    payment.status = "paid"
-    payment.channel = data.get("channel")
-    payment.paid_at = datetime.now(timezone.utc)
-    payment.raw = data
-    balance = await session.get(CreditBalance, payment.firebase_uid)
-    if balance is None:
-        balance = CreditBalance(firebase_uid=payment.firebase_uid, credits=0)
-        session.add(balance)
-    balance.credits += payment.verdicts
-    await session.commit()
+    """Settle one Paystack payment atomically and repair an older partial settlement."""
+    await _lock(session, f"payment:{payment.id}")
+    payment = await session.scalar(
+        select(Payment)
+        .where(Payment.id == payment.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if payment is None:
+        raise PaymentError("Payment not found.")
+    await _lock(session, f"credit:{payment.firebase_uid}")
 
+    newly_paid = payment.status != "paid"
+    balance = await session.get(CreditBalance, payment.firebase_uid, with_for_update=True)
+    if newly_paid:
+        payment.status = "paid"
+        payment.channel = data.get("channel")
+        payment.paid_at = datetime.now(timezone.utc)
+        payment.raw = data
+        if balance is None:
+            balance = CreditBalance(firebase_uid=payment.firebase_uid, credits=0)
+            session.add(balance)
+        balance.credits += payment.verdicts
+
+    # A single-verdict checkout is entitled as part of settlement. For a historical
+    # partial settlement, complete the purchased report without charging a second time.
     if payment.inspection_id:
-        await spend_credit(session, payment.firebase_uid, payment.inspection_id, payment.id)
+        entitlement = await session.get(ReportEntitlement, payment.inspection_id)
+        if entitlement is None:
+            session.add(
+                ReportEntitlement(
+                    inspection_id=payment.inspection_id,
+                    firebase_uid=payment.firebase_uid,
+                    payment_id=payment.id,
+                )
+            )
+            if newly_paid:
+                # PACKAGES always has at least one verdict. Spend the one attached to
+                # this checkout in the same transaction that granted it.
+                assert balance is not None
+                balance.credits -= 1
+
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise PaymentError("Payment is being confirmed. Please try again in a moment.")
 
 
 async def verify(session: AsyncSession, reference: str, uid: str | None = None) -> dict[str, Any]:
@@ -223,6 +271,7 @@ async def verify(session: AsyncSession, reference: str, uid: str | None = None) 
             if (data.get("currency") or "").upper() != "NGN":
                 raise PaymentError("The payment currency is not NGN.")
             await _mark_paid(session, payment, data)
+        await session.refresh(payment)
 
     return {
         "reference": reference,
@@ -248,7 +297,7 @@ async def handle_webhook(session: AsyncSession, payload: dict[str, Any]) -> bool
         return False
     data = payload.get("data") or {}
     reference = data.get("reference")
-    if not reference:
+    if not reference or data.get("status") != "success":
         return False
     payment = await session.scalar(select(Payment).where(Payment.reference == reference))
     if payment is None:

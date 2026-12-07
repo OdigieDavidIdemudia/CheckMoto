@@ -175,7 +175,7 @@ async def analyze_photo_bundle(bundle: str, paths: list[Path]) -> list[Suggestio
 
     if settings.gemini_mock or not settings.gemini_api_keys or not paths:
         return [
-            Suggestion(key, "pass", "image", 0.3, "Mock vision: no cloud analysis configured.")
+            Suggestion(key, "unsure", "image", 0.3, "Mock vision: no cloud analysis configured.")
             for key in item_keys
         ]
 

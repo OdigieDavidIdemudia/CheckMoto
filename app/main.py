@@ -119,7 +119,13 @@ app = FastAPI(
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    finally:
+        # The multipart route registers a unique prefix before it writes anything.
+        # Clean it on every path, including validation, model and database failures.
+        for run_id in getattr(request.state, "upload_runs", []):
+            _cleanup_upload_run(run_id)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -324,6 +330,17 @@ def _allow_ai(uid: str, scope: str, limit: int, window: float = 3600.0) -> bool:
     hits.append(now)
     _ai_hits[key] = hits
     return True
+
+
+def _cleanup_upload_run(run_id: str) -> None:
+    """Remove every temporary file owned by one multipart grading request."""
+    if not run_id or any(char not in "0123456789abcdef" for char in run_id):
+        return
+    for path in settings.upload_dir.glob(f"{run_id}_*"):
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Could not remove temporary media file %s", path.name)
 
 
 def _media_path(url: str | None) -> Path | None:
@@ -552,6 +569,8 @@ async def payment_initialize(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    if not _allow_ai(user.uid, "payment_initialize", 10):
+        raise HTTPException(status_code=429, detail="Too many checkout attempts. Try again in a little while.")
     if payload.inspection_id:
         record = await session.get(Inspection, payload.inspection_id)
         if not record or record.firebase_uid != user.uid:
@@ -574,6 +593,8 @@ async def payment_verify(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    if not _allow_ai(user.uid, "payment_verify", 30):
+        raise HTTPException(status_code=429, detail="Too many payment checks. Try again in a little while.")
     try:
         return await payment_service.verify(session, reference, user.uid)
     except payment_service.PaymentError as exc:
@@ -991,6 +1012,11 @@ async def analyze_evidence(
         raise HTTPException(status_code=422, detail="Unknown evidence bundle")
     if not files:
         raise HTTPException(status_code=422, detail="Attach at least one capture")
+    expected_files = 1 if definition["kind"] == "audio" else int(definition.get("photos") or 1)
+    if len(files) > expected_files:
+        raise HTTPException(status_code=422, detail=f"Attach no more than {expected_files} capture(s) for this check.")
+    if definition["kind"] == "audio" and len(files) != 1:
+        raise HTTPException(status_code=422, detail="Attach one engine audio recording for this check.")
     if not await _consent_granted(session, user.uid, "processing"):
         raise HTTPException(
             status_code=403,
@@ -1009,10 +1035,19 @@ async def analyze_evidence(
             data = await upload.read()
             if len(data) > MAX_UPLOAD_BYTES:
                 raise HTTPException(status_code=413, detail="That file is too large. Use a smaller capture.")
-            suffix = Path(upload.filename or "").suffix or (".m4a" if definition["kind"] == "audio" else ".jpg")
+            suffix = _safe_suffix(
+                upload,
+                AUDIO_SUFFIXES if definition["kind"] == "audio" else IMAGE_SUFFIXES,
+                ".m4a" if definition["kind"] == "audio" else ".jpg",
+            )
             path = settings.upload_dir / f"analysis-{run_id}-{index}{suffix}"
             path.write_bytes(data)
             paths.append(path)
+            if definition["kind"] != "audio":
+                try:
+                    paths[-1] = prepare_photo(path)
+                except Exception as exc:  # no raw, unvalidated image leaves the device
+                    raise HTTPException(status_code=422, detail="That image could not be safely processed.") from exc
 
         if definition["kind"] == "audio":
             suggestions = await asyncio.to_thread(evidence_service.analyze_audio_bundle, paths[0])
@@ -1108,6 +1143,8 @@ async def grade_inspection(
     user: AuthUser = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ) -> GradeResponse:
+    if any((payload.audio_url, payload.dashboard_photo_url, payload.dashboard_running_url, payload.vin_photo_url)):
+        raise HTTPException(status_code=422, detail="Media must be sent through the secure upload route.")
     if not _allow_ai(user.uid, "grade", 20):
         raise HTTPException(status_code=429, detail="Too many grades in an hour. Take a short break and try again.")
     await _ensure_db_capacity(session)
@@ -1424,6 +1461,7 @@ async def _ensure_user(session: AsyncSession, user: AuthUser, persona: Persona) 
 
 @app.post("/api/grade/upload", response_model=GradeResponse)
 async def grade_with_uploads(
+    request: Request,
     vehicle_id: str = Form(...),
     condition_type: ConditionType = Form(...),
     asking_price_ngn: int = Form(...),
@@ -1479,6 +1517,7 @@ async def grade_with_uploads(
         item_template_ids = {template.id for template in await load_templates(session, vehicle)}
 
     run_id = uuid.uuid4().hex
+    request.state.upload_runs = [*getattr(request.state, "upload_runs", []), run_id]
     # Validate VIN evidence before writing anything, so a rejected request leaves no orphan file.
     vin = _require_vin(vin, vin_reason, "/uploads/pending" if vin_photo is not None else None)
     odometer_unit = (odometer_unit or "km").lower()
@@ -1519,11 +1558,31 @@ async def grade_with_uploads(
             vin_photo_path, await vin_photo.read(), vin_photo.content_type or "image/jpeg"
         )
 
+    # Validate and strip EXIF before a photo can be analysed or remain on disk. The
+    # middleware removes these files if any later operation fails.
+    for label, path in (("dashboard", dashboard_path), ("dashboard_running", dashboard_running_path), ("vin", vin_photo_path)):
+        if path is None:
+            continue
+        try:
+            normalised = prepare_photo(path)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="That image could not be safely processed.") from exc
+        if label == "dashboard":
+            dashboard_path = normalised
+        elif label == "dashboard_running":
+            dashboard_running_path = normalised
+        else:
+            vin_photo_path = normalised
+
     item_evidence: list[dict] = []
     item_paths: list[Path] = []
+    seen_item_ids: set[str] = set()
     for position, (upload, meta) in enumerate(zip(item_files, item_meta)):
         item_id = str(meta.get("item_id") or "")
         kind = str(meta.get("kind") or "")
+        if item_id in seen_item_ids:
+            raise HTTPException(status_code=422, detail="Attach only one evidence file per checklist item")
+        seen_item_ids.add(item_id)
         if item_id not in item_template_ids:
             raise HTTPException(status_code=422, detail="item_media contains an unknown checklist item")
         if kind not in {"image", "audio"}:

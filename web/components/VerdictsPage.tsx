@@ -120,6 +120,7 @@ export default function VerdictsPage({
               dashboard: null,
               dashboardRunning: null,
               vinPhoto: null,
+              itemEvidence: undefined,
             });
           }
           if (cancelled || audit.localId === undefined) return;
