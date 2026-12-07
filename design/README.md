@@ -45,10 +45,10 @@ This is not ceremony. The source repos converge on it:
 | `projects/_template.json` | 1.0.0 | Empty profile to copy |
 | `projects/<name>.json` | 1.0.0 | A project's answers, tokens, voice, legal operator, overrides |
 | `marketing-standard.json` | 3.0.1 | Public site structure, proof, CTA and marketing bans |
-| `legal_standard.json` | 3.0.0 | Terms, privacy, cookies, consent. Draft until counsel review |
+| `legal_standard.json` | 3.0.1 | Terms, privacy, cookies, consent. Draft until counsel review |
 | `publication-standard.json` | 3.0.0 | Public write-ups. Inactive unless a project adds one |
 | `mobile-standard.json` | 1.0.1 | Phone ergonomics, safe areas, forms, capture, offline, low-end performance, device matrix and M1-M15 audit |
-| `deployment-standard.json` | 1.0.0 | Environments, secrets, hosting, API, database, headers, observability, release, rollback and D1-D15 audit |
+| `deployment-standard.json` | 1.0.1 | Environments, secrets, hosting, API, database, headers, observability, release, rollback and D1-D16 audit |
 | `SOURCES.md` | — | Every rule traced to a repository, with adopted and rejected lists |
 | `README.md` | — | This file |
 
@@ -98,6 +98,9 @@ Every adopted rule, rejected rule and the retrieval date is in `SOURCES.md`.
 - **Marketing persuasion rules** were added to `marketing-standard.json`: ownership, real loss
   framing, a curiosity gap that never hides the price or a safety fact, real decoy pricing and
   consented social proof only.
+- **Legal copy ships with the feature.** `legal_standard.json` and `deployment-standard.json`
+  now require /privacy, /terms and in-app retention/deletion copy to be updated in the same
+  change, with the Last updated date bumped. Audit D16 checks it.
 
 ## What changed in 3.1
 
@@ -136,7 +139,7 @@ Every adopted rule, rejected rule and the retrieval date is in `SOURCES.md`.
 3. 320px, primary phone width and 1440px, light and dark.
 4. Craft review for R2-R4 and marketing surfaces.
 5. `mobile-standard.json` M1-M15 for any phone change.
-6. `deployment-standard.json` D1-D15 before a production deploy.
+6. `deployment-standard.json` D1-D16 before a production deploy.
 7. Project-specific tests (labels, fixtures, Android flow) where the project has them.
 8. `python tests/test_design_profiles.py` — fails a profile that skips discovery or has an
    unconfirmed "confirmed" status.

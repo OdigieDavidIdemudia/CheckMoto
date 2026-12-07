@@ -2,8 +2,8 @@
   "$schema": "design-deployment-standard-v1",
   "meta": {
     "name": "Portable Cloud Deployment Standard",
-    "version": "1.0.0",
-    "decided": "2026-12-01",
+    "version": "1.0.1",
+    "decided": "2026-12-07",
     "purpose": "Rules for taking a project from local to production on a managed cloud: environments, secrets, hosting, API, database, headers, observability, release and rollback. Provider-agnostic, with a Firebase Hosting + Render + Neon reference.",
     "inherits": "design/standard.json",
     "referenceStack": {
@@ -124,6 +124,7 @@
   "9_release_and_rollback": {
     "order": [
       "Run tests and the design audit on the changed screens",
+      "Update /privacy, /terms and any in-app retention, consent or deletion copy in the same change, then bump the Last updated date",
       "Build the artifact",
       "Back up or branch the database if a migration is included",
       "Run migrations forward only",
@@ -175,7 +176,8 @@
       { "id": "D12", "priority": "P1", "check": "Storage cap and spend alarm are configured" },
       { "id": "D13", "priority": "P1", "check": "Logs are redacted and retained per policy" },
       { "id": "D14", "priority": "P2", "check": "Preview deploys exist for pull requests" },
-      { "id": "D15", "priority": "P2", "check": "A restore drill is recorded with date and result" }
+      { "id": "D15", "priority": "P2", "check": "A restore drill is recorded with date and result" },
+      { "id": "D16", "priority": "P1", "check": "The shipped legal pages match the shipped data handling, deletion, pricing and retention, and Last updated changed with the release" }
     ],
     "blocking": "Any P0 FAIL or UNVERIFIED blocks production."
   },

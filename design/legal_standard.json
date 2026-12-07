@@ -2,8 +2,8 @@
   "$schema": "design-legal-standard-v3",
   "meta": {
     "name": "Portable Legal and Policy Drafting Standard",
-    "version": "3.0.0",
-    "decided": "2026-12-01",
+    "version": "3.0.1",
+    "decided": "2026-12-07",
     "purpose": "A drafting standard for terms, privacy, cookie notices and consent wording in any project. It is not legal advice. A qualified lawyer must review before launch.",
     "inherits": ["design/standard.json", "design/projects/<name>.json"],
     "gate": "Discovery questions 7 (legal and data) must be answered before any policy is written.",
@@ -117,6 +117,7 @@
     "Counsel review before launch.",
     "Every placeholder filled from the profile; no UNCONFIRMED fields remain.",
     "Re-read the rendered policy against the data inventory after any new processor, media type or feature.",
+    "Ship the legal copy in the same change as the feature, not after it. Any change to auth, deletion, pricing, retention, processors or data collection updates /privacy, /terms, the in-app consent copy and the Last updated date before the build is released.",
     "Confirm no marketing claim exceeds what the policy states.",
     "Confirm the legal pages use the site chrome and pass the standard.json audit."
   ],
