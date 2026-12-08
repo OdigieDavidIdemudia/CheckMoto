@@ -103,7 +103,8 @@
     "retentionRules": [
       "Audio, dashboard and VIN plate photos are deleted when the verdict is saved",
       "Report and per-file hashes are kept with the inspection",
-      "Deleting an inspection deletes stored media"
+      "Deleting an inspection deletes stored media",
+      "Deleting an account removes inspections, media, credits, community rows and consent records; payment rows are detached and kept only for accounting, tax, disputes and fraud prevention"
     ]
   },
   "components": {
@@ -153,7 +154,8 @@
     { "decision": "Owner access is a server-side verified-email/UID flag, not a shared password", "reason": "Unlimited owner verdicts without a weak production credential; the same account is admin and owner", "date": "2026-12-03" },
     { "decision": "Homepage persuasion uses only mechanics the product has: ownership of the buyer's file, the real overpay gap, locked verdict detail, and 'the buyer who checks'", "reason": "Fake herd, counters and testimonials are banned by the proof policy. The honest triggers are enough: the buyer builds the report, the sample shows ₦500k at risk, and the free preview opens a specific question the inspection answers", "date": "2026-12-07" },
     { "decision": "The hero sample is an A-grade car priced ₦500k above the fair offer", "reason": "A clean car can still be a bad deal. It teaches the separation between condition and price better than a happy-path sample, and the arithmetic is visible", "date": "2026-12-07" },
-    { "decision": "Loading is branded: an animated mark for an unknown wait and layout-matching skeletons for known content", "reason": "The generic 'Loading CheckMoto…' line gave no sense of progress or shape. The loader stays within the motion rules, honours reduced motion, and the skeleton reserves the result's space", "date": "2026-12-07" }
+    { "decision": "Loading is branded: an animated mark for an unknown wait and layout-matching skeletons for known content", "reason": "The generic 'Loading CheckMoto…' line gave no sense of progress or shape. The loader stays within the motion rules, honours reduced motion, and the skeleton reserves the result's space", "date": "2026-12-07" },
+    { "decision": "Account deletion is user-initiated, typed-confirmation gated, and keeps only detached payment records", "reason": "The privacy notice promises deletion. Removing inspections, media, credits and community rows while detaching accounting records satisfies it without losing tax and dispute evidence or the launch-offer cap", "date": "2026-12-08" }
   ],
   "craftReview": {
     "date": "2026-12-03",
