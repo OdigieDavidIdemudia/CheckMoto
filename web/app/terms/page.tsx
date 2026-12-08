@@ -36,7 +36,7 @@ export default function TermsPage() {
 
       <div className="mx-auto max-w-2xl">
         <h1 className="mt-4 text-3xl font-bold">Terms of use</h1>
-        <p className="muted mt-2 text-sm">Version 2026-12-03</p>
+        <p className="muted mt-2 text-sm">Version 2026-12-08</p>
 
         <section className="mt-8 space-y-6 text-sm leading-relaxed">
           <div>
