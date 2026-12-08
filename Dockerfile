@@ -15,7 +15,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY shared ./shared
 
-RUN mkdir -p /data/uploads /app/models
+RUN mkdir -p /data/uploads /app/models \
+    && python -m app.yamnet --fetch \
+    && python -c "import onnxruntime; onnxruntime.InferenceSession('/app/models/yamnet.onnx', providers=['CPUExecutionProvider'])" \
+    && python -c "from app.audio_analysis import _load_ofure_lr; model, error = _load_ofure_lr(); assert model is not None, error"
 
 EXPOSE 8000
 

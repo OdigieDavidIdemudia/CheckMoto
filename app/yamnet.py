@@ -79,12 +79,11 @@ def _normalise(vector: np.ndarray) -> list[float]:
     return [0.0] * len(vector) if norm == 0 else (vector / norm).astype(float).tolist()
 
 
-def embed(path: Path, top_k: int = 5) -> AudioEmbedding:
+def embed_samples(samples: np.ndarray, top_k: int = 5) -> AudioEmbedding:
+    """Embed already-decoded 16 kHz mono audio to avoid a second decode in Ofure v1."""
     session, labels = _load()
-    samples = decode_audio(path)
     if samples.size == 0:
         raise ValueError("Audio clip is empty.")
-
     inputs = {item.name: samples.astype(np.float32) for item in session.get_inputs()}
     outputs = session.run(None, inputs)
     # Contract: [scores (frames, 521), embeddings (frames, 1024), log-mel].
@@ -99,6 +98,10 @@ def embed(path: Path, top_k: int = 5) -> AudioEmbedding:
         for index in order
     ]
     return AudioEmbedding(vector=_normalise(pooled), labels=top)
+
+
+def embed(path: Path, top_k: int = 5) -> AudioEmbedding:
+    return embed_samples(decode_audio(path), top_k=top_k)
 
 
 def _cli() -> None:

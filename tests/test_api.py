@@ -16,6 +16,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app import vin as vin_service
+from app.audio_analysis import KnockResult
 from app.database import create_schema
 from app.main import app
 from app.seed import seed_database
@@ -325,23 +326,27 @@ def main() -> None:
             dashboard_file.open("rb") as photo,
             dashboard_running_file.open("rb") as running,
         ):
-            upload = client.post(
-                "/api/grade/upload",
-                data={
-                    "vehicle_id": camry["id"],
-                    "condition_type": "tokunbo",
-                    "model_year": 2015,
-                    "asking_price_ngn": 6_500_000,
-                    "persona": "beginner",
-                    "vin": vin,
-                    "answers": __import__("json").dumps(upload_answers),
-                },
-                files={
-                    "audio": ("engine.wav", handle, "audio/wav"),
-                    "dashboard": ("dashboard.jpg", photo, "image/jpeg"),
-                    "dashboard_running": ("dashboard_running.jpg", running, "image/jpeg"),
-                },
-            )
+            with patch(
+                "app.service.classify_knock",
+                return_value=KnockResult("knock", 0.9, "Knock-like sound detected."),
+            ):
+                upload = client.post(
+                    "/api/grade/upload",
+                    data={
+                        "vehicle_id": camry["id"],
+                        "condition_type": "tokunbo",
+                        "model_year": 2015,
+                        "asking_price_ngn": 6_500_000,
+                        "persona": "beginner",
+                        "vin": vin,
+                        "answers": __import__("json").dumps(upload_answers),
+                    },
+                    files={
+                        "audio": ("engine.wav", handle, "audio/wav"),
+                        "dashboard": ("dashboard.jpg", photo, "image/jpeg"),
+                        "dashboard_running": ("dashboard_running.jpg", running, "image/jpeg"),
+                    },
+                )
         audio_file.unlink(missing_ok=True)
         dashboard_file.unlink(missing_ok=True)
         dashboard_running_file.unlink(missing_ok=True)

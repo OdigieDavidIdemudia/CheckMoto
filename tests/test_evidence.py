@@ -4,10 +4,13 @@ import sys
 import wave
 from pathlib import Path
 
+from unittest.mock import patch
+
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.audio_analysis import KnockResult
 from app.evidence import analyze_audio_bundle, analyze_photo_bundle, BUNDLES, _band
 
 TMP = Path(__file__).resolve().parent / ".tmp_evidence"
@@ -47,8 +50,14 @@ async def main() -> None:
     assert _band(40) == "minor_wear"
     assert _band(70) == "fail"
 
-    clean = analyze_audio_bundle(write_wav(TMP / "clean.wav", synth(1, False)))
-    knock = analyze_audio_bundle(write_wav(TMP / "knock.wav", synth(2, True)))
+    def fake_knock(path: Path) -> KnockResult:
+        if path.name == "knock.wav":
+            return KnockResult("knock", 0.9, "Knock-like sound detected.")
+        return KnockResult("unsure", None, "The clip is not clear enough to classify.")
+
+    with patch("app.evidence.classify_knock", side_effect=fake_knock):
+        clean = analyze_audio_bundle(write_wav(TMP / "clean.wav", synth(1, False)))
+        knock = analyze_audio_bundle(write_wav(TMP / "knock.wav", synth(2, True)))
     clean_by_key = {row.item_key: row for row in clean}
     knock_by_key = {row.item_key: row for row in knock}
 

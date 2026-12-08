@@ -10,18 +10,14 @@ One capture answers several checklist items:
     interior    2 photos    flood_damage, seat_belts
     wheels      2 photos    tyres_brakes, cv_boots
 
-Audio is analysed locally (deterministic). Photos go to Gemini when configured;
-in mock mode they return low-confidence "pass" suggestions so the UI can be
-exercised without a key. Suggestions are advisory: the user applies them, and the
-applied answer carries `source` and `confidence` so the verdict can distinguish
-self-report from media verification.
+Audio is analysed with Ofure v1 for knock-like sound. It does not identify a component or prove the engine is healthy.
 """
 
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from app.audio_analysis import analyze_audio
+from app.audio_analysis import analyze_audio, classify_knock
 from app.config import get_settings
 
 SuggestionSource = Literal["audio", "image", "self"]
@@ -108,26 +104,22 @@ def _band(score: float) -> str:
 
 def analyze_audio_bundle(path: Path) -> list[Suggestion]:
     analysis = analyze_audio(path)
-    score = analysis.knock_score
-    confidence = min(0.92, round(0.35 + score / 160, 2))
-    knock_status = _band(score)
-    knock_note = analysis.notes[0] if analysis.notes else f"Knock score {score:.0f}/100."
-    if knock_status == "unsure":
-        knock_note = "No knock pattern detected. Audio alone cannot clear this item."
-    timing_status = _band(score * 0.8)
-    timing_note = (
-        "No timing-chain rattle detected. Audio alone cannot clear this item."
-        if timing_status == "unsure"
-        else "Cold-start rattle analysis shares the engine clip."
-    )
+    knock = classify_knock(path)
+    confidence = round(float(knock.score or 0.0), 2)
+    knock_status = "fail" if knock.classification == "knock" else "unsure"
+    # The v0 diagnostics can still flag timing-chain-like bursts, but a low score is
+    # never a pass. Ofure v1 is the only engine-knock decision source.
+    timing_status = _band(analysis.knock_score * 0.8)
     suggestions = [
-        Suggestion("engine_knock", knock_status, "audio", confidence, knock_note),
+        Suggestion("engine_knock", knock_status, "audio", confidence, knock.reason),
         Suggestion(
             "timing_chain",
             timing_status,
             "audio",
             round(confidence * 0.9, 2),
-            timing_note,
+            "Cold-start rattle analysis shares the engine clip."
+            if timing_status != "unsure"
+            else "Audio alone cannot clear this item.",
         ),
     ]
     if analysis.rumble_ratio > 0.85 and analysis.crest_factor > 5:

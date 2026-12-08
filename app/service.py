@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai import AIAssessment, assess
-from app.audio_analysis import AudioAnalysis, analyze_audio
+from app.audio_analysis import AudioAnalysis, analyze_audio, classify_knock
 from app.grading_engine import ChecklistItemResult, CorrelationReport, evaluate_vehicle_audit
 from app.photo_prep import prepare_photo
 from app.models import ChecklistTemplate, ConditionType, Persona, Vehicle
@@ -165,13 +165,15 @@ async def grade(
             )
         )
 
-    # Local deterministic audio pass (offline-safe), then Gemini if configured.
+    # Ofure v1 is the audio decision engine. The older deterministic analysis remains
+    # available as diagnostics in the verdict, but never decides an audio penalty.
     local_audio: AudioAnalysis | None = None
+    local_knock = None
     if audio_path:
         try:
             local_audio = analyze_audio(audio_path)
+            local_knock = classify_knock(audio_path)
         except Exception as exc:  # noqa: BLE001 - a bad clip must not fail the audit
-            local_audio = None
             audio_error = str(exc)
         else:
             audio_error = ""
@@ -190,9 +192,11 @@ async def grade(
             dashboard_running_path = None
 
     ai = await assess(audio_path, dashboard_path, failed_dealbreakers, dashboard_running_path)
-    if local_audio and SEVERITY_RANK[local_audio.severity] > SEVERITY_RANK[ai.audio_severity]:
-        ai.audio_severity = local_audio.severity
-        ai.notes = "; ".join(filter(None, [ai.notes, *local_audio.notes])) or ai.notes
+    if local_knock is not None:
+        # A low/uncertain Ofure score is not a clean bill of health and must not add a
+        # penalty or clear the self-reported dealbreaker. A detected knock is risk.
+        ai.audio_severity = "severe" if local_knock.classification == "knock" else "none"
+        ai.notes = "; ".join(filter(None, [ai.notes, local_knock.reason])) or ai.notes
     if audio_error:
         ai.notes = "; ".join(filter(None, [ai.notes, f"Audio could not be analysed: {audio_error}"]))
 
@@ -203,14 +207,6 @@ async def grade(
     passed_dealbreakers = {item.item_key for item in results if item.is_dealbreaker and item.status == "pass"}
     verified: set[str] = set()
     source_by_key = {item.item_key: item.source for item in results}
-    if (
-        AUDIO_VERIFICATION_ENABLED
-        and audio_path
-        and local_audio
-        and SEVERITY_RANK[local_audio.severity] <= 1
-        and source_by_key.get("engine_knock") == "audio"
-    ):
-        verified.add("engine_knock")
     if (
         dashboard_path
         and ai.dashboard_visible

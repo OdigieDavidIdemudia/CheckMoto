@@ -20,5 +20,6 @@ numpy>=1.26
 pillow>=10.0
 av>=13.0
 
-# Phase B audio embeddings (optional; fetch the model with python -m app.yamnet --fetch)
-onnxruntime>=1.18
+# Phase B audio embeddings (YAMNet via ONNX; fetch with python -m app.yamnet --fetch)
+# 1.20.1 is the last Windows wheel that loads on this toolchain; newer builds crash on import.
+onnxruntime==1.20.1

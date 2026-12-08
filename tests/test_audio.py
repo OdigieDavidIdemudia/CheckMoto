@@ -3,12 +3,14 @@ from __future__ import annotations
 import sys
 import wave
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.audio_analysis import analyze_audio
+from app.audio_analysis import analyze_audio, classify_knock
 
 RATE = 16_000
 TMP = Path(__file__).resolve().parent / ".tmp_audio"
@@ -49,6 +51,7 @@ def main() -> None:
     knock_path = write_wav(TMP / "knock.wav", synth_knock())
     quiet_path = write_wav(TMP / "quiet.wav", np.random.default_rng(9).normal(0, 0.00005, RATE * 2))
 
+    short_path = write_wav(TMP / "short.wav", synth_clean(0.25))
     clean = analyze_audio(clean_path)
     knock = analyze_audio(knock_path)
     quiet = analyze_audio(quiet_path)
@@ -66,7 +69,50 @@ def main() -> None:
     assert order[knock.severity] > order[clean.severity]
     assert 6.0 <= knock.knocks_per_second <= 10.0, knock.knocks_per_second
 
-    for path in (clean_path, knock_path, quiet_path):
+    clean_knock = classify_knock(clean_path)
+    knock_knock = classify_knock(knock_path)
+    quiet_knock = classify_knock(quiet_path)
+    short_knock = classify_knock(short_path)
+
+    print(f"Ofure clean={clean_knock.classification} knock={knock_knock.classification} score={knock_knock.score}")
+    # The synthetic clips are not field recordings; the real model is allowed to
+    # return no_knock or unsure. It must never claim a pass for an unclear clip.
+    assert clean_knock.classification in {"no_knock_detected", "unsure"}, clean_knock
+    assert knock_knock.classification in {"knock", "no_knock_detected", "unsure"}, knock_knock
+    assert quiet_knock.classification == "unsure", quiet_knock
+    assert short_knock.classification == "unsure", short_knock
+
+    fake_model = {
+        "mean": np.zeros(1024),
+        "scale": np.ones(1024),
+        "coef": np.ones(1024),
+        "intercept": 0.0,
+        "t_high": 0.5,
+        "t_low": 0.1,
+    }
+    with (
+        patch("app.audio_analysis._load_ofure_lr", return_value=(fake_model, "")),
+        patch(
+            "app.yamnet.embed_samples",
+            return_value=SimpleNamespace(vector=[1.0] * 1024),
+        ),
+    ):
+        assert classify_knock(knock_path).classification == "knock"
+    with (
+        patch("app.audio_analysis._load_ofure_lr", return_value=(fake_model, "")),
+        patch(
+            "app.yamnet.embed_samples",
+            return_value=SimpleNamespace(vector=[-1.0] * 1024),
+        ),
+    ):
+        assert classify_knock(clean_path).classification == "no_knock_detected"
+
+    bad_manifest = TMP / "bad.manifest.json"
+    bad_manifest.write_text('{"stored_sha256":"0"}', encoding="utf-8")
+    with patch("app.audio_analysis.OFURE_LR_MANIFEST_PATH", bad_manifest):
+        assert classify_knock(knock_path).classification == "unsure"
+
+    for path in (clean_path, knock_path, quiet_path, short_path, bad_manifest):
         path.unlink(missing_ok=True)
     try:
         TMP.rmdir()
