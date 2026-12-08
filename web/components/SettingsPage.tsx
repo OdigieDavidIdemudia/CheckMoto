@@ -34,6 +34,9 @@ export default function SettingsPage({
   const [credits, setCredits] = useState<number | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [helped, setHelped] = useState<MyCommunity | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!online) return;
@@ -113,6 +116,32 @@ export default function SettingsPage({
     setMessage("Local data cleared.");
   }
 
+  async function deleteAccount() {
+    if (deleteConfirm.trim().toUpperCase() !== "DELETE") return;
+    setDeleting(true);
+    setMessage(null);
+    try {
+      await api.deleteAccount("DELETE");
+      try {
+        await clearLocalData();
+        localStorage.removeItem("checkmoto.authHint");
+        sessionStorage.clear();
+      } catch {
+        /* local cleanup must not block the server deletion */
+      }
+      try {
+        await signOutFirebase();
+      } catch {
+        /* the server already deleted the Firebase user */
+      }
+      onSignOut();
+      window.location.assign("/");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not delete your account. Try again.");
+      setDeleting(false);
+    }
+  }
+
   const processing = me?.consents.processing?.granted ?? true;
   const contribution = me?.consents.contribution?.granted ?? false;
 
@@ -141,6 +170,80 @@ export default function SettingsPage({
           >
             Sign out
           </button>
+        )}
+      </div>
+
+      <div className="card danger-zone p-4">
+        <h2 className="text-sm font-bold">Delete account</h2>
+        {!deleteOpen ? (
+          <>
+            <p className="muted mt-1 text-sm">
+              Permanently remove your saved verdicts, inspection media, credits and community history.
+              Payment records are kept for accounting and detached from you.
+            </p>
+            <button
+              className="btn btn-danger mt-3"
+              type="button"
+              disabled={!online}
+              onClick={() => {
+                setDeleteOpen(true);
+                setDeleteConfirm("");
+                setMessage(null);
+              }}
+            >
+              Delete account
+            </button>
+            {!online && <p className="muted mt-2 text-xs">Connect to delete your account.</p>}
+          </>
+        ) : (
+          <div className="delete-confirm">
+            <p className="text-sm font-semibold">This cannot be undone.</p>
+            <ul className="danger-list mt-2">
+              <li>Your saved verdicts and their media</li>
+              <li>Your credits and community rewards</li>
+              <li>Your community history and consent records</li>
+              <li>Your sign-in</li>
+            </ul>
+            <p className="muted mt-2 text-xs">
+              Payment records are kept only for accounting, tax, disputes and fraud prevention, with
+              your details removed. Read the{" "}
+              <a className="link" href="/privacy#delete-account">
+                deletion section in the privacy notice
+              </a>
+              .
+            </p>
+            <label className="mt-3 block text-sm">
+              <span className="muted mb-1 block text-xs">Type DELETE to confirm</span>
+              <input
+                className="input font-mono"
+                value={deleteConfirm}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setDeleteConfirm(event.target.value)}
+              />
+            </label>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                className="btn"
+                type="button"
+                disabled={deleting}
+                onClick={() => {
+                  setDeleteOpen(false);
+                  setDeleteConfirm("");
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-danger"
+                type="button"
+                disabled={deleting || deleteConfirm.trim().toUpperCase() !== "DELETE"}
+                onClick={() => void deleteAccount()}
+              >
+                {deleting ? "Deleting…" : "Delete my account"}
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

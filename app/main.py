@@ -17,7 +17,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request,
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,9 +25,13 @@ from app.auth import AuthUser, current_user
 from app.config import get_settings
 from app.database import Session, create_schema
 from app.models import (
+    AdminAudit,
     ChecklistTemplate,
+    CommunityReward,
+    CommunityView,
     ConditionType,
     ConsentEvent,
+    CreditBalance,
     Inspection,
     Payment,
     Persona,
@@ -556,6 +560,10 @@ async def list_vehicles(
 class PaymentInitRequest(BaseModel):
     package: str
     inspection_id: str | None = None
+
+
+class DeleteAccountRequest(BaseModel):
+    confirm: str = ""
 
 
 @app.get("/api/payments/packages")
@@ -1932,4 +1940,152 @@ async def delete_inspection(
 
     await session.delete(record)
     await session.commit()
+    return {"deleted": True}
+
+
+def _inspection_media_urls(record: Inspection) -> set[str]:
+    answers = record.answers or {}
+    urls = {
+        record.audio_url,
+        record.dashboard_photo_url,
+        answers.get("dashboard_running_url"),
+        (answers.get("vin_unavailable") or {}).get("photo_url"),
+        *[entry.get("url") for entry in answers.get("item_evidence") or []],
+    }
+    return {url for url in urls if url and url.startswith("/uploads/")}
+
+
+@app.delete("/api/account")
+async def delete_account(
+    payload: DeleteAccountRequest,
+    user: AuthUser = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Close an account and remove the person's data.
+
+    Payment rows are kept for accounting and disputes, but moved to a one-way
+    tombstone with the Paystack payload stripped. The Firebase sign-in is deleted
+    inside the same database transaction so a failure leaves both sides intact.
+    """
+    if payload.confirm.strip().upper() != "DELETE":
+        raise HTTPException(status_code=422, detail="Type DELETE to confirm.")
+
+    record = await session.get(User, user.uid)
+    if record is None:
+        return {"deleted": True}
+
+    inspections = (
+        await session.scalars(select(Inspection).where(Inspection.firebase_uid == user.uid))
+    ).all()
+    inspection_ids = [row.id for row in inspections]
+    media_urls: set[str] = set()
+    for row in inspections:
+        media_urls.update(_inspection_media_urls(row))
+
+    await session.execute(
+        delete(CommunityView).where(
+            or_(CommunityView.contributor_uid == user.uid, CommunityView.viewer_uid == user.uid)
+        )
+    )
+    await session.execute(delete(CommunityReward).where(CommunityReward.contributor_uid == user.uid))
+    if inspection_ids:
+        await session.execute(
+            delete(ReportEntitlement).where(
+                or_(
+                    ReportEntitlement.firebase_uid == user.uid,
+                    ReportEntitlement.inspection_id.in_(inspection_ids),
+                )
+            )
+        )
+    else:
+        await session.execute(delete(ReportEntitlement).where(ReportEntitlement.firebase_uid == user.uid))
+    await session.execute(delete(CreditBalance).where(CreditBalance.firebase_uid == user.uid))
+    await session.execute(delete(UserSettings).where(UserSettings.firebase_uid == user.uid))
+    await session.execute(delete(ConsentEvent).where(ConsentEvent.firebase_uid == user.uid))
+
+    payments = (
+        await session.scalars(select(Payment).where(Payment.firebase_uid == user.uid))
+    ).all()
+    grant = await session.get(PromoGrant, user.uid)
+    tombstone: str | None = None
+    if payments or grant is not None:
+        tombstone = "deleted-" + hashlib.sha256(user.uid.encode("utf-8")).hexdigest()[:32]
+        if await session.get(User, tombstone) is None:
+            session.add(User(firebase_uid=tombstone, email=None, persona=record.persona))
+            await session.flush()
+        for payment in payments:
+            payment.firebase_uid = tombstone
+            payment.inspection_id = None
+            payment.raw = {}
+        if grant is not None:
+            if await session.get(PromoGrant, tombstone) is None:
+                session.add(
+                    PromoGrant(
+                        firebase_uid=tombstone,
+                        inspection_id=None,
+                        granted_at=grant.granted_at,
+                        source=grant.source,
+                    )
+                )
+            await session.delete(grant)
+
+    if inspection_ids:
+        await session.execute(
+            update(Payment)
+            .where(Payment.inspection_id.in_(inspection_ids))
+            .values(inspection_id=None)
+        )
+
+    for row in inspections:
+        await session.delete(row)
+    await session.flush()
+
+    session.add(
+        AdminAudit(
+            admin_uid="system",
+            admin_email=None,
+            action="delete_account",
+            target_uid=tombstone or "deleted",
+            detail={"inspections": len(inspection_ids), "payments_retained": len(payments)},
+        )
+    )
+    await session.flush()
+
+    if not get_settings().allow_insecure_auth:
+        try:
+            from firebase_admin import auth as firebase_auth
+
+            from app.auth import _firebase_app
+
+            _firebase_app()
+            firebase_auth.delete_user(user.uid)
+        except Exception as exc:  # noqa: BLE001 - Firebase raises several types
+            if exc.__class__.__name__ != "UserNotFoundError":
+                await session.rollback()
+                logger.exception("Could not delete the Firebase user")
+                raise HTTPException(
+                    status_code=502,
+                    detail="Could not close the sign-in. Try again in a moment.",
+                ) from exc
+
+    # Sign-in is closed and the rows are staged. Remove the files last so a failed
+    # Firebase call can still roll the transaction back with the media intact.
+    for url in media_urls:
+        shared = await session.scalar(
+            select(Inspection.id)
+            .where(or_(Inspection.audio_url == url, Inspection.dashboard_photo_url == url))
+            .limit(1)
+        )
+        if shared:
+            continue
+        path = _media_path(url)
+        if path and path.exists():
+            try:
+                path.unlink()
+            except OSError:
+                logger.warning("Could not remove media during account deletion: %s", path.name)
+
+    await session.delete(record)
+    await session.commit()
+    logger.info("Account deleted; inspections=%d", len(inspection_ids))
     return {"deleted": True}

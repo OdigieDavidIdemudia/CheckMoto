@@ -91,7 +91,7 @@ export default function TermsPage() {
             </p>
             <p className="mt-2">
               Prices are shown in Nigerian Naira: a single verdict is ₦2,000, a five-verdict pack is ₦7,000 and a
-              ten-verdict pack is ₦16,000. It is a one-time payment, not a subscription. The price shown at
+              ten-verdict pack is ₦12,000. It is a one-time payment, not a subscription. The price shown at
               checkout is the price that applies.
             </p>
             <p className="mt-2">
@@ -127,8 +127,22 @@ export default function TermsPage() {
             </p>
           </div>
 
+          <div>
+            <h2 className="text-lg font-bold">6. Closing your account</h2>
+            <p className="mt-2">
+              You can delete your account in Settings and choose <strong>Delete account</strong>. The button
+              removes your saved verdicts and their media, your unused credits and community rewards, your
+              community history, your consent records, and your sign-in. Unused credits are not refundable
+              when you close the account, except where the law requires otherwise.
+            </p>
+            <p className="mt-2">
+              Payment records are kept for accounting, tax, disputes and fraud prevention, detached from you.
+              Deleting the account does not cancel a payment already made; refunds follow section 7.
+            </p>
+          </div>
+
           <div id="refunds">
-            <h2 className="text-lg font-bold">6. Refunds and cancellations</h2>
+            <h2 className="text-lg font-bold">7. Refunds and cancellations</h2>
             <p className="mt-2">
               If a payment succeeds but the verdict does not unlock, contact support. We will unlock it or
               refund the payment after checking it. Duplicate or erroneous charges are refunded.
@@ -140,7 +154,7 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold">7. Acceptable use</h2>
+            <h2 className="text-lg font-bold">8. Acceptable use</h2>
             <p className="mt-2">
               Use CheckMoto only for lawful purposes and only for cars you are entitled to inspect or buy. Do
               not submit another person&apos;s personal data without permission, scrape or resell the service,
@@ -150,7 +164,7 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold">8. Availability and changes</h2>
+            <h2 className="text-lg font-bold">9. Availability and changes</h2>
             <p className="mt-2">
               We aim to keep the service available, but it may be interrupted, especially when offline or when
               a third-party provider is down. We may add, change or remove features. Material changes to these
@@ -160,7 +174,7 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold">9. Liability</h2>
+            <h2 className="text-lg font-bold">10. Liability</h2>
             <p className="mt-2">
               To the fullest extent permitted by Nigerian law, CheckMoto is not liable for indirect or
               consequential loss, loss of profit, or a buying decision you make. Our total liability for a
@@ -170,7 +184,7 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold">10. Governing law</h2>
+            <h2 className="text-lg font-bold">11. Governing law</h2>
             <p className="mt-2">
               These terms are governed by the laws of the Federal Republic of Nigeria. A dispute will be dealt
               with by a court of competent jurisdiction in Nigeria.
@@ -178,7 +192,7 @@ export default function TermsPage() {
           </div>
 
           <div>
-            <h2 className="text-lg font-bold">11. Contact</h2>
+            <h2 className="text-lg font-bold">12. Contact</h2>
             <p className="mt-2">
               Questions about these terms or a payment? Contact David Odigie, trading as CheckMoto, at{" "}
               <span className="font-mono">privacy@checkmoto.ng</span> or{" "}
@@ -190,7 +204,7 @@ export default function TermsPage() {
           </div>
 
           <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
-            Last updated 3 December 2026.
+            Last updated 8 December 2026.
           </p>
         </section>
         <PublicFooter />

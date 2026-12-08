@@ -649,6 +649,11 @@ export const api = {
     request<IntegrityVerification>(`/api/inspections/${id}/verify`),
   deleteInspection: (id: string) =>
     request<{ deleted: boolean }>(`/api/inspections/${id}`, { method: "DELETE" }),
+  deleteAccount: (confirm: string) =>
+    request<{ deleted: boolean }>("/api/account", {
+      method: "DELETE",
+      body: JSON.stringify({ confirm }),
+    }),
   async grade(input: {
     vehicleId: string;
     condition: ConditionType;

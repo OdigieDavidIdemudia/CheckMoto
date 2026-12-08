@@ -151,6 +151,22 @@ export default function PrivacyPage() {
           </p>
         </div>
 
+        <div id="delete-account">
+          <h2 className="text-lg font-bold">Delete your account</h2>
+          <p className="mt-2">
+            Signed in? Open Settings and choose <strong>Delete account</strong>. The button removes your
+            saved verdicts and their media, your credits and community rewards, your community history,
+            your consent records, and your Firebase sign-in. It cannot be undone.
+          </p>
+          <p className="mt-2">
+            Payment records are kept for accounting, tax, disputes and fraud prevention. They are detached
+            from your account and the Paystack payload is removed; we keep only the payment reference,
+            package, amount, status and date. Your email is not kept with those records. If you cannot
+            sign in, email <span className="font-mono">privacy@checkmoto.ng</span> and we will delete the
+            account after verifying ownership.
+          </p>
+        </div>
+
         <div>
           <h2 className="text-lg font-bold">Your rights</h2>
           <p className="mt-2">
@@ -175,7 +191,7 @@ export default function PrivacyPage() {
         </div>
 
         <p className="muted border-t pt-4 text-xs" style={{ borderColor: "var(--border)" }}>
-          Last updated 3 December 2026.
+          Last updated 8 December 2026.
         </p>
       </section>
         <PublicFooter />

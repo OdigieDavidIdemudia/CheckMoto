@@ -2057,3 +2057,42 @@ section[id] {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ---- Destructive account action ----------------------------------------- */
+
+.danger-zone {
+  border-color: color-mix(in srgb, var(--blocker) 45%, var(--border));
+}
+
+.danger-zone h2 {
+  color: var(--blocker);
+}
+
+.btn-danger {
+  background: var(--blocker);
+  border-color: var(--blocker);
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  border-color: var(--blocker);
+  filter: brightness(1.06);
+}
+
+.btn-danger:disabled {
+  opacity: 0.5;
+}
+
+.delete-confirm {
+  margin-top: 12px;
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+}
+
+.danger-list {
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
