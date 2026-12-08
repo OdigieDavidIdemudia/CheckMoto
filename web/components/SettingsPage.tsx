@@ -124,10 +124,14 @@ export default function SettingsPage({
       await api.deleteAccount("DELETE");
       try {
         await clearLocalData();
+      } catch {
+        /* local cache cleanup must not block the server deletion */
+      }
+      try {
         localStorage.removeItem("checkmoto.authHint");
         sessionStorage.clear();
       } catch {
-        /* local cleanup must not block the server deletion */
+        /* storage can be blocked */
       }
       try {
         await signOutFirebase();
